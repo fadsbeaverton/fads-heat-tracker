@@ -402,7 +402,7 @@ function syncBrk() {
 function syncPill() {
   syncBrk();
   const btn = $("#recenter");
-  const on = D && !$("#app").classList.contains("hidden") && !$("#panelHeats").classList.contains("hidden") && openHeat == null;
+  const on = D && (D.heats || []).length && !$("#app").classList.contains("hidden") && !$("#panelHeats").classList.contains("hidden") && openHeat == null;
   if (!on) { btn.classList.add("hidden"); return; }
   if (Date.now() < followUntil) { btn.classList.add("hidden"); return; }
   const el = curTarget();
@@ -551,7 +551,7 @@ Live.onState((st) => {
   } else {
     if (st.total) total = st.total;
     cur = st.currentHeat;
-    $("#num").innerHTML = Number(st.currentHeat) + `<span class="tot">/${Number(total)}</span>`; $("#num").classList.remove("awards");
+    $("#num").innerHTML = Number(total) ? Number(st.currentHeat) + `<span class="tot">/${Number(total)}</span>` : "–"; $("#num").classList.remove("awards"); // no heats loaded yet: just a dash
     $("#of").textContent = "";
     onAwards = false;
   }

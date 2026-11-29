@@ -186,7 +186,7 @@ http.createServer(async (req, res) => {
     if (b.action === "next") {
       if (state.awardsAfter != null) { const n = state.awardsAfter; state.awardsAfter = null; if (n < max) state.currentHeat = n + 1; }
       else if (awardAfter(state.currentHeat)) state.awardsAfter = state.currentHeat;
-      else state.currentHeat = Math.min(max, state.currentHeat + 1);
+      else state.currentHeat = Math.max(1, Math.min(max, state.currentHeat + 1));
     } else if (b.action === "prev") {
       if (state.awardsAfter != null) state.awardsAfter = null;
       else if (state.currentHeat > 1 && awardAfter(state.currentHeat - 1)) { state.currentHeat = state.currentHeat - 1; state.awardsAfter = state.currentHeat; }
