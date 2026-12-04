@@ -70,7 +70,7 @@ const breakPub = (b) => ({ id: b.id, type: b.type, afterHeat: b.afterHeat, minut
 function eventsWithBreaks() {
   const dayIx = new Map(); for (const h of DATA.heats) if (h.day && !dayIx.has(h.day)) dayIx.set(h.day, dayIx.size);
   const key = (e) => [e.day ? (dayIx.get(e.day) ?? 99) : 0, e.minute != null ? e.minute : 0];
-  const all = (DATA.events || []).map((e, i) => ({ e, i })).concat((DATA.breaks || []).map((b, i) => ({ e: { title: breakPub(b).title, time: b.time, minute: b.minute, afterHeat: b.afterHeat, day: b.day, kind: "break" }, i: 1e6 + i })));
+  const all = (DATA.events || []).map((e, i) => ({ e, i })).concat((DATA.breaks || []).map((b, i) => ({ e: { title: breakPub(b).title, time: b.time, minute: b.minute, afterHeat: b.afterHeat, day: b.day, kind: "break", type: b.type, head: store.breakHead(b) }, i: 1e6 + i })));
   return all.sort((a, b) => { const x = key(a.e), y = key(b.e); return x[0] - y[0] || x[1] - y[1] || a.i - b.i; }).map((x) => x.e);
 }
 function publicData() {

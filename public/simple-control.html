@@ -252,6 +252,8 @@ async function admin(body) {
 const BREAK_T = { awards: "🏆 Awards", lunch: "🍽 Lunch", dinner: "🍽 Dinner", break: "Break" };
 const BREAK_N = { awards: "Awards", lunch: "Lunch", dinner: "Dinner", break: "Break", custom: "Break" }, BREAK_I = { awards: "🏆", lunch: "🍽", dinner: "🍽" };
 const brkTitle = (b) => { if (!b) return "🏆 Awards"; if (b.title) return b.title; const i = b.icon != null ? b.icon : BREAK_I[b.type] || ""; return (i ? i + " " : "") + (b.label || BREAK_N[b.type] || "Break"); };
+const awHead = (b) => (b && (b.head || String(b.title || brkTitle(b)).split(" · ")[0])) || "🏆 Awards";
+const isAwards = (b) => b && b.type === "awards";
 function abbr(d) { return Dances.label(String(d || "").replace(/east coast swing/gi, "E.C. Swing")); }
 function coupleLine(e) {
   const s = stuById(e.studentId);
@@ -302,7 +304,7 @@ function renderList() {
 
     // Inline divider (display only) after a heat with a scheduled break, so pauses are easy to spot.
     const bk = brkAt.get(h.n), bon = bk && onAwards && awAfter === h.n;
-    const div = bk ? `<div class="brkdiv${bon ? " cur" : ""}" data-aw="${h.n}"><span>${esc(brkTitle(bk))}${bk.time ? " · " + esc(bk.time) : ""}${bk.minutes ? " · " + Number(bk.minutes) + " min" : ""}${bon ? " · Now" : ""}</span></div>` : "";
+    const div = bk ? `<div class="brkdiv${bon ? " cur" : ""}" data-aw="${h.n}"><span>${isAwards(bk) ? esc(awHead(bk)) + " after Heat " + Number(bk.afterHeat) : esc(brkTitle(bk)) + (bk.time ? " · " + esc(bk.time) : "") + (bk.minutes ? " · " + Number(bk.minutes) + " min" : "")}${bon ? " · Now" : ""}</span></div>` : "";
     return dayHd + `<div class="heat${on ? " cur" : past ? " past" : ""}" data-n="${h.n}"><div class="hd"><div class="nm">${bits.join(" · ")}</div>${on ? '<span class="onfl">On floor</span>' : ""}</div><div class="cps">${people}</div></div>` + div;
   }).join("") + moreBtn("after", hiddenAfter) || `<p class="hint">No heats yet.</p>`;
   restoreAnchor(keep);
@@ -399,7 +401,7 @@ function syncBrk() {
   const now = onAwards && Number(b.afterHeat) === awAfter;
   const at = b.time ? " · " + esc(String(b.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
   bar.dataset.id = b.id || ""; bar.classList.toggle("cur", now);
-  bar.innerHTML = `<span>${esc(brkTitle(b))} - after Heat ${Number(b.afterHeat)}${at}${b.minutes ? " · " + Number(b.minutes) + " min" : ""}</span><span class="ed">Edit</span>`;
+  bar.innerHTML = `<span>${isAwards(b) ? esc(awHead(b)) + " after Heat " + Number(b.afterHeat) : esc(brkTitle(b)) + " - after Heat " + Number(b.afterHeat) + at + (b.minutes ? " · " + Number(b.minutes) + " min" : "")}</span><span class="ed">Edit</span>`;
   document.documentElement.style.setProperty("--brkH", bar.offsetHeight + "px");
 }
 function syncPill() {
@@ -550,7 +552,7 @@ Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textCon
 let ver = null;
 Live.onState((st) => {
   if (st.awards) {
-    $("#num").innerHTML = `${esc(st.awards.head || brkTitle(st.awards))}<span class="aw2">after Heat ${Number(st.awards.afterHeat)}${st.awards.note ? " · " + esc(st.awards.note) : ""}</span>`; $("#num").classList.add("awards");
+    $("#num").innerHTML = `${esc(st.awards.head || brkTitle(st.awards))}<span class="aw2">after Heat ${Number(st.awards.afterHeat)}${!isAwards(st.awards) && st.awards.note ? " · " + esc(st.awards.note) : ""}</span>`; $("#num").classList.add("awards");
     $("#of").textContent = "after Heat " + st.awards.afterHeat;
     onAwards = true; awAfter = Number(st.awards.afterHeat);
   } else {

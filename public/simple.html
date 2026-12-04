@@ -152,10 +152,14 @@ started = true; Live.start(); }
 started = true; Live.start(); }
   render();
 }
+// Award slots: just the name and heat, no time or length. Other breaks keep their time.
+const awHead = (b) => (b && (b.head || String(b.title || brkTitle(b)).split(" · ")[0])) || "🏆 Awards";
+const isAwards = (b) => b && b.type === "awards";
 function awardRow(a) {
   const on = live && live.awards && live.awards.afterHeat === a.afterHeat;
   const at = a.time ? " · " + esc(String(a.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
-  return `<div class="award${on ? " now" : ""}"><span>${esc(brkTitle(a))} - after Heat ${Number(a.afterHeat)}${at}</span></div>`;
+  const line = isAwards(a) ? `${esc(awHead(a))} after Heat ${Number(a.afterHeat)}` : `${esc(brkTitle(a))} - after Heat ${Number(a.afterHeat)}${at}`;
+  return `<div class="award${on ? " now" : ""}"><span>${line}</span></div>`;
 }
 // Multi-day comps: heats carry a day label ("Fri, Dec 4"); single-day comps have none and render exactly as before.
 const sameDay = (h) => !h.day || !live || !live.now || !live.now.day || h.day === live.now.day;
@@ -259,7 +263,7 @@ function render() {
     if (onAwards) {
       const head = live.awards.head || brkTitle(live.awards);
       $("#nowNum").textContent = head;
-      $("#nowNote").textContent = live.awards.note || ""; $("#nowNote").classList.toggle("hidden", !live.awards.note);
+      $("#nowNote").textContent = isAwards(live.awards) ? "" : (live.awards.note || ""); $("#nowNote").classList.toggle("hidden", isAwards(live.awards) || !live.awards.note);
       { const L = head.length; $("#nowNum").classList.toggle("long", L > 11 && L <= 16); $("#nowNum").classList.toggle("xlong", L > 16); }
       $("#nowDance").textContent = "after Heat " + Number(live.awards.afterHeat);
     } else {
@@ -367,6 +371,7 @@ function renderSched() {
     const st = evStatus(ev, i);
     const hd = ev.day && ev.day !== evDay ? `<div class="ev-day">${esc(ev.day)}</div>` : "";
     if (ev.day) evDay = ev.day;
+    if (isAwards(ev)) return hd + `<div class="ev ${st}"><span class="tm"></span><span>${esc(awHead(ev))} after Heat ${Number(ev.afterHeat)}</span></div>`;
     return hd + `<div class="ev ${st}"><span class="tm">${esc(ev.time)}</span><span>${esc(ev.title)}</span></div>`;
   }).join("");
 }
