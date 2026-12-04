@@ -41,7 +41,7 @@ h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em
 #stuHeats .item{padding:10px 12px}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;font-weight:700}
 </style></head><body><div class="wrap">
-<div class="top"><span>Setup · Staff · <a href="/admin">Control</a></span><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
+<div class="top"><span><span id="hdr">Heat Tracker</span> · Staff · <a href="/admin">Control</a></span><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
 <form id="gate" class="gate" onsubmit="return false"><p>Staff PIN</p><input id="pin" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="staffpin"><button type="submit" class="go" id="go">Unlock</button><div class="err" id="err"></div></form>
 
 <div id="app" class="hidden">
@@ -232,7 +232,7 @@ async function unlock() {
   if (!r.ok) { $("#err").textContent = "Wrong PIN"; return; }
   sessionStorage.setItem("pin", pin);
   const d = await fetchRetry("/api/data", { headers: { "X-Staff-Pin": pin }, cache: "no-store" }).then((x) => x.json());
-  D = d;
+  D = d; const hdr = document.getElementById("hdr"); if (hdr) hdr.textContent = eventLabel(d);
   $("#gate").classList.add("hidden"); $("#app").classList.remove("hidden");
   render();
   loadSug();
@@ -240,7 +240,7 @@ async function unlock() {
   let ver = null;
   Live.onState((st) => {
     if (ver != null && st.dataVersion !== ver) {
-      fetch("/api/data", { headers: { "X-Staff-Pin": pin }, cache: "no-store" }).then((x) => x.json()).then((d) => { D = d; render(); });
+      fetch("/api/data", { headers: { "X-Staff-Pin": pin }, cache: "no-store" }).then((x) => x.json()).then((d) => { D = d; const hdr = document.getElementById("hdr"); if (hdr) hdr.textContent = eventLabel(d); render(); });
     }
     ver = st.dataVersion;
   });

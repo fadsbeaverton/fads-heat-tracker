@@ -18,3 +18,14 @@ window.Live = (function () {
   return { start() { connect(); poll(); }, onState(f) { handlers.push(f); }, onStatus(f) { statusFns.push(f); }, get state() { return last; } };
 })();
 function setLiveBadge(el, st) { el.className = "live " + st; el.querySelector("span").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting…" : "Offline"; }
+// Sticky header: optional comp.header, otherwise the part after the last " - " in the event name
+// (so "Fred Astaire Oregon - Trophy Ball" reads "Trophy Ball"), otherwise the name.
+function eventLabel(d) {
+  const c = (d && d.comp) || {};
+  const custom = String(c.header || "").trim();
+  if (custom) return custom;
+  const n = String(c.name || "").trim();
+  const i = n.lastIndexOf(" - ");
+  return (i >= 0 ? n.slice(i + 3).trim() : n) || "Heat Tracker";
+}
+
