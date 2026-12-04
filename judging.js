@@ -38,7 +38,7 @@ function categories(d, h) {
     let c = byKey.get(key);
     if (!c) { c = { key, couples: [] }; byKey.set(key, c); out.push(c); }
     const s = stu.get(e.studentId) || {};
-    c.couples.push({ num: coupleNum(e), lead: pro.get(e.proId || s.proId) || "", follow: s.name || "" });
+    c.couples.push({ num: coupleNum(e), lead: e.lead || pro.get(e.proId || s.proId) || "", follow: e.follow || s.name || "" });
   }
   for (const c of out) c.couples.sort((a, b) => (parseFloat(a.num) || 0) - (parseFloat(b.num) || 0) || String(a.num).localeCompare(String(b.num)));
   return out;

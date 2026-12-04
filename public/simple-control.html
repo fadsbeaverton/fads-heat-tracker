@@ -259,11 +259,17 @@ function coupleLine(e) {
   const s = stuById(e.studentId);
   const name = s ? s.name : "Unknown";
   const partner = proName(e.proId || (s && s.proId));
+  // Display order is leader first, follow second (from the heat list's lead/follow columns).
+  const lead = (e && e.lead) || partner || "";
+  const follow = (e && e.follow) || (lead ? name : "") || "";
   const lvl = (e && e.level) || (s && s.level) || "";
   const num = e && e.number != null ? String(e.number).trim() : "";
-  return { name, partner, lvl, num, maybe: !!(e && e.maybe) };
+  return { name, partner, lead, follow, lvl, num, maybe: !!(e && e.maybe) };
 }
-function coupleWho(c) { return (c.partner ? c.partner + " & " + c.name : c.name) + (c.maybe ? " (Maybe)" : ""); }
+function coupleWho(c) {
+  const who = [c.lead, c.follow].filter(Boolean).join(" & ") || (c.partner ? c.partner + " & " + c.name : c.name);
+  return who + (c.maybe ? " (Maybe)" : "");
+}
 function coupleLabel(e) {
   const c = coupleLine(e);
   const bits = [];

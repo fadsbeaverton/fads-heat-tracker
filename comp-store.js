@@ -264,7 +264,10 @@ function addEntry(d, b) {
   const couple = 100 + (Number(String(s.id).replace(/\D/g, "")) || d.students.length);
   const number = leaderNumber(b.number != null ? b.number : b.leaderNumber);
   h.entries = h.entries || [];
-  h.entries.push({ studentId: s.id, proId: pro ? pro.id : (s.proId || ""), couple, ...(b.level ? { level: String(b.level).trim() } : {}), ...(number ? { number } : {}) });
+  const entry = { studentId: s.id, proId: pro ? pro.id : (s.proId || ""), couple, ...(b.level ? { level: String(b.level).trim() } : {}), ...(number ? { number } : {}) };
+  if (b.lead) entry.lead = String(b.lead).trim();
+  if (b.follow) entry.follow = String(b.follow).trim();
+  h.entries.push(entry);
   if (b.dance && !h.dance) h.dance = String(b.dance).trim();
   if (b.style && !h.style) h.style = String(b.style).trim();
   return h;
@@ -610,7 +613,11 @@ function applyImport(d, payload, mode) {
     const pro = findPro(d, e.partner) || (s.proId && (d.pros || []).find((p) => p.id === s.proId));
     const couple = 100 + (Number(String(s.id).replace(/\D/g, "")) || 0);
     h.entries = h.entries || [];
-    h.entries.push({ studentId: s.id, proId: pro ? pro.id : (s.proId || ""), couple, ...(e.level ? { level: e.level } : {}), ...(e.number ? { number: e.number } : {}) });
+    const ent = { studentId: s.id, proId: pro ? pro.id : (s.proId || ""), couple, ...(e.level ? { level: e.level } : {}), ...(e.number ? { number: e.number } : {}) };
+    if (e.lead) ent.lead = e.lead; if (e.follow) ent.follow = e.follow;
+    // Import partner column is the other person; keep lead/follow if the file provided them.
+    if (!ent.lead && !ent.follow && e.partner) { ent.follow = s.name; ent.lead = e.partner; }
+    h.entries.push(ent);
   }
   // Imported award rows become awards breaks; imported break rows are added as-is (the file's times already include them).
   d.breaks = (d.breaks || []).concat(newBreaks.map((b) => ({ ...b })));
