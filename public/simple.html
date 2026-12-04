@@ -11,6 +11,7 @@
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--now)}.dot.off{background:#e55}
 .floor{position:sticky;top:calc(var(--topH) + var(--annH,0px));z-index:5;background:#fff;box-shadow:0 -40px 0 40px #fff;margin:0 0 14px;border:2px solid var(--ink);border-radius:16px;padding:8px 16px 8px}
+.floor .fnote{font-size:13px;line-height:17px;font-weight:600;color:var(--mut);margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.maybe{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px;margin-left:8px;white-space:nowrap;color:var(--ink)}
 .floor .fl1{display:flex;justify-content:space-between;align-items:baseline;gap:10px;height:18px;line-height:18px}
 .floor small{display:block;flex-shrink:0;font-size:12px;line-height:18px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .floor b{display:block;font-size:40px;height:46px;line-height:46px;font-weight:800;letter-spacing:-.02em;margin-top:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.floor.awards b{font-size:34px;letter-spacing:-.02em}.floor.awards b.long{font-size:26px}.floor.awards b.xlong{font-size:20px;text-overflow:ellipsis}
@@ -34,8 +35,8 @@ input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font
 h2{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 2px}
 .row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}.row span:last-child{color:var(--mut);white-space:nowrap}
 .award{display:flex;justify-content:center;align-items:center;width:fit-content;margin:6px auto 10px;padding:6px 36px;border:1.5px solid #e2e2e2;border-radius:999px;background:#f2f2f2;font-size:13px;font-weight:600;color:#444;white-space:nowrap}.award.now{background:#fff;border-color:var(--ink);color:var(--ink)}
-.award.brkfix{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10;margin:0;max-width:calc(100vw - 24px);padding:8px 22px;box-shadow:0 2px 10px rgba(0,0,0,.12)}.award.brkfix span{overflow:hidden;text-overflow:ellipsis}
-body.has-brk #main{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}body.has-brk .recenter{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+.award.brkfix{white-space:normal;text-align:center;border-radius:20px;line-height:17px;position:fixed;left:12px;right:12px;width:fit-content;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:10;margin:0 auto;padding:8px 22px;box-shadow:0 2px 10px rgba(0,0,0,.12)}.award.brkfix span{overflow:hidden;text-overflow:ellipsis}
+body.has-brk #main{padding-bottom:calc(var(--brkH,40px) + 30px + env(safe-area-inset-bottom,0px))}body.has-brk .recenter{bottom:calc(var(--brkH,40px) + 26px + env(safe-area-inset-bottom,0px))}
 .done{font-size:22px;font-weight:700;padding:24px 0}
 .celebrate{text-align:center;padding:36px 8px 30px}.celebrate .cemoji{font-size:64px;line-height:1}.celebrate .ctitle{font-size:32px;font-weight:800;line-height:1.15;margin-top:14px}.celebrate .csub{font-size:18px;color:var(--mut);margin-top:10px}
 .row.past{color:var(--mut)}
@@ -73,7 +74,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 </div>
 
 <div id="main" class="hidden">
-  <div class="floor"><div class="fl1"><small>Now on the floor</small><span class="d" id="nowDance"></span></div><b id="nowNum">Heat –</b></div>
+  <div class="floor"><div class="fl1"><small>Now on the floor</small><span class="d" id="nowDance"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div></div>
   <div class="who"><b id="meName"></b><span class="links"><button class="link" id="showSched">Schedule</button><button class="link" id="out">Not you? Sign out</button></span></div>
   <div id="past"></div>
   <div id="next"></div>
@@ -161,7 +162,7 @@ let rowDay = null;
 const dayHdr = (h) => { if (!h.day || h.day === rowDay) return ""; rowDay = h.day; return `<div class="dayh">${esc(h.day)}</div>`; };
 function heatRow(h, past) {
   const t = h.time ? " - " + esc(String(h.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
-  return `<div class="row${past ? " past" : ""}" data-n="${h.n}"><span>Heat ${h.n}${t}${h.dance ? " · " + esc(abbr(h.dance)) : ""}</span><span></span></div>`;
+  return `<div class="row${past ? " past" : ""}" data-n="${h.n}"><span>Heat ${h.n}${t}${h.dance ? " · " + esc(abbr(h.dance)) : ""}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span><span></span></div>`;
 }
 function stickyCut() {
   const floor = document.querySelector("#main .floor");
@@ -169,11 +170,12 @@ function stickyCut() {
   const topH = $("#top") ? $("#top").offsetHeight : 0;
   return (floor ? floor.offsetHeight : 0) + topH + annH + 12;
 }
+const brkClear = () => document.body.classList.contains("has-brk") ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--brkH")) || 40) + 30 : 16;
 function cardInView() {
   const el = $("#card");
   if (!el) return false;
   const r = el.getBoundingClientRect();
-  return r.bottom > stickyCut() - 2 && r.top < window.innerHeight - (document.body.classList.contains("has-brk") ? 70 : 16);
+  return r.bottom > stickyCut() - 2 && r.top < window.innerHeight - brkClear();
 }
 function hideRecenter() { const b = $("#recenter"); if (b) b.classList.add("hidden"); syncBrk(); }
 function syncRecenter() {
@@ -239,7 +241,7 @@ function updateCardInPlace(nx, cur) {
   card.className = "card " + cls;
   const t = card.querySelector(".tag"); if (t) t.textContent = tag;
   const h = card.querySelector(".h"); if (h) h.textContent = "Heat " + nx.n;
-  const d = card.querySelector(".d"); if (d) d.textContent = abbr(nx.dance) + (nx.level ? " · " + nx.level : "");
+  const d = card.querySelector(".d"); if (d) d.innerHTML = esc(abbr(nx.dance)) + (nx.level ? " · " + esc(nx.level) : "") + (nx.maybe ? '<span class="maybe">Maybe</span>' : "");
   const a = card.querySelector(".a"); if (a) a.textContent = k === 0 ? "On the floor now" : k === 1 ? "You're next!" : "";
   let badge = card.querySelector(".s");
   if (k > 0 && nx.time && sameDay(nx)) {
@@ -254,10 +256,13 @@ function render() {
     const onAwards = !!live.awards;
     $("#nowNum").closest(".floor").classList.toggle("awards", onAwards);
     if (onAwards) {
-      $("#nowNum").textContent = brkTitle(live.awards);
-      { const L = brkTitle(live.awards).length; $("#nowNum").classList.toggle("long", L > 11 && L <= 16); $("#nowNum").classList.toggle("xlong", L > 16); }
+      const head = live.awards.head || brkTitle(live.awards);
+      $("#nowNum").textContent = head;
+      $("#nowNote").textContent = live.awards.note || ""; $("#nowNote").classList.toggle("hidden", !live.awards.note);
+      { const L = head.length; $("#nowNum").classList.toggle("long", L > 11 && L <= 16); $("#nowNum").classList.toggle("xlong", L > 16); }
       $("#nowDance").textContent = "after Heat " + Number(live.awards.afterHeat);
     } else {
+      $("#nowNote").classList.add("hidden");
       $("#nowNum").textContent = "Heat " + cur;
       $("#nowDance").textContent = live.now && live.now.dance ? abbr(live.now.dance) : "";
     }
@@ -279,7 +284,7 @@ function render() {
   else {
     const k = nx.n - cur, cls = k === 0 ? "now" : k === 1 ? "next" : k <= 5 ? "deck" : "";
     const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
-    nextHtml += `<div class="card ${cls}" id="card"><div class="tag">${tag}</div><div class="h">Heat ${nx.n}</div><div class="d">${esc(abbr(nx.dance))}${nx.level ? " · " + esc(nx.level) : ""}</div><div class="bot"><div class="a">${k === 0 ? "On the floor now" : k === 1 ? "You're next!" : ""}</div>${k > 0 && nx.time && sameDay(nx) ? `<div class="s ${schedCls()}">${sched()}</div>` : ""}</div></div>`;
+    nextHtml += `<div class="card ${cls}" id="card"><div class="tag">${tag}</div><div class="h">Heat ${nx.n}</div><div class="d">${esc(abbr(nx.dance))}${nx.level ? " · " + esc(nx.level) : ""}${nx.maybe ? '<span class="maybe">Maybe</span>' : ""}</div><div class="bot"><div class="a">${k === 0 ? "On the floor now" : k === 1 ? "You're next!" : ""}</div>${k > 0 && nx.time && sameDay(nx) ? `<div class="s ${schedCls()}">${sched()}</div>` : ""}</div></div>`;
   }
   const focus = nx ? "h-" + nx.n : "done";
   const sig = listSignature(pastHeats, nx, restHeats, before, later);
@@ -316,7 +321,8 @@ function syncBrk() {
   const bar = $("#brkBar"); if (!bar) return;
   const on = !!(brkNow && me && view !== "sched" && !$("#main").classList.contains("hidden"));
   bar.classList.toggle("hidden", !on); document.body.classList.toggle("has-brk", on);
-  if (on) { const t = document.createElement("div"); t.innerHTML = awardRow(brkNow); const el = t.firstElementChild; bar.className = el.className + " brkfix"; bar.innerHTML = el.innerHTML; }
+  if (!on) document.documentElement.style.setProperty("--brkH", "0px");
+  if (on) { const t = document.createElement("div"); t.innerHTML = awardRow(brkNow); const el = t.firstElementChild; bar.className = el.className + " brkfix"; bar.innerHTML = el.innerHTML; document.documentElement.style.setProperty("--brkH", bar.offsetHeight + "px"); }
 }
 function evStatus(ev, i) {
   const cur = live ? live.currentHeat : 0;

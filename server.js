@@ -65,7 +65,7 @@ function judgeHeat(j, h) {
 
 // Public data: the heat program only (no students, no entries, no codes). Full data needs the staff PIN.
 // Scheduled breaks (awards, lunch, dinner, short breaks…) as clients show them.
-const breakPub = (b) => ({ id: b.id, type: b.type, afterHeat: b.afterHeat, minutes: b.minutes, time: b.time, minute: b.minute, day: b.day, title: store.breakTitle(b) });
+const breakPub = (b) => ({ id: b.id, type: b.type, afterHeat: b.afterHeat, minutes: b.minutes, time: b.time, minute: b.minute, day: b.day, title: store.breakTitle(b), head: store.breakHead(b), note: b.note || "" });
 // Schedule view: the event list with breaks merged in at their place in the day.
 function eventsWithBreaks() {
   const dayIx = new Map(); for (const h of DATA.heats) if (h.day && !dayIx.has(h.day)) dayIx.set(h.day, dayIx.size);
@@ -151,7 +151,7 @@ function body(req) { return new Promise((ok) => { let b = ""; req.on("data", (c)
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
-  if (p === "/api/data") return json(res, 200, isStaff(req, url) ? { ...DATA, breaks: (DATA.breaks || []).map((b) => ({ ...b, title: store.breakTitle(b), icon: store.breakIcon(b), name: store.breakLabel(b) })) } : PUBLIC_DATA); // full list + codes only with staff PIN
+  if (p === "/api/data") return json(res, 200, isStaff(req, url) ? { ...DATA, breaks: (DATA.breaks || []).map((b) => ({ ...b, title: store.breakTitle(b), head: store.breakHead(b), icon: store.breakIcon(b), name: store.breakLabel(b) })) } : PUBLIC_DATA); // full list + codes only with staff PIN
   if (p === "/api/state" && req.method === "GET") return json(res, 200, pub());
   if (p === "/api/me") {
     const ip = ipOf(req), b = bad.get(ip);
@@ -164,7 +164,7 @@ http.createServer(async (req, res) => {
     const heats = DATA.heats.filter((h) => h.entries.some((e) => sIds.has(e.studentId) || pIds.has(e.proId))).map((h) => {
       const e = h.entries.find((x) => sIds.has(x.studentId) || pIds.has(x.proId));
       const st = DATA.students.find((x) => x.id === e.studentId);
-      return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day };
+      return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, ...(e.maybe ? { maybe: true } : {}) };
     });
     return json(res, 200, { name: s.name, heats, total: DATA.heats.length });
   }

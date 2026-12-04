@@ -90,7 +90,8 @@ function migrateBreaks(d) {
 const BREAK_ICONS = { awards: "🏆", lunch: "🍽", dinner: "🍽" };
 function breakLabel(b) { return b.label || (b.type === "custom" ? "Break" : BREAK_LABELS[b.type] || "Break"); }
 function breakIcon(b) { return b.icon != null ? b.icon : BREAK_ICONS[b.type] || ""; }
-function breakTitle(b) { const i = breakIcon(b); return (i ? i + " " : "") + breakLabel(b); }
+function breakHead(b) { const i = breakIcon(b); return (i ? i + " " : "") + breakLabel(b); }
+function breakTitle(b) { return breakHead(b) + (b.note ? " · " + b.note : ""); } // note = who it is for, e.g. the award honorees
 function saveBreak(d, body, b) {
   const type = ["awards", "lunch", "dinner", "break", "custom"].includes(body.type) ? body.type : body.type != null ? breakTypeOf(body.type) : (b ? b.type : "break");
   const label = String(body.label != null ? body.label : (b && b.label) || "").trim().slice(0, 40);
@@ -106,6 +107,7 @@ function saveBreak(d, body, b) {
   b.type = type; if (label) b.label = label; else delete b.label;
   if (body.icon !== undefined) { const ic = body.icon == null ? null : String(body.icon).trim().slice(0, 8); if (ic == null || ic === (BREAK_ICONS[type] || "")) delete b.icon; else b.icon = ic; }
   else if (b.icon != null && b.icon === (BREAK_ICONS[type] || "")) delete b.icon;
+  if (body.note !== undefined) { const nt = String(body.note == null ? "" : body.note).trim().slice(0, 200); if (nt) b.note = nt; else delete b.note; }
   b.afterHeat = afterHeat; b.minutes = minutes;
   shiftAfter(d, afterHeat, minutes);
   placeBreaks(d);
@@ -744,4 +746,4 @@ function apply(d, b) {
   return { ok: true, data: d };
 }
 
-module.exports = { load, save, apply, exportCsv, toMin, fmt, ALPHA, FILE, migrateBreaks, breakLabel, breakIcon, breakTitle, BREAK_ICONS };
+module.exports = { load, save, apply, exportCsv, toMin, fmt, ALPHA, FILE, migrateBreaks, breakLabel, breakIcon, breakTitle, breakHead, BREAK_ICONS };
