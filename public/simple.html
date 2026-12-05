@@ -306,7 +306,7 @@ function renderLiveHeats() {
   const floor = live.floor, deck = live.deck || [];
   let html = "";
   if (floor) html += liveLine("On the floor", floor, "floor");
-  deck.forEach((h, i) => { html += liveLine("On deck", h, "d" + i); });
+  if (deck[0]) html += liveLine("On deck", deck[0], "d0");
   el.innerHTML = html;
   el.classList.toggle("hidden", !html);
 }

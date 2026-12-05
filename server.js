@@ -139,7 +139,7 @@ function scheduleOffset() {
 const pub = () => { const h = DATA.heats[state.currentHeat - 1] || {};
   const awards = liveAwards();
   const floor = awards ? { kind: "break", title: awards.head || awards.title || "Break", afterHeat: awards.afterHeat } : heatFloor(h);
-  const deck = [heatFloor(DATA.heats[state.currentHeat]), heatFloor(DATA.heats[state.currentHeat + 1])].filter(Boolean);
+  const deck = [heatFloor(DATA.heats[state.currentHeat])].filter(Boolean); // next heat only; empty on the last heat
   return { currentHeat: state.currentHeat, total: DATA.heats.length, now: { dance: h.dance, style: h.style, level: h.level, day: h.day },
     floor, deck,
     marksVersion: state.marksVersion || 0, awards, scheduleOffsetMin: scheduleOffset(), clockMin: Math.round(nowMin()), paceSec: Math.round(pace()), paceLive: (state.intervals || []).length >= 3, announcement: state.announcement, announcedAt: state.announcedAt, announcements: state.announcements || [], updatedAt: state.updatedAt, version: state.version, dataVersion: state.dataVersion || 1, viewers: clients.size }; };
