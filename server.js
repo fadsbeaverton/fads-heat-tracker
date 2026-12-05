@@ -170,8 +170,17 @@ http.createServer(async (req, res) => {
     const sIds = new Set(DATA.students.filter((x) => x.name.trim().toLowerCase() === low).map((x) => x.id));
     const pIds = new Set((DATA.pros || []).filter((x) => x.name.trim().toLowerCase() === low).map((x) => x.id));
     const nameOf = (id) => { const p = DATA.students.find((x) => x.id === id) || (DATA.pros || []).find((x) => x.id === id); return (p && p.name) || ""; };
-    const partnersOf = (ents) => {
-      const meLow = String(s.name || "").trim().toLowerCase();
+    const idsForName = (name) => {
+      const n = String(name || "").trim().toLowerCase();
+      const rec = DATA.students.find((x) => x.name.trim().toLowerCase() === n) || (DATA.pros || []).find((x) => x.name.trim().toLowerCase() === n);
+      return { name: (rec && rec.name) || name, sIds: new Set(DATA.students.filter((x) => x.name.trim().toLowerCase() === n).map((x) => x.id)), pIds: new Set((DATA.pros || []).filter((x) => x.name.trim().toLowerCase() === n).map((x) => x.id)) };
+    };
+    const inIds = (e, sSet, pSet) => sSet.has(e.studentId) || pSet.has(e.proId);
+    // Trophy Ball: Ron also sees Jo's heats on his list. Jo's login and both codes stay the same.
+    const ALSO_SEE = { "ron grossmann": ["jo grossmann"] };
+    const also = (ALSO_SEE[low] || []).map(idsForName).filter((a) => a.sIds.size || a.pIds.size);
+    const partnersOf = (ents, whoName, whoS, whoP) => {
+      const meLow = String(whoName || "").trim().toLowerCase();
       const out = [], seen = new Set();
       for (const e of ents) {
         const lead = String(e.lead || "").trim(), follow = String(e.follow || "").trim();
@@ -180,18 +189,26 @@ http.createServer(async (req, res) => {
           if (lead.toLowerCase() === meLow) partner = follow;
           else if (follow.toLowerCase() === meLow) partner = lead;
         }
-        if (!partner) partner = sIds.has(e.studentId) ? nameOf(e.proId) : pIds.has(e.proId) ? nameOf(e.studentId) : (lead || follow);
+        if (!partner) partner = whoS.has(e.studentId) ? nameOf(e.proId) : whoP.has(e.proId) ? nameOf(e.studentId) : (lead || follow);
         const key = partner.trim().toLowerCase();
         if (partner && key && key !== meLow && !seen.has(key)) { seen.add(key); out.push(partner.trim()); }
       }
       return out;
     };
-    const heats = DATA.heats.filter((h) => h.entries.some((e) => sIds.has(e.studentId) || pIds.has(e.proId))).map((h) => {
-      const ents = h.entries.filter((x) => sIds.has(x.studentId) || pIds.has(x.proId));
+    const heatPub = (h, ents, whoName, whoS, whoP, forShort) => {
       const e = ents[0];
       const st = DATA.students.find((x) => x.id === e.studentId);
-      return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, partners: partnersOf(ents), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
-    });
+      return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
+    };
+    const heats = DATA.heats.filter((h) => h.entries.some((e) => inIds(e, sIds, pIds) || also.some((a) => inIds(e, a.sIds, a.pIds)))).map((h) => {
+      const own = h.entries.filter((x) => inIds(x, sIds, pIds));
+      if (own.length) return heatPub(h, own, s.name, sIds, pIds);
+      for (const a of also) {
+        const ents = h.entries.filter((x) => inIds(x, a.sIds, a.pIds));
+        if (ents.length) return heatPub(h, ents, a.name, a.sIds, a.pIds, String(a.name).trim().split(/\s+/)[0]);
+      }
+      return null;
+    }).filter(Boolean);
     return json(res, 200, { name: s.name, heats, total: DATA.heats.length });
   }
   if (p === "/api/stream") {

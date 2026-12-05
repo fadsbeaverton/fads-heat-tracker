@@ -170,8 +170,19 @@ const sameDay = (h) => !h.day || !live || !live.now || !live.now.day || h.day ==
 let rowDay = null;
 const dayHdr = (h) => { if (!h.day || h.day === rowDay) return ""; rowDay = h.day; return `<div class="dayh">${esc(h.day)}</div>`; };
 const partnerJoin = (h) => ((h && h.partners) || []).join(" & ");
-const heatHead = (h) => "Heat " + h.n + (partnerJoin(h) ? " - w/" + partnerJoin(h) : "");
-const heatHeadHtml = (h) => "Heat " + h.n + (partnerJoin(h) ? `<span class="wpart"> - w/${esc(partnerJoin(h))}</span>` : "");
+const heatWho = (h) => (h && String(h.forShort || "").trim()) || "";
+const heatHead = (h) => {
+  const p = partnerJoin(h), who = heatWho(h);
+  if (who && p) return "Heat " + h.n + " - " + who + " w/" + p;
+  if (who) return "Heat " + h.n + " - " + who;
+  return "Heat " + h.n + (p ? " - w/" + p : "");
+};
+const heatHeadHtml = (h) => {
+  const p = partnerJoin(h), who = heatWho(h);
+  if (who && p) return "Heat " + h.n + `<span class="wpart"> - ${esc(who)} w/${esc(p)}</span>`;
+  if (who) return "Heat " + h.n + `<span class="wpart"> - ${esc(who)}</span>`;
+  return "Heat " + h.n + (p ? `<span class="wpart"> - w/${esc(p)}</span>` : "");
+};
 function heatRow(h, past) {
   const t = h.time ? esc(String(h.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
   const dance = [h.dance ? esc(abbr(h.dance)) : "", t].filter(Boolean).join(" · ");
