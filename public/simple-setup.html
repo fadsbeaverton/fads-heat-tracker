@@ -33,6 +33,9 @@ h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em
 .item .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .link{background:none;border:0;color:var(--mut);font-size:15px;text-decoration:underline;padding:0;border-radius:0}
 .filter{margin-bottom:12px}
+#numList .item{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+#numList .nm{flex:1;min-width:0}
+#numList input.lnum{width:92px;flex:0 0 92px;text-align:center;padding:10px 8px;font-weight:700;letter-spacing:.02em}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;z-index:9}
 .preview{border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0;white-space:pre-wrap;font-size:16px;line-height:1.5}
 .preview .bad{color:#e55}.preview .ok{color:#1e9e5a}
@@ -53,6 +56,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
     <button data-t="sched" type="button">Schedule</button>
     <button data-t="judges" type="button">Judges</button>
     <button data-t="multi" type="button">Multi-dance</button>
+    <button data-t="numbers" type="button">Numbers</button>
     <button data-t="import" type="button">Import</button>
   </nav>
 
@@ -163,6 +167,12 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
     <div id="multiList"></div>
   </div>
 
+  <div id="tab-numbers" class="hidden">
+    <h2>Lead numbers</h2>
+    <p class="hint">Optional competitor number for each lead. One number per person, used in every heat. Leave a box blank if they don’t have one. Changes save as you go.</p>
+    <div id="numList"></div>
+  </div>
+
   <div id="tab-import" class="hidden">
     <p class="hint">Upload a .csv or .xlsx. One row per entry. You can also include schedule and award rows (see the template). Preview first, then Replace all or Merge. Existing students keep their codes when names match.</p>
     <div class="row">
@@ -247,11 +257,39 @@ async function unlock() {
   Live.start();
 }
 
+
+function leadsOf() {
+  const seen = new Map();
+  for (const h of (D && D.heats) || []) {
+    for (const e of h.entries || []) {
+      const name = String(e.lead || "").trim();
+      if (!name) continue;
+      const key = name.toLowerCase();
+      if (seen.has(key)) continue;
+      const rec = (D.students || []).find((x) => x.name.trim().toLowerCase() === key) || (D.pros || []).find((x) => x.name.trim().toLowerCase() === key);
+      seen.set(key, { id: rec ? rec.id : "", name: rec ? rec.name : name, number: rec && rec.number != null ? String(rec.number) : "" });
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+}
+function renderNumbers() {
+  const box = $("#numList"); if (!box) return;
+  const rows = leadsOf();
+  box.innerHTML = rows.map((p) => `<div class="item" data-id="${esc(p.id)}" data-name="${esc(p.name)}"><div class="nm">${esc(p.name)}</div><input class="lnum" inputmode="numeric" maxlength="16" placeholder="#" aria-label="Number for ${esc(p.name)}" value="${esc(p.number)}"></div>`).join("") || `<p class="hint">No leads in the heat list yet.</p>`;
+}
+async function saveLeadNumber(row, inp) {
+  const number = inp.value.trim();
+  const body = { action: "set-lead-number", id: row.dataset.id, name: row.dataset.name, number };
+  const r = await admin(body);
+  if (!r) { inp.classList.add("bad"); return; }
+  if (r.person && r.person.number) inp.value = r.person.number; else inp.value = "";
+  toast("Saved");
+}
 function showTab(t) {
   tab = t;
   $$(".tabs button").forEach((b) => b.classList.toggle("act", b.dataset.t === t));
   if (window.scrollY > 0) window.scrollTo(0, 0); // each tab opens at the top
-  ["students", "heats", "sched", "judges", "multi", "import"].forEach((id) => $("#tab-" + id).classList.toggle("hidden", id !== t));
+  ["students", "heats", "sched", "judges", "multi", "numbers", "import"].forEach((id) => $("#tab-" + id).classList.toggle("hidden", id !== t));
   if (t === "students") { editing = null; $("#stuEdit").classList.add("hidden"); $("#stuListWrap").classList.remove("hidden"); }
   if (t === "multi") loadSug();
 }
@@ -265,6 +303,7 @@ function render() {
   renderSched();
   renderJudges();
   renderMultis();
+  renderNumbers();
 }
 const heatsTxt = (a) => { const out = []; let i = 0; a = (a || []).slice().sort((x, y) => x - y); while (i < a.length) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(j - i >= 2 ? a[i] + "-" + a[j] : a.slice(i, j + 1).join(", ")); i = j + 1; } return out.join(", "); };
 const dancesOf = (a) => (a || []).map((n) => { const h = (D.heats || []).find((x) => x.n === n); return h ? h.dance : "Heat " + n + " missing"; }).join(" · ");
@@ -383,6 +422,15 @@ function showPreview(p) {
 
 $("#gate").onsubmit = (e) => { e.preventDefault(); unlock(); return false; };
 $("#tabs").onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) showTab(b.dataset.t); };
+$("#numList").addEventListener("change", (e) => {
+  const inp = e.target.closest("input.lnum"); if (!inp) return;
+  const row = inp.closest(".item"); if (row) saveLeadNumber(row, inp);
+});
+$("#numList").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const inp = e.target.closest("input.lnum"); if (!inp) return;
+  e.preventDefault(); inp.blur();
+});
 $("#saveComp").onclick = async () => { if (await admin({ action: "set-comp", name: $("#compName").value })) toast("Saved"); };
 $("#addStu").onclick = async () => {
   const j = await admin({ action: "add-student", name: $("#newName").value, level: $("#newLevel").value });

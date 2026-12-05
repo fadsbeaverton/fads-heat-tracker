@@ -16,6 +16,15 @@
 .floor small{display:block;flex-shrink:0;font-size:12px;line-height:18px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .floor b{display:block;font-size:40px;height:46px;line-height:46px;font-weight:800;letter-spacing:-.02em;margin-top:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.floor.awards b{font-size:34px;letter-spacing:-.02em}.floor.awards b.long{font-size:26px}.floor.awards b.xlong{font-size:20px;text-overflow:ellipsis}
 .floor .d{min-width:0;font-size:15px;font-weight:600;color:var(--ink);line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}.floor .l{font-size:19px;color:var(--mut);margin-top:2px}
+.livedeck{margin:4px 0 12px}
+.livedeck:empty,.livedeck.hidden{display:none}
+.liveh{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-radius:0;border-bottom:1px solid var(--line);padding:8px 2px;font-size:15px;line-height:1.3;font-weight:700;font-family:inherit;cursor:pointer}
+.liveh:last-of-type{border-bottom:0}
+.liveh.open{border-bottom-color:transparent;padding-bottom:4px}
+.liveh[disabled]{cursor:default;color:var(--ink)}
+.livedeck .pairs{padding:0 2px 8px;font-size:14px;line-height:1.35;border-bottom:1px solid var(--line)}
+.livedeck .pairs:last-child{border-bottom:0}
+.livedeck .pairs div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .signin{margin-top:16vh}.signin h1{font-size:30px;margin:0 0 6px}.signin p{color:var(--mut);margin:0 0 22px}
 input{width:100%;font-size:28px;padding:16px 18px;border:2px solid var(--line);border-radius:14px;outline:none;text-align:center;letter-spacing:.3em;text-transform:uppercase;font-weight:700}
 input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font-weight:400;font-size:20px;text-transform:none}
@@ -79,6 +88,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 
 <div id="main" class="hidden">
   <div class="floor"><div class="fl1"><small>Now on the floor</small><span class="d" id="nowDance"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div></div>
+  <div id="liveHeats" class="livedeck"></div>
   <div class="who"><b id="meName"></b><span class="links"><button class="link" id="showSched">Schedule</button><button class="link" id="out">Not you? Sign out</button></span></div>
   <div id="past"></div>
   <div id="next"></div>
@@ -98,8 +108,8 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 const BREAK_T = { awards: "🏆 Awards", lunch: "🍽 Lunch", dinner: "🍽 Dinner", break: "Break" };
 const brkTitle = (b) => (b && (b.title || BREAK_T[b.type] || b.label)) || "🏆 Awards";
 function abbr(d) { return window.Dances ? Dances.label(String(d || "").replace(/east coast swing/gi, "E.C. Swing")) : String(d || ""); }
-// Privacy: this page never receives other dancers' heats. It gets only public live info
-// (current heat, dance, level), this dancer's own heats from /api/me, and the public day schedule.
+// Privacy: this page never receives login codes. It gets public live info (current heat,
+// on-the-floor / on-deck couples, dance), this dancer's own heats from /api/me, and the public day schedule.
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const mins = (k) => { const sec = (live && live.paceSec) || 105; const m = Math.max(1, Math.round(k * sec / 60)); return m >= 60 ? "about " + Math.floor(m / 60) + " hr " + (m % 60) + " min" : "about " + m + " min"; };
@@ -171,17 +181,20 @@ let rowDay = null;
 const dayHdr = (h) => { if (!h.day || h.day === rowDay) return ""; rowDay = h.day; return `<div class="dayh">${esc(h.day)}</div>`; };
 const partnerJoin = (h) => ((h && h.partners) || []).join(" & ");
 const heatWho = (h) => (h && String(h.forShort || "").trim()) || "";
+const leadNum = (h) => (h && h.leadNumber) ? "#" + h.leadNumber + " " : "";
 const heatHead = (h) => {
-  const p = partnerJoin(h), who = heatWho(h);
-  if (who && p) return "Heat " + h.n + " - " + who + " w/" + p;
-  if (who) return "Heat " + h.n + " - " + who;
-  return "Heat " + h.n + (p ? " - w/" + p : "");
+  const p = partnerJoin(h), who = heatWho(h), num = leadNum(h), iLead = !!(h && h.iAmLead);
+  if (who && p) return "Heat " + h.n + " - " + (iLead ? num : "") + who + " w/" + (iLead ? p : num + p);
+  if (who) return "Heat " + h.n + " - " + (iLead ? num : "") + who;
+  if (iLead && num) return "Heat " + h.n + " - " + num.trim() + (p ? " w/" + p : "");
+  return "Heat " + h.n + (p ? " - w/" + (iLead ? p : num + p) : "");
 };
 const heatHeadHtml = (h) => {
-  const p = partnerJoin(h), who = heatWho(h);
-  if (who && p) return "Heat " + h.n + `<span class="wpart"> - ${esc(who)} w/${esc(p)}</span>`;
-  if (who) return "Heat " + h.n + `<span class="wpart"> - ${esc(who)}</span>`;
-  return "Heat " + h.n + (p ? `<span class="wpart"> - w/${esc(p)}</span>` : "");
+  const p = partnerJoin(h), who = heatWho(h), num = leadNum(h), iLead = !!(h && h.iAmLead);
+  if (who && p) return "Heat " + h.n + `<span class="wpart"> - ${esc((iLead ? num : "") + who)} w/${esc(iLead ? p : num + p)}</span>`;
+  if (who) return "Heat " + h.n + `<span class="wpart"> - ${esc((iLead ? num : "") + who)}</span>`;
+  if (iLead && num) return "Heat " + h.n + `<span class="wpart"> - ${esc(num.trim())}${p ? " w/" + esc(p) : ""}</span>`;
+  return "Heat " + h.n + (p ? `<span class="wpart"> - w/${esc(iLead ? p : num + p)}</span>` : "");
 };
 function heatRow(h, past) {
   const t = h.time ? esc(String(h.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
@@ -273,8 +286,33 @@ function updateCardInPlace(nx, cur) {
     else { badge.className = "s " + schedCls(); badge.textContent = sched(); }
   } else if (badge) badge.remove();
 }
+
+const liveOpen = { floor: false, d0: false, d1: false };
+function coupleText(c) {
+  const num = c && c.number ? "#" + c.number + " " : "";
+  return (num + [c && c.lead, c && c.follow].filter(Boolean).join(" & ")) || "No one yet";
+}
+function liveLine(label, h, key) {
+  if (!h) return "";
+  const open = !!liveOpen[key];
+  const title = h.kind === "break" ? (label + ": " + (h.title || "Break")) : (label + ": Heat " + h.n + (h.dance ? " · " + abbr(h.dance) : ""));
+  const canOpen = h.kind !== "break";
+  const pairs = canOpen && open ? `<div class="pairs">${(h.couples || []).map((c) => `<div>${esc(coupleText(c))}</div>`).join("") || "<div>No one yet</div>"}</div>` : "";
+  return `<button type="button" class="liveh${open ? " open" : ""}" data-k="${key}"${canOpen ? "" : " disabled"}>${esc(title)}</button>${pairs}`;
+}
+function renderLiveHeats() {
+  const el = $("#liveHeats"); if (!el) return;
+  if (!live) { el.innerHTML = ""; el.classList.add("hidden"); return; }
+  const floor = live.floor, deck = live.deck || [];
+  let html = "";
+  if (floor) html += liveLine("On the floor", floor, "floor");
+  deck.forEach((h, i) => { html += liveLine("On deck", h, "d" + i); });
+  el.innerHTML = html;
+  el.classList.toggle("hidden", !html);
+}
 function render() {
   if (!me || view === "sched") return;
+  renderLiveHeats();
   if (live) {
     const cur = live.currentHeat;
     const onAwards = !!live.awards;
@@ -443,6 +481,12 @@ $("#out").onclick = () => { localStorage.removeItem("simpleCode"); localStorage.
 $("#showSched").onclick = openSched;
 $("#schedFromSignin").onclick = openSched;
 $("#backSched").onclick = closeSched;
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("#liveHeats .liveh"); if (!b || b.disabled) return;
+  const k = b.dataset.k; if (!k) return;
+  liveOpen[k] = !liveOpen[k];
+  renderLiveHeats();
+});
 Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting" : "Offline"; });
 Live.onState((st) => { live = st; renderBanner(); const bump = dataVer != null && st.dataVersion != null && st.dataVersion !== dataVer; dataVer = st.dataVersion; if (bump) refreshProgram(); else if (view === "sched") renderSched(); else render(); });
 annRO.observe($("#banner"));

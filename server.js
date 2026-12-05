@@ -137,12 +137,36 @@ function scheduleOffset() {
   return Math.round(off);
 }
 const pub = () => { const h = DATA.heats[state.currentHeat - 1] || {};
+  const awards = liveAwards();
+  const floor = awards ? { kind: "break", title: awards.head || awards.title || "Break", afterHeat: awards.afterHeat } : heatFloor(h);
+  const deck = [heatFloor(DATA.heats[state.currentHeat]), heatFloor(DATA.heats[state.currentHeat + 1])].filter(Boolean);
   return { currentHeat: state.currentHeat, total: DATA.heats.length, now: { dance: h.dance, style: h.style, level: h.level, day: h.day },
-    marksVersion: state.marksVersion || 0, awards: liveAwards(), scheduleOffsetMin: scheduleOffset(), clockMin: Math.round(nowMin()), paceSec: Math.round(pace()), paceLive: (state.intervals || []).length >= 3, announcement: state.announcement, announcedAt: state.announcedAt, announcements: state.announcements || [], updatedAt: state.updatedAt, version: state.version, dataVersion: state.dataVersion || 1, viewers: clients.size }; };
+    floor, deck,
+    marksVersion: state.marksVersion || 0, awards, scheduleOffsetMin: scheduleOffset(), clockMin: Math.round(nowMin()), paceSec: Math.round(pace()), paceLive: (state.intervals || []).length >= 3, announcement: state.announcement, announcedAt: state.announcedAt, announcements: state.announcements || [], updatedAt: state.updatedAt, version: state.version, dataVersion: state.dataVersion || 1, viewers: clients.size }; };
 // Simple brute-force guard for code lookups: max 20 bad codes per IP per 10 minutes.
 const bad = new Map();
 const ipOf = (req) => { const a = req.socket.remoteAddress || "?"; const f = req.headers["x-forwarded-for"]; return (f && /127\.0\.0\.1|::1/.test(a)) ? String(f).split(",")[0].trim() : a; };
 const isStaff = (req, url) => String(req.headers["x-staff-pin"] || url.searchParams.get("pin") || "") === PIN;
+function personByName(name) {
+  const n = String(name || "").trim().toLowerCase();
+  if (!n) return null;
+  return DATA.students.find((x) => x.name.trim().toLowerCase() === n) || (DATA.pros || []).find((x) => x.name.trim().toLowerCase() === n) || null;
+}
+function personNumber(name) {
+  const rec = personByName(name);
+  return (rec && rec.number != null && String(rec.number).trim()) || "";
+}
+function couplePub(e) {
+  const lead = String((e && e.lead) || "").trim();
+  const follow = String((e && e.follow) || "").trim();
+  const number = personNumber(lead) || store.leaderNumber(e && e.number);
+  return { lead, follow, ...(number ? { number } : {}) };
+}
+function heatFloor(h) {
+  if (!h) return null;
+  return { n: h.n, dance: h.dance, style: h.style, time: h.time, day: h.day, couples: (h.entries || []).map(couplePub) };
+}
+
 
 const clients = new Set();
 setInterval(() => broadcast(), 30000); // keeps "minutes behind" fresh while a heat runs long
@@ -211,7 +235,10 @@ function mePayload(s) {
   const heatPub = (h, ents, whoName, whoS, whoP, forShort) => {
     const e = ents[0];
     const st = DATA.students.find((x) => x.id === e.studentId);
-    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
+    const leadName = String((ents.find((x) => x.lead) || e).lead || "").trim();
+    const leadNumber = personNumber(leadName) || store.leaderNumber(e.number);
+    const iAmLead = !!(leadName && leadName.toLowerCase() === String(whoName || "").trim().toLowerCase());
+    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
   };
   const heats = DATA.heats.filter((h) => h.entries.some((e) => inIds(e, sIds, pIds) || also.some((a) => inIds(e, a.sIds, a.pIds)))).map((h) => {
     const own = h.entries.filter((x) => inIds(x, sIds, pIds));

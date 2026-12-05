@@ -749,8 +749,26 @@ function apply(d, b) {
   else if (act === "add-award") addAward(d, b);
   else if (act === "update-award") updateAward(d, b);
   else if (act === "delete-award") deleteAward(d, b);
+  else if (act === "set-lead-number") { const rec = setLeadNumber(d, b); return { ok: true, person: { id: rec.id, name: rec.name, number: rec.number || "" }, data: d }; }
   else throw new Error("Unknown action");
   return { ok: true, data: d };
 }
 
-module.exports = { load, save, apply, exportCsv, toMin, fmt, ALPHA, FILE, migrateBreaks, breakLabel, breakIcon, breakTitle, breakHead, BREAK_ICONS };
+function findPerson(d, id, name) {
+  const sid = String(id || "").trim();
+  if (sid) return (d.students || []).find((x) => x.id === sid) || (d.pros || []).find((x) => x.id === sid) || null;
+  const n = String(name || "").trim().toLowerCase();
+  if (!n) return null;
+  const hits = [...(d.students || []), ...(d.pros || [])].filter((x) => x.name.trim().toLowerCase() === n);
+  return hits.length === 1 ? hits[0] : null;
+}
+function setLeadNumber(d, b) {
+  const rec = findPerson(d, b.id, b.name);
+  if (!rec) throw new Error("Lead not found");
+  const num = leaderNumber(b.number);
+  if (num) rec.number = num;
+  else delete rec.number;
+  return rec;
+}
+
+module.exports = { load, save, apply, exportCsv, toMin, fmt, ALPHA, FILE, migrateBreaks, breakLabel, breakIcon, breakTitle, breakHead, BREAK_ICONS, leaderNumber };

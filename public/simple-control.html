@@ -282,18 +282,23 @@ function coupleLine(e) {
   const lead = (e && e.lead) || partner || "";
   const follow = (e && e.follow) || (lead ? name : "") || "";
   const lvl = (e && e.level) || (s && s.level) || "";
-  const num = e && e.number != null ? String(e.number).trim() : "";
+  const num = personNumber(lead) || (e && e.number != null ? String(e.number).trim() : "");
   return { name, partner, lead, follow, lvl, num, maybe: !!(e && e.maybe) };
 }
+function personNumber(name) {
+  const n = String(name || "").trim().toLowerCase();
+  if (!n || !D) return "";
+  const rec = (D.students || []).find((x) => x.name.trim().toLowerCase() === n) || (D.pros || []).find((x) => x.name.trim().toLowerCase() === n);
+  return (rec && rec.number != null && String(rec.number).trim()) || "";
+}
 function coupleWho(c) {
-  const who = [c.lead, c.follow].filter(Boolean).join(" & ") || (c.partner ? c.partner + " & " + c.name : c.name);
+  const lead = c.lead ? ((c.num ? "#" + c.num + " " : "") + c.lead) : "";
+  const who = [lead, c.follow].filter(Boolean).join(" & ") || (c.partner ? c.partner + " & " + c.name : c.name);
   return who + (c.maybe ? " (Maybe)" : "");
 }
 function coupleLabel(e) {
   const c = coupleLine(e);
-  const bits = [];
-  if (c.num) bits.push(c.num);
-  bits.push(coupleWho(c));
+  const bits = [coupleWho(c)];
   if (c.lvl) bits.push(c.lvl);
   return bits.join(" · ");
 }
@@ -321,7 +326,7 @@ function renderList() {
     const dayHd = h.day && h.day !== dayLbl ? `<div class="lbl2 dayh">${esc(h.day)}</div>` : "";
     if (h.day) dayLbl = h.day;
     const ents = h.entries || [];
-    const people = ents.length ? ents.map((e) => { const c = coupleLine(e); return `<div class="cp">${esc((c.num ? c.num + " · " : "") + coupleWho(c))}</div>`; }).join("") : '<div class="cp">No one yet</div>';
+    const people = ents.length ? ents.map((e) => { const c = coupleLine(e); return `<div class="cp">${esc(coupleWho(c))}</div>`; }).join("") : '<div class="cp">No one yet</div>';
     const on = !onAwards && h.n === cur;
     const past = onAwards ? h.n <= awAfter : h.n < cur;
     const bits = ["Heat " + h.n + (h.time ? " - " + esc(String(h.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "")];
@@ -352,7 +357,7 @@ function renderSheet(keepFields) {
   const ents = h.entries || [];
   $("#hCouples").innerHTML = ents.map((e) => {
     const c = coupleLine(e);
-    const title = (c.num ? c.num + " · " : "") + coupleWho(c);
+    const title = coupleWho(c);
     return `<div class="item"><div class="nm">${esc(title)}</div>
       <div class="meta">${esc(c.lvl || "")}</div>
       <div class="acts"><button type="button" class="btn danger small" data-rm="${esc(e.studentId)}">Remove</button></div></div>`;
