@@ -113,8 +113,38 @@ function pace() { const a = (state.intervals || []).slice(-8).sort((x, y) => x -
 // Schedule status: compare when the current heat actually started (and the clock) with the printed schedule.
 // DEMO=1 (example data) anchors the printed schedule to the moment staff set Heat 1, so the demo reads sensibly at any time of day.
 const DEMO = process.env.DEMO === "1";
-function clockMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
+// Local tests only: SIM_CLOCK=ISO at startup; /api/control { simClock } can move it when set.
+let simNow = process.env.SIM_CLOCK ? new Date(process.env.SIM_CLOCK) : null;
+if (simNow && isNaN(simNow.getTime())) simNow = null;
+function clockDate() { return simNow ? new Date(simNow.getTime()) : new Date(); }
+function clockMin() { const d = clockDate(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
 const nowMin = () => clockMin() + (DEMO ? (state.anchorShift || 0) : 0);
+const DRIFT_CAP = 120; // minutes; also the "event is in session" window around the heat's scheduled clock time
+function parseCompDate() {
+  const s = DATA.comp && DATA.comp.date;
+  if (!s) return null;
+  const months = { january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11 };
+  const named = String(s).match(/(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(\d{4})/i);
+  if (named) return new Date(+named[3], months[named[1].toLowerCase()], +named[2]);
+  const iso = String(s).match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3]);
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+const ymd = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-");
+function eventDateIsToday() {
+  const ev = parseCompDate();
+  return !!(ev && ymd(ev) === ymd(clockDate()));
+}
+// Apply drift only when the floor is actually running this event (right day, start close to the printed time).
+// That way a Dec 4 evening schedule viewed on a later day, or a deploy restore far from the printed time, does not show a huge shift.
+function driftApplies(scheduledMin, startedMin) {
+  if (state.scheduleFrozen) return false;
+  if (startedMin == null || scheduledMin == null || !Number.isFinite(Number(scheduledMin))) return false;
+  if (parseCompDate() && !eventDateIsToday()) return false;
+  if (Math.abs(startedMin - scheduledMin) > DRIFT_CAP) return false;
+  return true;
+}
 // state.awardsAfter = the heat whose scheduled break is happening now (awards, lunch, dinner, break…). Name kept for saved state.
 const awardAfter = (n) => (DATA.breaks || []).find((a) => a.afterHeat === n) || null;
 const liveAwards = () => {
@@ -122,27 +152,73 @@ const liveAwards = () => {
   return a ? breakPub(a) : null;
 };
 function scheduleOffset() {
-  if (state.startedAtMin == null) return 0;
+  if (state.scheduleFrozen || state.startedAtMin == null) return 0;
+  let scheduled = null;
   if (state.awardsAfter != null) {
-    const a = awardAfter(state.awardsAfter), nh = DATA.heats[state.awardsAfter], ah = DATA.heats[state.awardsAfter - 1];
+    const a = awardAfter(state.awardsAfter);
     if (!a) return 0;
-    let off = state.startedAtMin - a.minute;
-    if (nh && (!ah || nh.day === ah.day)) off = Math.max(off, nowMin() - nh.minute);
-    return Math.round(off);
+    scheduled = a.minute;
+  } else {
+    const h = DATA.heats[state.currentHeat - 1];
+    if (!h) return 0;
+    scheduled = h.minute;
   }
-  const h = DATA.heats[state.currentHeat - 1], nh = DATA.heats[state.currentHeat];
-  if (!h) return 0;
-  let off = state.startedAtMin - h.minute;
-  if (nh && nh.day === h.day) off = Math.max(off, nowMin() - nh.minute); // floor is overdue (multi-day comps: the next day's first heat isn't overdue) for the next heat: falling behind
-  return Math.round(off);
+  if (!driftApplies(scheduled, state.startedAtMin)) return 0;
+  const off = Math.round(state.startedAtMin - scheduled);
+  if (!Number.isFinite(off)) return 0;
+  return Math.max(-DRIFT_CAP, Math.min(DRIFT_CAP, off));
+}
+function scheduleHint(off) {
+  const o = off == null ? scheduleOffset() : off;
+  if (!o || Math.abs(o) <= 2) return "";
+  const a = Math.abs(Math.round(o));
+  const t = a >= 60 ? Math.floor(a / 60) + " hr " + (a % 60) + " min" : a + " min";
+  return o > 0 ? "running " + t + " late" : "running " + t + " early";
+}
+function minOfStamp(ts) {
+  if (ts == null) return null;
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return null;
+  return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+}
+function displayMin(scheduledMin, past, startedTs) {
+  if (scheduledMin == null || scheduledMin === "") return null;
+  const m = Number(scheduledMin);
+  if (!Number.isFinite(m)) return null;
+  if (past) {
+    const actual = minOfStamp(startedTs);
+    return actual != null ? Math.round(actual) : m;
+  }
+  const off = scheduleOffset();
+  if (!off) return m;
+  return Math.max(m + off, Math.round(nowMin()));
+}
+function pubTimes() {
+  const cur = state.currentHeat, onAwards = state.awardsAfter != null;
+  const times = {}, breakTimes = {};
+  for (const h of DATA.heats) {
+    if (h.minute == null) continue;
+    const past = onAwards ? h.n <= state.awardsAfter : h.n < cur;
+    const ts = state.heatStartedAt && state.heatStartedAt[String(h.n)];
+    times[h.n] = store.fmt(displayMin(h.minute, past, ts));
+  }
+  for (const b of DATA.breaks || []) {
+    if (b.minute == null) continue;
+    const upcoming = onAwards ? b.afterHeat > state.awardsAfter : b.afterHeat >= cur;
+    const ts = state.breakStartedAt && state.breakStartedAt[String(b.afterHeat)];
+    breakTimes[b.afterHeat] = store.fmt(displayMin(b.minute, !upcoming, ts));
+  }
+  return { times, breakTimes };
 }
 const pub = () => { const h = DATA.heats[state.currentHeat - 1] || {};
   const awards = liveAwards();
   const floor = awards ? { kind: "break", title: awards.head || awards.title || "Break", afterHeat: awards.afterHeat } : heatFloor(h);
   const deck = [heatFloor(DATA.heats[state.currentHeat])].filter(Boolean); // next heat only; empty on the last heat
+  const off = scheduleOffset();
+  const when = pubTimes();
   return { currentHeat: state.currentHeat, total: DATA.heats.length, now: { dance: h.dance, style: h.style, level: h.level, day: h.day },
     floor, deck,
-    marksVersion: state.marksVersion || 0, awards, scheduleOffsetMin: scheduleOffset(), clockMin: Math.round(nowMin()), paceSec: Math.round(pace()), paceLive: (state.intervals || []).length >= 3, announcement: state.announcement, announcedAt: state.announcedAt, announcements: state.announcements || [], updatedAt: state.updatedAt, version: state.version, dataVersion: state.dataVersion || 1, viewers: clients.size }; };
+    marksVersion: state.marksVersion || 0, awards, scheduleOffsetMin: off, scheduleHint: scheduleHint(off), times: when.times, breakTimes: when.breakTimes, clockMin: Math.round(nowMin()), paceSec: Math.round(pace()), paceLive: (state.intervals || []).length >= 3, announcement: state.announcement, announcedAt: state.announcedAt, announcements: state.announcements || [], updatedAt: state.updatedAt, version: state.version, dataVersion: state.dataVersion || 1, viewers: clients.size }; };
 // Simple brute-force guard for code lookups: max 20 bad codes per IP per 10 minutes.
 const bad = new Map();
 const ipOf = (req) => { const a = req.socket.remoteAddress || "?"; const f = req.headers["x-forwarded-for"]; return (f && /127\.0\.0\.1|::1/.test(a)) ? String(f).split(",")[0].trim() : a; };
@@ -238,7 +314,11 @@ function mePayload(s) {
     const leadName = String((ents.find((x) => x.lead) || e).lead || "").trim();
     const leadNumber = personNumber(leadName) || store.leaderNumber(e.number);
     const iAmLead = !!(leadName && leadName.toLowerCase() === String(whoName || "").trim().toLowerCase());
-    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
+    const cur = state.currentHeat, onAwards = state.awardsAfter != null;
+    const past = onAwards ? h.n <= state.awardsAfter : h.n < cur;
+    const ts = state.heatStartedAt && state.heatStartedAt[String(h.n)];
+    const time = h.minute != null ? store.fmt(displayMin(h.minute, past, ts)) : h.time;
+    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
   };
   const heats = DATA.heats.filter((h) => h.entries.some((e) => inIds(e, sIds, pIds) || also.some((a) => inIds(e, a.sIds, a.pIds)))).map((h) => {
     const own = h.entries.filter((x) => inIds(x, sIds, pIds));
@@ -300,6 +380,10 @@ http.createServer(async (req, res) => {
     if (String(b.pin) !== PIN) return json(res, 401, { error: "Wrong PIN" });
     const max = DATA.heats.length;
     if (b.action === "check") return json(res, 200, { ok: true });
+    if (typeof b.simClock === "string" && simNow) {
+      const d = new Date(b.simClock);
+      if (!isNaN(d.getTime())) simNow = d;
+    }
     const before = state.currentHeat, beforeAt = state.updatedAt, beforeAwards = state.awardsAfter;
     if (b.action === "next") {
       if (state.awardsAfter != null) { const n = state.awardsAfter; state.awardsAfter = null; if (n < max) state.currentHeat = n + 1; }
@@ -329,7 +413,28 @@ http.createServer(async (req, res) => {
       state.updatedAt = Date.now();
       const ch = DATA.heats[state.currentHeat - 1], ph = DATA.heats[state.currentHeat - 2];
       if (DEMO && state.awardsAfter == null && (state.currentHeat === 1 || (ch && ch.day && ph && ph.day !== ch.day))) state.anchorShift = ch.minute - clockMin(); // demo: anchor at Heat 1 or the first heat of each day
+      if (state.currentHeat < before) {
+        // Jump or Prev backwards: fall back to the printed schedule until the floor moves forward again.
+        state.scheduleFrozen = true;
+      } else {
+        state.scheduleFrozen = false;
+        state.startedAtMin = nowMin();
+        state.startedHeat = state.currentHeat;
+        state.heatStartedAt = state.heatStartedAt || {};
+        if (state.awardsAfter == null) state.heatStartedAt[String(state.currentHeat)] = clockDate().getTime();
+        else {
+          state.breakStartedAt = state.breakStartedAt || {};
+          state.breakStartedAt[String(state.awardsAfter)] = clockDate().getTime();
+        }
+      }
+    } else if (b.heat != null && state.awardsAfter == null) {
+      // Jump to the heat already on the floor (typical for Heat 1 at the start): stamp its actual start.
+      state.scheduleFrozen = false;
+      state.updatedAt = Date.now();
       state.startedAtMin = nowMin();
+      state.startedHeat = state.currentHeat;
+      state.heatStartedAt = state.heatStartedAt || {};
+      state.heatStartedAt[String(state.currentHeat)] = clockDate().getTime();
     }
     state.version++;
     save(); broadcast();

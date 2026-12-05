@@ -33,7 +33,7 @@ input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font
 #staffName.open{border-radius:14px 14px 0 0}
 .go{display:block;width:100%;margin-top:12px;padding:18px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-size:19px;font-weight:700}
 .err{color:#e55;min-height:24px;margin-top:10px;text-align:center}
-.who{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.who b{font-size:19px}
+.schedhint{font-size:12px;line-height:16px;font-weight:500;color:#888;margin:4px 2px 0}.who{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.who b{font-size:19px}
 .who .links{display:flex;gap:14px;align-items:baseline}
 .link{background:none;border:0;color:var(--mut);font-size:15px;text-decoration:underline;padding:0}
 .signin .link{display:block;margin:18px auto 0;font-size:16px}
@@ -99,6 +99,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 
 <div id="main" class="hidden">
   <div class="floor" id="floorCard" role="button" tabindex="0" aria-expanded="false" aria-label="Now on the floor, tap to see who is dancing"><div class="fl1"><small>Now on the floor</small><span class="fchev" aria-hidden="true"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div><div id="floorPairs" class="fpairs hidden"></div></div>
+  <div class="schedhint hidden" id="schedHint"></div>
   <div class="who"><b id="meName"></b><span class="links"><button class="link" id="showSched">Schedule</button><button class="link" id="out">Not you? Sign out</button></span></div>
   <div id="past"></div>
   <div id="next"></div>
@@ -177,6 +178,56 @@ function awardRow(a) {
 }
 // Multi-day comps: heats carry a day label ("Fri, Dec 4"); single-day comps have none and render exactly as before.
 const sameDay = (h) => !h.day || !live || !live.now || !live.now.day || h.day === live.now.day;
+function toMin(s) {
+  s = String(s || "").trim();
+  if (!s) return null;
+  const m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)$/i);
+  if (!m) return null;
+  let h = +m[1], min = +(m[2] || 0);
+  const ap = (m[3] || "").toLowerCase().replace(/\./g, "");
+  if (ap === "pm" && h < 12) h += 12;
+  if (ap === "am" && h === 12) h = 0;
+  if (h > 23 || min > 59) return null;
+  return h * 60 + min;
+}
+function fmtMin(min) {
+  if (min == null || min === "") return "";
+  min = Math.round(Number(min));
+  if (!Number.isFinite(min)) return "";
+  let h = Math.floor((((min % 1440) + 1440) % 1440) / 60), m = ((min % 60) + 60) % 60;
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return h + ":" + String(m).padStart(2, "0") + " " + ap;
+}
+function displayTime(h, past) {
+  if (!h) return "";
+  if (live && live.times && live.times[h.n]) return live.times[h.n];
+  const scheduled = h.time || "";
+  if (past || !scheduled) return scheduled;
+  const off = (live && live.scheduleOffsetMin) || 0;
+  if (!off) return scheduled;
+  const min = h.minute != null ? h.minute : toMin(scheduled);
+  if (min == null) return scheduled;
+  let adj = min + off;
+  if (live && live.clockMin != null && adj < live.clockMin) adj = live.clockMin;
+  return fmtMin(adj);
+}
+function displayEvTime(ev, st) {
+  if (!ev) return "";
+  if (ev.afterHeat != null && live && live.breakTimes && live.breakTimes[ev.afterHeat]) return live.breakTimes[ev.afterHeat];
+  if (st === "done") return ev.time || "";
+  const off = (live && live.scheduleOffsetMin) || 0;
+  if (!off || ev.minute == null) return ev.time || "";
+  let adj = ev.minute + off;
+  if (live && live.clockMin != null && adj < live.clockMin) adj = live.clockMin;
+  return fmtMin(adj);
+}
+function renderSchedHint() {
+  const el = $("#schedHint"); if (!el) return;
+  const t = (live && live.scheduleHint) || "";
+  el.textContent = t;
+  el.classList.toggle("hidden", !t);
+}
 let rowDay = null;
 const dayHdr = (h) => { if (!h.day || h.day === rowDay) return ""; rowDay = h.day; return `<div class="dayh">${esc(h.day)}</div>`; };
 const partnerJoin = (h) => ((h && h.partners) || []).join(" & ");
@@ -194,7 +245,8 @@ const heatHeadHtml = (h) => {
   return "Heat " + h.n + (p ? `<span class="wpart"> - w/${esc(p)}</span>` : "");
 };
 function heatRow(h, past) {
-  const t = h.time ? esc(String(h.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
+  const rawT = displayTime(h, past);
+  const t = rawT ? esc(String(rawT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
   const dance = [h.dance ? esc(abbr(h.dance)) : "", t].filter(Boolean).join(" · ");
   const open = !past && heatOpen.has(h.n);
   return `<div class="row${past ? " past" : " openable"}${open ? " open" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${dance ? `<span class="dline">${dance}</span>` : ""}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
@@ -305,7 +357,7 @@ function scrollToFocus(key) {
   }));
 }
 function listSignature(pastHeats, nx, restHeats, before, later) {
-  const row = (h, p) => h.n + ":" + (p ? "p" : "u") + ":" + (h.dance || "") + ":" + (h.time || "") + ":" + (h.level || "") + ":" + heatHead(h);
+  const row = (h, p) => h.n + ":" + (p ? "p" : "u") + ":" + (h.dance || "") + ":" + (displayTime(h, p) || "") + ":" + (h.level || "") + ":" + heatHead(h);
   const aw = (a) => "a" + a.afterHeat;
   return [pastHeats.map((h) => row(h, 1)).join(), nx ? row(nx, 0) : "done", restHeats.map((h) => row(h, 0)).join(), before.map(aw).join(), later.map(aw).join()].join("/");
 }
@@ -355,6 +407,7 @@ function renderFloorPairs() {
 }
 function render() {
   if (!me || view === "sched") return;
+  renderSchedHint();
   if (live) {
     const cur = live.currentHeat;
     const onAwards = !!live.awards;
@@ -474,7 +527,7 @@ function renderSched() {
     const hd = ev.day && ev.day !== evDay ? `<div class="ev-day">${esc(ev.day)}</div>` : "";
     if (ev.day) evDay = ev.day;
     if (ev.kind === "break" || ev.afterHeat != null) return hd + `<div class="ev ${st}"><span class="tm"></span><span>${esc(brkLine(ev))}</span></div>`;
-    return hd + `<div class="ev ${st}"><span class="tm">${esc(ev.time)}</span><span>${esc(ev.title)}</span></div>`;
+    return hd + `<div class="ev ${st}"><span class="tm">${esc(displayEvTime(ev, st))}</span><span>${esc(ev.title)}</span></div>`;
   }).join("");
 }
 function openSched() { view = "sched"; show(); }

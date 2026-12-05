@@ -236,7 +236,7 @@ async function fetchRetry(url, opts) {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const qp = new URLSearchParams(location.search).get("pin");
-let D = null, total = 0, pin = qp || sessionStorage.getItem("pin") || "", cur = 1, onAwards = false, openHeat = null;
+let D = null, live = null, total = 0, pin = qp || sessionStorage.getItem("pin") || "", cur = 1, onAwards = false, openHeat = null;
 function syncSetupLink() {
   const a = document.getElementById("tabSetup");
   if (a) a.href = pin ? "/setup?pin=" + encodeURIComponent(pin) : "/setup";
@@ -310,7 +310,7 @@ function renderList() {
   if (!D || !$("#heatList")) return;
   const all = D.heats || [];
   const anchor = onAwards ? awAfter : cur;
-  const key = [all.length, cur, onAwards, awAfter, winBefore, winAfter].join("|");
+  const key = [all.length, cur, onAwards, awAfter, winBefore, winAfter, live && live.scheduleOffsetMin, live && live.scheduleHint, live && JSON.stringify(live.times || {})].join("|");
   if (D === listKey?.d && key === listKey.k) return; // nothing changed (live pings, viewer counts)
   listKey = { d: D, k: key };
   let heats = all, hiddenBefore = 0, hiddenAfter = 0;
@@ -330,7 +330,8 @@ function renderList() {
     const people = ents.length ? ents.map((e) => { const c = coupleLine(e); return `<div class="cp">${esc(coupleWho(c))}</div>`; }).join("") : '<div class="cp">No one yet</div>';
     const on = !onAwards && h.n === cur;
     const past = onAwards ? h.n <= awAfter : h.n < cur;
-    const bits = ["Heat " + h.n + (h.time ? " - " + esc(String(h.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "")];
+    const showT = (live && live.times && live.times[h.n]) || h.time;
+    const bits = ["Heat " + h.n + (showT ? " - " + esc(String(showT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "")];
     if (h.dance) bits.push(esc(abbr(h.dance)));
 
     // Inline divider (display only) after a heat with a scheduled break, so pauses are easy to spot.
@@ -581,6 +582,7 @@ $("#hJump").onclick = async () => {
 Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting" : "Offline"; });
 let ver = null;
 Live.onState((st) => {
+  live = st;
   if (st.awards) {
     $("#num").innerHTML = `${esc(st.awards.head || brkTitle(st.awards))}<span class="aw2">after Heat ${Number(st.awards.afterHeat)}</span>`; $("#num").classList.add("awards");
     $("#of").textContent = "after Heat " + st.awards.afterHeat;
