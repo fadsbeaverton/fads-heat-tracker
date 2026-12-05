@@ -41,9 +41,13 @@ input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font
 .prompt-acts button{font:inherit;font-size:16px;font-weight:700;border-radius:999px;padding:10px 18px;cursor:pointer;border:1.5px solid var(--ink);background:var(--ink);color:#fff}
 .prompt-acts button.ghost{background:#fff;color:var(--ink)}
 .prompt-acts button:disabled{opacity:.5}
-.menu-bg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.35)}.menu-bg.hidden{display:none}
-.menu{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--ink);border-radius:16px 16px 0 0;padding:6px 0 calc(10px + env(safe-area-inset-bottom,0px))}
-.menu-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;width:100%;background:#fff;border:0;border-bottom:1px solid var(--line);padding:16px 24px;font:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer;color:var(--ink)}
+.menubtn.open{position:relative;z-index:32}
+.menu-bg{position:fixed;inset:0;z-index:30;background:transparent}.menu-bg.hidden{display:none}
+.menu{position:fixed;z-index:31;top:0;left:0;min-width:210px;max-width:min(280px,calc(100vw - 16px));margin:0;padding:4px 0;background:#fff;border:1.5px solid var(--ink);border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.1);transform-origin:top left}
+.menu-bg:not(.hidden) .menu{animation:menuIn .16s ease-out}
+@keyframes menuIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.menu-bg:not(.hidden) .menu{animation:none}}
+.menu-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;width:100%;background:#fff;border:0;border-bottom:1px solid var(--line);padding:11px 14px;font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer;color:var(--ink)}
 .menu-row:last-child{border-bottom:0}
 .menu-row .sub{font-size:13px;font-weight:500;color:var(--mut);text-align:right;max-width:58%;line-height:1.3}
 #map h2{font-size:22px;margin:4px 0 12px}.map-body img{display:block;width:100%;height:auto;border-radius:12px}.map-soon{color:var(--mut);font-size:17px;margin:28px 0}
@@ -107,7 +111,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 <div id="main" class="hidden">
   <div class="floor" id="floorCard" role="button" tabindex="0" aria-expanded="false" aria-label="Now on the floor, tap to see who is dancing"><div class="fl1"><small>Now on the floor</small><span class="fchev" aria-hidden="true"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div><div id="floorPairs" class="fpairs hidden"></div></div>
   <div class="schedhint hidden" id="schedHint"></div>
-  <div class="who"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog"><i></i><i></i><i></i></button><b id="meName"></b></div>
+  <div class="who"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div>
   <div id="past"></div>
   <div id="next"></div>
   <h2 id="restH">Your upcoming heats</h2><div id="rest"></div>
@@ -592,11 +596,37 @@ function openMap() {
   view = "map"; show();
 }
 function closeMap() { view = "home"; show(); }
+function placeMenu() {
+  const btn = $("#menuBtn"), menu = $("#menuSheet");
+  if (!btn || !menu) return;
+  const r = btn.getBoundingClientRect();
+  menu.style.top = Math.round(r.bottom + 4) + "px";
+  let left = r.left;
+  const w = menu.offsetWidth || 210;
+  if (left + w > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - w);
+  menu.style.left = Math.round(left) + "px";
+}
+function openMenu() {
+  const bg = $("#menuBg"), btn = $("#menuBtn");
+  if (!bg) return;
+  bg.classList.remove("hidden");
+  if (btn) { btn.setAttribute("aria-expanded", "true"); btn.classList.add("open"); }
+  placeMenu();
+}
 function closeMenu() {
   const bg = $("#menuBg"), btn = $("#menuBtn");
   if (bg) bg.classList.add("hidden");
-  if (btn) btn.setAttribute("aria-expanded", "false");
+  if (btn) { btn.setAttribute("aria-expanded", "false"); btn.classList.remove("open"); }
 }
+function onMenuMove() {
+  const bg = $("#menuBg"), btn = $("#menuBtn");
+  if (!bg || bg.classList.contains("hidden") || !btn) return;
+  const r = btn.getBoundingClientRect();
+  if (r.bottom < 8 || r.top > window.innerHeight - 8) closeMenu();
+  else placeMenu();
+}
+window.addEventListener("scroll", onMenuMove, true);
+window.addEventListener("resize", onMenuMove);
 function hideAlertPrompt() { const el = $("#alertPrompt"); if (el) el.classList.add("hidden"); }
 function fmtPosted(ts) {
   const d = new Date(ts); let h = d.getHours(); const m = String(d.getMinutes()).padStart(2, "0");
@@ -750,14 +780,12 @@ const Alerts = (() => {
   }
   $("#alertPromptOn").onclick = async () => { await enable(); markAsked(); hidePrompt(); };
   $("#alertPromptNo").onclick = () => { markAsked(); hidePrompt(); };
-  $("#menuAlerts").onclick = () => { if (state === "button") enable(); };
+  $("#menuAlerts").onclick = () => { if (state === "button") enable(); closeMenu(); };
   $("#menuBtn").onclick = (e) => {
     e.stopPropagation();
     const bg = $("#menuBg"); if (!bg) return;
-    const open = bg.classList.contains("hidden");
-    bg.classList.toggle("hidden", !open);
-    $("#menuBtn").setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) apply();
+    if (bg.classList.contains("hidden")) { openMenu(); apply(); }
+    else closeMenu();
   };
   $("#menuBg").addEventListener("click", (e) => { if (e.target === $("#menuBg")) closeMenu(); });
   $("#menuSched").onclick = () => { closeMenu(); openSched(); };
