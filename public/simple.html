@@ -2,6 +2,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>My Heats · Example Comp</title><meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/competitor.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Heats">
 <style>
 :root{--ink:#111;--mut:#8a8a8a;--line:#ececec;--deck:#ffd84d;--now:#2ecc71;--next:#ff9f43}
 *{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -27,6 +28,7 @@ input{width:100%;font-size:28px;padding:16px 18px;border:2px solid var(--line);b
 input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font-weight:400;font-size:20px;text-transform:none}
 .go{display:block;width:100%;margin-top:12px;padding:18px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-size:19px;font-weight:700}
 .err{color:#e55;min-height:24px;margin-top:10px;text-align:center}
+.alerts{margin:-2px 0 14px;font-size:13px;line-height:18px;color:var(--mut)}.alerts button{font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}.alerts button:active{background:var(--ink);color:#fff}.alerts button:disabled{opacity:.5}.alerts .hidden{display:none}
 .schedhint{font-size:12px;line-height:16px;font-weight:500;color:#888;margin:4px 2px 0}.who{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.who b{font-size:19px}
 .who .links{display:flex;gap:14px;align-items:baseline}
 .link{background:none;border:0;color:var(--mut);font-size:15px;text-decoration:underline;padding:0}
@@ -91,6 +93,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
   <div class="floor" id="floorCard" role="button" tabindex="0" aria-expanded="false" aria-label="Now on the floor, tap to see who is dancing"><div class="fl1"><small>Now on the floor</small><span class="fchev" aria-hidden="true"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div><div id="floorPairs" class="fpairs hidden"></div></div>
   <div class="schedhint hidden" id="schedHint"></div>
   <div class="who"><b id="meName"></b><span class="links"><button class="link" id="showSched">Schedule</button><button class="link" id="out">Not you? Sign out</button></span></div>
+  <div class="alerts hidden" id="alertsBox"><button type="button" id="alertsBtn">Turn on heat alerts</button><span id="alertsMsg"></span></div>
   <div id="past"></div>
   <div id="next"></div>
   <h2 id="restH">Your upcoming heats</h2><div id="rest"></div>
@@ -408,6 +411,7 @@ function renderFloorPairs() {
 function render() {
   if (!me || view === "sched") return;
   renderSchedHint();
+  if (typeof Alerts !== "undefined") Alerts.sync();
   if (live) {
     const cur = live.currentHeat;
     const onAwards = !!live.awards;
@@ -600,6 +604,66 @@ document.addEventListener("keydown", (e) => {
   e.preventDefault();
   toggleHeat(mine.dataset.n);
 });
+const alertsAuth = () => ({ body: { code: normCode(localStorage.getItem("simpleCode")) }, headers: {} });
+// "You're up soon" push alerts: a button to turn them on (needs the server's VAPID key; hidden when alerts aren't set up).
+const Alerts = (() => {
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  let cfg = null, state = "", checking = false, lastWho = null;
+  const b64 = (s) => { const r = atob((s + "=".repeat((4 - (s.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+  function apply() {
+    const box = $("#alertsBox"), btn = $("#alertsBtn"), msg = $("#alertsMsg");
+    if (!box) return;
+    const text = state === "on" ? "✓ Alerts on" : state === "blocked" ? "Alerts are blocked in your browser settings." : state === "ios" ? "Tap Share, then Add to Home Screen, to get alerts." : "";
+    msg.textContent = text;
+    btn.classList.toggle("hidden", state !== "button");
+    box.classList.toggle("hidden", !(state === "button" || text));
+  }
+  async function post(sub) {
+    const a = alertsAuth();
+    const r = await fetch("/api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json", ...a.headers }, body: JSON.stringify({ ...a.body, subscription: sub.toJSON() }) });
+    return r.ok;
+  }
+  async function reg() { const r = await navigator.serviceWorker.register("/push-sw.js"); await navigator.serviceWorker.ready; return r; }
+  async function check() {
+    checking = true;
+    try {
+      cfg = await fetch("/api/push/key", { cache: "no-store" }).then((r) => r.json());
+      if (!cfg.enabled) state = "hide";
+      else if (!canPush) state = isIOS && !standalone ? "ios" : "hide";
+      else if (Notification.permission === "denied") state = "blocked";
+      else if (Notification.permission === "granted") {
+        const sub = await (await reg()).pushManager.getSubscription();
+        if (sub) { state = "on"; post(sub).catch(() => {}); } // quietly re-register (the server may have restarted)
+        else state = "button";
+      } else state = "button";
+    } catch (e) { state = "hide"; }
+    checking = false; apply();
+  }
+  async function enable() {
+    const btn = $("#alertsBtn"); btn.disabled = true;
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") state = perm === "denied" ? "blocked" : "button";
+      else {
+        const r = await reg();
+        const sub = (await r.pushManager.getSubscription()) || (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(cfg.key) }));
+        state = (await post(sub)) ? "on" : "button";
+      }
+    } catch (e) { state = "button"; }
+    btn.disabled = false; apply();
+  }
+  function sync() {
+    if (!me) return;
+    const who = JSON.stringify(alertsAuth().body);
+    if (who !== lastWho) { lastWho = who; state = ""; }
+    if (!state && !checking) check(); else apply();
+  }
+  $("#alertsBtn").onclick = enable;
+  return { sync };
+})();
 Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting" : "Offline"; });
 Live.onState((st) => { live = st; renderBanner(); const bump = dataVer != null && st.dataVersion != null && st.dataVersion !== dataVer; dataVer = st.dataVersion; if (bump) refreshProgram(); else if (view === "sched") renderSched(); else render(); });
 annRO.observe($("#banner"));

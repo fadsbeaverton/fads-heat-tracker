@@ -2,6 +2,8 @@
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
 const store = require("./comp-store");
 const judging = require("./judging");
+const A = require("./alerts");
+const PUSH = require("./push");
 let DATA = store.load();
 const PORT = Number(process.env.PORT || 8787);
 const PIN = String(process.env.STAFF_PIN || "2468");
@@ -344,6 +346,74 @@ function findStaff(id, name) {
   return hits.length === 1 ? hits[0] : null;
 }
 
+// ---- "You're up soon" push alerts ----
+// Rule (alerts.js): a dancer's first heat, or a heat more than 60 min after their previous heat, is announced ~60 min before its
+// drift-adjusted time. Only on the event date (same guard as drift). At most one alert per heat per device.
+const personById = (id) => DATA.students.find((x) => x.id === id) || (DATA.pros || []).find((x) => x.id === id) || null;
+function alertPlanFor(s) {
+  const me = mePayload(s);
+  if (!me) return [];
+  return A.alertHeats(me.heats.map((h) => { const r = heatN(h.n); return { n: h.n, minute: r && r.minute, day: r && r.day, maybe: !!h.maybe }; }));
+}
+let alertTicking = false;
+async function alertTick() {
+  if (!PUSH.enabled) return { sent: 0, skipped: "push off" };
+  if (!eventDateIsToday()) return { sent: 0, skipped: "not event day" };
+  if (alertTicking) return { sent: 0, skipped: "busy" };
+  alertTicking = true;
+  try {
+    const onAw = state.awardsAfter != null;
+    // Heats up to and including this one are done or on the floor. Before any heat has been started, nothing is on the floor yet
+    // (currentHeat defaults to 1), so Heat 1's dancers still get their alert.
+    const floorN = state.startedAtMin == null ? 0 : onAw ? state.awardsAfter : state.currentHeat;
+    const ch = DATA.heats[state.currentHeat - 1], floorDay = ch && ch.day;
+    const now = nowMin(), off = scheduleOffset();
+    const plans = new Map(), jobs = [];
+    for (const sub of PUSH.all()) {
+      const person = personById(sub.id);
+      if (!person) continue;
+      if (!plans.has(person.id)) plans.set(person.id, alertPlanFor(person));
+      for (const a of plans.get(person.id)) {
+        if (a.n <= floorN || sub.sent[a.n] || (sub.tries[a.n] || 0) >= 3) continue;
+        const h = heatN(a.n);
+        if (!h || h.minute == null || (h.day && floorDay && h.day !== floorDay)) continue;
+        const adj = h.minute + off;
+        if (now < adj - A.LEAD_MIN || now > adj + A.STALE_MIN) continue; // not due yet / too late to be useful
+        const time = store.fmt(displayMin(h.minute, false, null));
+        jobs.push({ sub, n: a.n, payload: { title: "Heat alert", body: A.alertText(a.n, h.dance, time), tag: "heat-" + a.n, url: sub.url || "/competitor" } });
+        sub.sent[a.n] = Date.now(); // mark first so a slow send can't double up; undone below if the push service fails
+      }
+    }
+    let sent = 0;
+    for (let i = 0; i < jobs.length; i += 10) {
+      await Promise.all(jobs.slice(i, i + 10).map(async (j) => {
+        try { await PUSH.send(j.sub, j.payload); sent++; }
+        catch (e) {
+          const sc = e && e.statusCode;
+          if (sc === 404 || sc === 410) PUSH.remove(j.sub.endpoint);
+          else { delete j.sub.sent[j.n]; j.sub.tries[j.n] = (j.sub.tries[j.n] || 0) + 1; }
+        }
+      }));
+    }
+    if (jobs.length) PUSH.save();
+    return { sent, due: jobs.length };
+  } finally { alertTicking = false; }
+}
+function alertPlanAll() {
+  const seen = new Set(), out = [];
+  for (const [kind, list] of [["student", DATA.students], ["staff", DATA.pros || []]]) {
+    for (const s of list) {
+      const key = String(s.name || "").trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const heats = alertPlanFor(s).map((a) => { const h = heatN(a.n); return { n: a.n, time: h && h.time, dance: h && h.dance, first: a.first }; });
+      const mine = mePayload(s);
+      out.push({ name: s.name, kind, heatCount: mine ? mine.heats.length : 0, alerts: heats });
+    }
+  }
+  return out.filter((x) => x.heatCount > 0);
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
@@ -365,6 +435,42 @@ http.createServer(async (req, res) => {
     const s = findStaff(url.searchParams.get("id"), url.searchParams.get("name"));
     if (!s) return json(res, 404, { error: "Staff not found" });
     return json(res, 200, mePayload(s));
+  }
+  if (p === "/api/push/key" && req.method === "GET") return json(res, 200, { enabled: PUSH.enabled, key: PUSH.publicKey });
+  if (p === "/api/push/subscribe" && req.method === "POST") {
+    if (!PUSH.enabled) return json(res, 503, { error: "Alerts are not set up" });
+    const b = await body(req);
+    const sub = b.subscription || {};
+    const k = sub.keys || {};
+    if (typeof sub.endpoint !== "string" || !/^https:\/\//.test(sub.endpoint) || sub.endpoint.length > 2048 || typeof k.p256dh !== "string" || typeof k.auth !== "string" || k.p256dh.length > 200 || k.auth.length > 100) return json(res, 400, { error: "Bad subscription" });
+    let person = null, kind = "student", url2 = "/competitor";
+    if (b.staff) {
+      if (!staffLinkOk(req, url)) return json(res, 404, { error: "Not found" });
+      person = findStaff(b.staffId, "");
+      kind = "staff"; url2 = "/staff/" + STAFF_TOKEN; // never trust a client-supplied URL
+    } else {
+      const ip = ipOf(req), bd = bad.get(ip);
+      if (bd && bd.n >= 20 && Date.now() - bd.t < 600000) return json(res, 429, { error: "Too many tries. Wait a few minutes." });
+      person = BY_CODE.get(normCode(b.code));
+      if (!person) { const e = bd && Date.now() - bd.t < 600000 ? bd : { n: 0, t: Date.now() }; e.n++; bad.set(ip, e); return json(res, 404, { error: "Code not found" }); }
+    }
+    if (!person) return json(res, 404, { error: "Not found" });
+    const ok = PUSH.add({ endpoint: sub.endpoint, keys: { p256dh: k.p256dh, auth: k.auth }, kind, id: person.id, name: person.name, url: url2 });
+    return json(res, ok ? 200 : 503, ok ? { ok: true } : { error: "Too many devices" });
+  }
+  if (p === "/api/push/plan" && req.method === "GET") { // who would be alerted for which heats (names only; PIN)
+    if (!isStaff(req, url)) return json(res, 401, { error: "Wrong PIN" });
+    return json(res, 200, { enabled: PUSH.enabled, subscribers: PUSH.count(), eventDate: DATA.comp && DATA.comp.date, people: alertPlanAll() });
+  }
+  if (p === "/api/push/tick" && req.method === "POST") { // run the scheduler check now (PIN)
+    const b = await body(req);
+    if (String(b.pin) !== PIN) return json(res, 401, { error: "Wrong PIN" });
+    return json(res, 200, await alertTick());
+  }
+  if (p === "/staff-manifest.webmanifest") { // home-screen app that opens the private staff link
+    if (!staffLinkOk(req, url)) return json(res, 404, { error: "Not found" });
+    res.writeHead(200, { "Content-Type": "application/manifest+json", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify({ name: "Heat Tracker Staff", short_name: "Heats", start_url: "/staff/" + STAFF_TOKEN, scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#ffffff", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png" }] }));
   }
   if (p === "/api/stream") {
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
@@ -596,3 +702,4 @@ http.createServer(async (req, res) => {
     res.end(buf);
   });
 }).listen(PORT, () => console.log(`Listening on :${PORT} (PIN ${PIN}); ${DATA.heats.length} heats, ${BY_CODE.size} login codes`));
+if (PUSH.enabled) { setInterval(() => alertTick().catch(() => {}), 60000); setTimeout(() => alertTick().catch(() => {}), 5000); }
