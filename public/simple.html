@@ -10,21 +10,18 @@
 .top{display:flex;justify-content:space-between;align-items:flex-start;height:var(--topH);padding-top:calc(6px + env(safe-area-inset-top));font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:7;background:#fff}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--now)}.dot.off{background:#e55}
-.floor{position:sticky;top:calc(var(--topH) + var(--annH,0px));z-index:5;background:#fff;box-shadow:0 -40px 0 40px #fff;margin:0 0 14px;border:2px solid var(--ink);border-radius:16px;padding:8px 16px 8px}
+.floor{position:sticky;top:calc(var(--topH) + var(--annH,0px));z-index:5;background:#fff;box-shadow:0 -40px 0 40px #fff;margin:0 0 14px;border:2px solid var(--ink);border-radius:16px;padding:8px 16px 8px;cursor:pointer;-webkit-user-select:none;user-select:none}
 .floor .fnote{font-size:13px;line-height:17px;font-weight:600;color:var(--mut);margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.maybe{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px;margin-left:8px;white-space:nowrap;color:var(--ink)}
-.floor .fl1{display:flex;justify-content:space-between;align-items:baseline;gap:10px;height:18px;line-height:18px}
+.floor .fl1{display:flex;justify-content:space-between;align-items:center;gap:10px;height:18px;line-height:18px}
 .floor small{display:block;flex-shrink:0;font-size:12px;line-height:18px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .floor b{display:block;font-size:40px;height:46px;line-height:46px;font-weight:800;letter-spacing:-.02em;margin-top:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.floor.awards b{font-size:34px;letter-spacing:-.02em}.floor.awards b.long{font-size:26px}.floor.awards b.xlong{font-size:20px;text-overflow:ellipsis}
 .floor .d{min-width:0;font-size:15px;font-weight:600;color:var(--ink);line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}.floor .l{font-size:19px;color:var(--mut);margin-top:2px}
-.livedeck{margin:4px 0 12px}
-.livedeck:empty,.livedeck.hidden{display:none}
-.liveh{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-radius:0;border-bottom:1px solid var(--line);padding:8px 2px;font-size:15px;line-height:1.3;font-weight:700;font-family:inherit;cursor:pointer}
-.liveh:last-of-type{border-bottom:0}
-.liveh.open{border-bottom-color:transparent;padding-bottom:4px}
-.liveh[disabled]{cursor:default;color:var(--ink)}
-.livedeck .pairs{padding:0 2px 8px;font-size:14px;line-height:1.35;border-bottom:1px solid var(--line)}
-.livedeck .pairs:last-child{border-bottom:0}
-.livedeck .pairs div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.floor .fchev{flex:0 0 auto;width:7px;height:7px;margin:0 0 1px 6px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(45deg);opacity:.7}
+.floor.open .fchev{transform:rotate(-135deg);margin-bottom:-1px}
+.floor .fpairs{margin:0 0 4px;font-size:14px;line-height:1.35;font-weight:600}
+.floor .fpairs div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.floor.noopen{cursor:default}
+.floor.noopen .fchev{display:none}
 .signin{margin-top:16vh}.signin h1{font-size:30px;margin:0 0 6px}.signin p{color:var(--mut);margin:0 0 22px}
 input{width:100%;font-size:28px;padding:16px 18px;border:2px solid var(--line);border-radius:14px;outline:none;text-align:center;letter-spacing:.3em;text-transform:uppercase;font-weight:700}
 input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font-weight:400;font-size:20px;text-transform:none}
@@ -42,8 +39,12 @@ input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font
 .card.next{background:var(--next);border-color:var(--next);animation:pulse 1s ease-in-out infinite}@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,159,67,.7)}50%{transform:scale(1.03);box-shadow:0 0 0 14px rgba(255,159,67,0)}}@media (prefers-reduced-motion:reduce){.card.next{animation:none}}.card.next .tag{color:var(--ink)}
 .card.now{background:var(--now);border-color:var(--now)}.card.now .tag{color:var(--ink)}
 h2{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 2px}
-.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}.row span:last-child{color:var(--mut);white-space:nowrap}
+.row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}.row span:last-child{color:var(--mut);white-space:nowrap}
 .row .main{min-width:0;flex:1}
+#rest .row.openable,#card{cursor:pointer;-webkit-user-select:none;user-select:none}
+.hpairs{flex:1 0 100%;margin-top:2px;font-size:14px;line-height:1.35;font-weight:600;color:var(--ink)}
+.hpairs div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#card .hpairs{margin-top:8px}
 .row .hline{display:block;font-weight:700;line-height:1.3;overflow-wrap:break-word}
 .row .hline .wpart{font-weight:600}
 .row .dline{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:1px;line-height:1.3}
@@ -87,8 +88,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 </div>
 
 <div id="main" class="hidden">
-  <div class="floor"><div class="fl1"><small>Now on the floor</small><span class="d" id="nowDance"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div></div>
-  <div id="liveHeats" class="livedeck"></div>
+  <div class="floor" id="floorCard" role="button" tabindex="0" aria-expanded="false" aria-label="Now on the floor, tap to see who is dancing"><div class="fl1"><small>Now on the floor</small><span class="d" id="nowDance"></span><span class="fchev" aria-hidden="true"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div><div id="floorPairs" class="fpairs hidden"></div></div>
   <div class="who"><b id="meName"></b><span class="links"><button class="link" id="showSched">Schedule</button><button class="link" id="out">Not you? Sign out</button></span></div>
   <div id="past"></div>
   <div id="next"></div>
@@ -199,7 +199,34 @@ const heatHeadHtml = (h) => {
 function heatRow(h, past) {
   const t = h.time ? esc(String(h.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
   const dance = [h.dance ? esc(abbr(h.dance)) : "", t].filter(Boolean).join(" · ");
-  return `<div class="row${past ? " past" : ""}" data-n="${h.n}"><span class="main"><span class="hline">${heatHeadHtml(h)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${dance ? `<span class="dline">${dance}</span>` : ""}</span><span></span></div>`;
+  const open = !past && heatOpen.has(h.n);
+  return `<div class="row${past ? " past" : " openable"}${open ? " open" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${dance ? `<span class="dline">${dance}</span>` : ""}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
+}
+const heatOpen = new Set();
+function couplesBlock(h) {
+  if (!h || !heatOpen.has(h.n)) return "";
+  return `<div class="hpairs">${(h.couples || []).map((c) => `<div>${esc(coupleText(c))}</div>`).join("") || "<div>No one yet</div>"}</div>`;
+}
+function syncCouples(el, h) {
+  if (!el || !h) return;
+  const open = heatOpen.has(h.n);
+  el.classList.toggle("open", open);
+  if (el.hasAttribute("aria-expanded")) el.setAttribute("aria-expanded", open ? "true" : "false");
+  let box = el.querySelector(".hpairs");
+  if (open) {
+    const html = (h.couples || []).map((c) => `<div>${esc(coupleText(c))}</div>`).join("") || "<div>No one yet</div>";
+    if (!box) el.insertAdjacentHTML("beforeend", `<div class="hpairs">${html}</div>`);
+    else box.innerHTML = html;
+  } else if (box) box.remove();
+}
+function toggleHeat(n) {
+  n = Number(n);
+  if (!n || !me || !(me.heats || []).some((h) => h.n === n)) return;
+  if (heatOpen.has(n)) heatOpen.delete(n); else heatOpen.add(n);
+  const h = me.heats.find((x) => x.n === n);
+  const el = document.querySelector(`#card[data-n="${n}"], #rest .row.openable[data-n="${n}"]`);
+  if (el) syncCouples(el, h);
+  if (typeof sizeSpacer === "function") sizeSpacer();
 }
 function stickyCut() {
   const floor = document.querySelector("#main .floor");
@@ -275,7 +302,10 @@ function updateCardInPlace(nx, cur) {
   if (!card) return;
   const k = nx.n - cur, cls = k === 0 ? "now" : k === 1 ? "next" : k <= 5 ? "deck" : "";
   const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
-  card.className = "card " + cls;
+  card.className = "card " + cls + (heatOpen.has(nx.n) ? " open" : "");
+  card.dataset.n = nx.n;
+  card.setAttribute("role", "button");
+  card.setAttribute("tabindex", "0");
   const t = card.querySelector(".tag"); if (t) t.textContent = tag;
   const h = card.querySelector(".h"); if (h) h.innerHTML = heatHeadHtml(nx);
   const d = card.querySelector(".d"); if (d) d.innerHTML = esc(abbr(nx.dance)) + (nx.level ? " · " + esc(nx.level) : "") + (nx.maybe ? '<span class="maybe">Maybe</span>' : "");
@@ -285,34 +315,33 @@ function updateCardInPlace(nx, cur) {
     if (!badge) { const bot = card.querySelector(".bot"); if (bot) bot.insertAdjacentHTML("beforeend", `<div class="s ${schedCls()}">${sched()}</div>`); }
     else { badge.className = "s " + schedCls(); badge.textContent = sched(); }
   } else if (badge) badge.remove();
+  syncCouples(card, nx);
 }
 
-const liveOpen = { floor: false, d0: false, d1: false };
+let floorOpen = false;
 function coupleText(c) {
   const num = c && c.number ? "#" + c.number + " " : "";
   return (num + [c && c.lead, c && c.follow].filter(Boolean).join(" & ")) || "No one yet";
 }
-function liveLine(label, h, key) {
-  if (!h) return "";
-  const open = !!liveOpen[key];
-  const title = h.kind === "break" ? (label + ": " + (h.title || "Break")) : (label + ": Heat " + h.n + (h.dance ? " · " + abbr(h.dance) : ""));
-  const canOpen = h.kind !== "break";
-  const pairs = canOpen && open ? `<div class="pairs">${(h.couples || []).map((c) => `<div>${esc(coupleText(c))}</div>`).join("") || "<div>No one yet</div>"}</div>` : "";
-  return `<button type="button" class="liveh${open ? " open" : ""}" data-k="${key}"${canOpen ? "" : " disabled"}>${esc(title)}</button>${pairs}`;
-}
-function renderLiveHeats() {
-  const el = $("#liveHeats"); if (!el) return;
-  if (!live) { el.innerHTML = ""; el.classList.add("hidden"); return; }
-  const floor = live.floor, deck = live.deck || [];
-  let html = "";
-  if (floor) html += liveLine("On the floor", floor, "floor");
-  if (deck[0]) html += liveLine("On deck", deck[0], "d0");
-  el.innerHTML = html;
-  el.classList.toggle("hidden", !html);
+function renderFloorPairs() {
+  const box = $("#floorPairs"), card = $("#floorCard") || document.querySelector("#main .floor");
+  if (!box || !card) return;
+  const floor = live && live.floor;
+  const canOpen = !!(floor && floor.kind !== "break");
+  if (!canOpen) floorOpen = false;
+  card.classList.toggle("open", !!(canOpen && floorOpen));
+  card.classList.toggle("noopen", !canOpen);
+  card.setAttribute("aria-expanded", canOpen && floorOpen ? "true" : "false");
+  if (canOpen && floorOpen) {
+    box.innerHTML = (floor.couples || []).map((c) => `<div>${esc(coupleText(c))}</div>`).join("") || "<div>No one yet</div>";
+    box.classList.remove("hidden");
+  } else {
+    box.innerHTML = "";
+    box.classList.add("hidden");
+  }
 }
 function render() {
   if (!me || view === "sched") return;
-  renderLiveHeats();
   if (live) {
     const cur = live.currentHeat;
     const onAwards = !!live.awards;
@@ -329,6 +358,7 @@ function render() {
       $("#nowDance").textContent = live.now && live.now.dance ? abbr(live.now.dance) : "";
     }
   }
+  renderFloorPairs();
   $("#meName").textContent = me.name;
   const cur = live ? live.currentHeat : 1;
   const pastHeats = me.heats.filter((h) => h.n < cur), up = me.heats.filter((h) => h.n >= cur), nx = up[0], restHeats = up.slice(1);
@@ -346,7 +376,8 @@ function render() {
   else {
     const k = nx.n - cur, cls = k === 0 ? "now" : k === 1 ? "next" : k <= 5 ? "deck" : "";
     const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
-    nextHtml += `<div class="card ${cls}" id="card"><div class="tag">${tag}</div><div class="h">${heatHeadHtml(nx)}</div><div class="d">${esc(abbr(nx.dance))}${nx.level ? " · " + esc(nx.level) : ""}${nx.maybe ? '<span class="maybe">Maybe</span>' : ""}</div><div class="bot"><div class="a">${k === 0 ? "On the floor now" : k === 1 ? "You're next!" : ""}</div>${k > 0 && nx.time && sameDay(nx) ? `<div class="s ${schedCls()}">${sched()}</div>` : ""}</div></div>`;
+    const open = heatOpen.has(nx.n);
+    nextHtml += `<div class="card ${cls}${open ? " open" : ""}" id="card" data-n="${nx.n}" role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"><div class="tag">${tag}</div><div class="h">${heatHeadHtml(nx)}</div><div class="d">${esc(abbr(nx.dance))}${nx.level ? " · " + esc(nx.level) : ""}${nx.maybe ? '<span class="maybe">Maybe</span>' : ""}</div><div class="bot"><div class="a">${k === 0 ? "On the floor now" : k === 1 ? "You're next!" : ""}</div>${k > 0 && nx.time && sameDay(nx) ? `<div class="s ${schedCls()}">${sched()}</div>` : ""}</div>${couplesBlock(nx)}</div>`;
   }
   const focus = nx ? "h-" + nx.n : "done";
   const sig = listSignature(pastHeats, nx, restHeats, before, later);
@@ -477,15 +508,29 @@ $("#code").addEventListener("input", () => {
   const cur = $("#code").value, n = normCode(cur);
   if (cur !== n) { const i = $("#code").selectionStart; $("#code").value = n; try { $("#code").setSelectionRange(Math.max(0, i - (cur.length - n.length)), Math.max(0, i - (cur.length - n.length))); } catch (e) {} }
 });
-$("#out").onclick = () => { localStorage.removeItem("simpleCode"); localStorage.removeItem("simpleMe"); me = null; focusKey = null; listSig = null; hideRecenter(); $("#code").value = ""; show(); };
+$("#out").onclick = () => { localStorage.removeItem("simpleCode"); localStorage.removeItem("simpleMe"); me = null; floorOpen = false; heatOpen.clear(); focusKey = null; listSig = null; hideRecenter(); $("#code").value = ""; show(); };
 $("#showSched").onclick = openSched;
 $("#schedFromSignin").onclick = openSched;
 $("#backSched").onclick = closeSched;
+function toggleFloor() {
+  const floor = live && live.floor;
+  if (!(floor && floor.kind !== "break")) return;
+  floorOpen = !floorOpen;
+  renderFloorPairs();
+  if (typeof sizeSpacer === "function") sizeSpacer();
+}
 document.addEventListener("click", (e) => {
-  const b = e.target.closest("#liveHeats .liveh"); if (!b || b.disabled) return;
-  const k = b.dataset.k; if (!k) return;
-  liveOpen[k] = !liveOpen[k];
-  renderLiveHeats();
+  if (e.target.closest("#floorCard") && e.target.closest("#main")) { toggleFloor(); return; }
+  const mine = e.target.closest("#card[data-n], #rest .row.openable[data-n]");
+  if (mine) toggleHeat(mine.dataset.n);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  if (e.target.closest("#floorCard")) { e.preventDefault(); toggleFloor(); return; }
+  const mine = e.target.closest("#card[data-n], #rest .row.openable[data-n]");
+  if (!mine) return;
+  e.preventDefault();
+  toggleHeat(mine.dataset.n);
 });
 Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting" : "Offline"; });
 Live.onState((st) => { live = st; renderBanner(); const bump = dataVer != null && st.dataVersion != null && st.dataVersion !== dataVer; dataVer = st.dataVersion; if (bump) refreshProgram(); else if (view === "sched") renderSched(); else render(); });

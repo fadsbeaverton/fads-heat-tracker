@@ -238,7 +238,7 @@ function mePayload(s) {
     const leadName = String((ents.find((x) => x.lead) || e).lead || "").trim();
     const leadNumber = personNumber(leadName) || store.leaderNumber(e.number);
     const iAmLead = !!(leadName && leadName.toLowerCase() === String(whoName || "").trim().toLowerCase());
-    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
+    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
   };
   const heats = DATA.heats.filter((h) => h.entries.some((e) => inIds(e, sIds, pIds) || also.some((a) => inIds(e, a.sIds, a.pIds)))).map((h) => {
     const own = h.entries.filter((x) => inIds(x, sIds, pIds));
