@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Control · Example Comp</title><meta name="theme-color" content="#ffffff"><link rel="icon" href="/icon-192.png">
 <style>
 :root{--ink:#111;--mut:#8a8a8a;--line:#ececec;--now:#2ecc71}
-*{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;touch-action:manipulation}
 .wrap{max-width:520px;margin:0 auto;padding:0 24px 40px;min-height:100vh;display:flex;flex-direction:column}
 :root{--topH:calc(34px + env(safe-area-inset-top))}
 .top{display:flex;justify-content:space-between;align-items:flex-end;height:var(--topH);padding-bottom:6px;font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:7;background:#fff}
@@ -13,14 +13,14 @@ input,select,textarea{font:inherit;font-size:17px;padding:12px 14px;border:2px s
 input:focus,select:focus,textarea:focus{border-color:var(--ink)}
 #pin{width:200px;letter-spacing:10px;font-size:28px;padding:14px 16px;text-align:center;-webkit-text-security:disc;-webkit-user-select:text;user-select:text}
 .err{color:#e55;min-height:22px;margin-top:8px}
-button{font:inherit;border:0;border-radius:18px;cursor:pointer}
+button{font:inherit;border:0;border-radius:18px;cursor:pointer;touch-action:manipulation}
 .go{display:block;margin:14px auto 0;width:200px;padding:16px;background:var(--ink);color:#fff;font-size:19px;font-weight:700}
 #app{flex:1;display:flex;flex-direction:column}.pin{position:sticky;top:calc(var(--topH) + var(--tabsH,40px));z-index:5;background:#fff;margin:0 -24px;padding:2px 24px 10px;box-shadow:0 10px 12px -10px rgba(0,0,0,.12)}
 .lbl{text-align:center;margin-top:8px;font-size:12px;line-height:16px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .num{text-align:center;font-size:72px;font-weight:800;height:76px;line-height:76px;letter-spacing:-.03em;margin:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.num.awards{font-size:30px;line-height:36px;letter-spacing:-.02em;padding-top:4px}.num .aw2{display:block;font-size:15px;line-height:22px;font-weight:600;color:var(--mut);letter-spacing:0}
 .of{text-align:center;color:var(--mut);font-size:17px}.of:empty{display:none}.num .tot{font-size:26px;font-weight:600;color:var(--mut);letter-spacing:-.01em;margin-left:4px}
 .tabs{display:flex;gap:0;margin:0;border-bottom:2px solid var(--line);position:sticky;top:var(--topH);z-index:6;background:#fff}
-.tabs button,.tabs a.tab-link{flex:1 1 auto;background:none;border:0;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-2px;padding:8px 4px;font-size:14px;line-height:20px;font-weight:700;color:var(--mut);text-align:center;text-decoration:none;display:block;cursor:pointer;white-space:nowrap;font-family:inherit}
+.tabs button,.tabs a.tab-link{touch-action:manipulation;flex:1 1 auto;background:none;border:0;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-2px;padding:8px 4px;font-size:14px;line-height:20px;font-weight:700;color:var(--mut);text-align:center;text-decoration:none;display:block;cursor:pointer;white-space:nowrap;font-family:inherit}
 .tabs button.act{color:var(--ink);border-bottom-color:var(--ink)}
 .tabdot{display:none;width:7px;height:7px;border-radius:50%;background:var(--ink);margin-left:6px;vertical-align:2px}
 .tabdot.on{display:inline-block}
@@ -110,7 +110,26 @@ details.jm{margin-top:10px}details.jm summary{font-size:14px;font-weight:700;cur
 .hidden{display:none!important}
 body.sheet-open{overflow:hidden}
 body{background:transparent!important}body::before{content:"";position:fixed;top:calc(var(--wmTop,0px) + 16px);bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;margin:0 auto;width:min(86vw,520px);z-index:-1;pointer-events:none;background:url(/logo-bg.png) center/contain no-repeat;opacity:.1}
-</style></head><body><div class="wrap">
+</style></head><body>
+<script>
+// Block iOS double-tap and pinch zoom on /admin. Rapid taps on buttons still fire click().
+(function () {
+  let last = 0;
+  document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener("touchend", function (e) {
+    const el = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+    if (el && el.closest && el.closest("input, textarea, select")) return;
+    const now = Date.now();
+    if (now - last < 300) {
+      e.preventDefault();
+      const btn = el && el.closest && el.closest("button, [role='button']");
+      if (btn && typeof btn.click === "function") btn.click();
+    }
+    last = now;
+  }, { passive: false });
+})();
+</script>
+<div class="wrap">
 <div class="top"><span id="hdr">Heat Tracker · Staff</span><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
 <form id="gate" class="gate" onsubmit="return false"><p>Staff PIN</p><input id="pin" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="staffpin"><button type="submit" class="go" id="go">Unlock</button><div class="err" id="err"></div></form>
 <div id="app" class="hidden">
