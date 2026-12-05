@@ -216,10 +216,25 @@ function syncCouples(el, h) {
     else box.innerHTML = html;
   } else if (box) box.remove();
 }
+function closeOpenHeats(exceptN) {
+  const closing = [...heatOpen].filter((n) => n !== exceptN);
+  for (const n of closing) heatOpen.delete(n);
+  for (const n of closing) {
+    const h = ((me && me.heats) || []).find((x) => x.n === n) || { n, couples: [] };
+    const el = document.querySelector(`#card[data-n="${n}"], #rest .row.openable[data-n="${n}"]`);
+    if (el) syncCouples(el, h);
+  }
+}
+function closeFloorPanel() {
+  if (!floorOpen) return;
+  floorOpen = false;
+  renderFloorPairs();
+}
 function toggleHeat(n) {
   n = Number(n);
   if (!n || !me || !(me.heats || []).some((h) => h.n === n)) return;
-  if (heatOpen.has(n)) heatOpen.delete(n); else heatOpen.add(n);
+  if (heatOpen.has(n)) heatOpen.delete(n);
+  else { closeFloorPanel(); closeOpenHeats(n); heatOpen.add(n); }
   const h = me.heats.find((x) => x.n === n);
   const el = document.querySelector(`#card[data-n="${n}"], #rest .row.openable[data-n="${n}"]`);
   if (el) syncCouples(el, h);
@@ -514,7 +529,8 @@ $("#backSched").onclick = closeSched;
 function toggleFloor() {
   const floor = live && live.floor;
   if (!(floor && floor.kind !== "break")) return;
-  floorOpen = !floorOpen;
+  if (floorOpen) floorOpen = false;
+  else { closeOpenHeats(); floorOpen = true; }
   renderFloorPairs();
   if (typeof sizeSpacer === "function") sizeSpacer();
 }
