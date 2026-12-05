@@ -169,10 +169,28 @@ http.createServer(async (req, res) => {
     const low = String(s.name || "").trim().toLowerCase();
     const sIds = new Set(DATA.students.filter((x) => x.name.trim().toLowerCase() === low).map((x) => x.id));
     const pIds = new Set((DATA.pros || []).filter((x) => x.name.trim().toLowerCase() === low).map((x) => x.id));
+    const nameOf = (id) => { const p = DATA.students.find((x) => x.id === id) || (DATA.pros || []).find((x) => x.id === id); return (p && p.name) || ""; };
+    const partnersOf = (ents) => {
+      const meLow = String(s.name || "").trim().toLowerCase();
+      const out = [], seen = new Set();
+      for (const e of ents) {
+        const lead = String(e.lead || "").trim(), follow = String(e.follow || "").trim();
+        let partner = "";
+        if (lead || follow) {
+          if (lead.toLowerCase() === meLow) partner = follow;
+          else if (follow.toLowerCase() === meLow) partner = lead;
+        }
+        if (!partner) partner = sIds.has(e.studentId) ? nameOf(e.proId) : pIds.has(e.proId) ? nameOf(e.studentId) : (lead || follow);
+        const key = partner.trim().toLowerCase();
+        if (partner && key && key !== meLow && !seen.has(key)) { seen.add(key); out.push(partner.trim()); }
+      }
+      return out;
+    };
     const heats = DATA.heats.filter((h) => h.entries.some((e) => sIds.has(e.studentId) || pIds.has(e.proId))).map((h) => {
-      const e = h.entries.find((x) => sIds.has(x.studentId) || pIds.has(x.proId));
+      const ents = h.entries.filter((x) => sIds.has(x.studentId) || pIds.has(x.proId));
+      const e = ents[0];
       const st = DATA.students.find((x) => x.id === e.studentId);
-      return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, ...(e.maybe ? { maybe: true } : {}) };
+      return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, partners: partnersOf(ents), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
     });
     return json(res, 200, { name: s.name, heats, total: DATA.heats.length });
   }

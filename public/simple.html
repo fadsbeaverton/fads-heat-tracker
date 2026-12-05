@@ -34,6 +34,8 @@ input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font
 .card.now{background:var(--now);border-color:var(--now)}.card.now .tag{color:var(--ink)}
 h2{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 2px}
 .row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}.row span:last-child{color:var(--mut);white-space:nowrap}
+.row .main{min-width:0;flex:1}.row .with,.card .with{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:1px;line-height:1.3}
+.card .with{font-size:16px;margin-top:4px;color:#333}
 .award{display:flex;justify-content:center;align-items:center;width:fit-content;margin:6px auto 10px;padding:6px 36px;border:1.5px solid #e2e2e2;border-radius:999px;background:#f2f2f2;font-size:13px;font-weight:600;color:#444;white-space:nowrap}.award.now{background:#fff;border-color:var(--ink);color:var(--ink)}
 .award.brkfix{white-space:normal;text-align:center;border-radius:20px;line-height:17px;position:fixed;left:12px;right:12px;width:fit-content;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:10;margin:0 auto;padding:8px 22px;box-shadow:0 2px 10px rgba(0,0,0,.12)}.award.brkfix span{overflow:hidden;text-overflow:ellipsis}
 body.has-brk #main{padding-bottom:calc(var(--brkH,40px) + 30px + env(safe-area-inset-bottom,0px))}body.has-brk .recenter{bottom:calc(var(--brkH,40px) + 26px + env(safe-area-inset-bottom,0px))}
@@ -165,9 +167,11 @@ function awardRow(a) {
 const sameDay = (h) => !h.day || !live || !live.now || !live.now.day || h.day === live.now.day;
 let rowDay = null;
 const dayHdr = (h) => { if (!h.day || h.day === rowDay) return ""; rowDay = h.day; return `<div class="dayh">${esc(h.day)}</div>`; };
+const withNames = (h) => ((h && h.partners) || []).map((n) => "with " + n).join(" | ");
+const withHtml = (h) => ((h && h.partners) || []).map((n) => `<span class="with">with ${esc(n)}</span>`).join("");
 function heatRow(h, past) {
   const t = h.time ? " - " + esc(String(h.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
-  return `<div class="row${past ? " past" : ""}" data-n="${h.n}"><span>Heat ${h.n}${t}${h.dance ? " · " + esc(abbr(h.dance)) : ""}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span><span></span></div>`;
+  return `<div class="row${past ? " past" : ""}" data-n="${h.n}"><span class="main">Heat ${h.n}${t}${h.dance ? " · " + esc(abbr(h.dance)) : ""}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}${withHtml(h)}</span><span></span></div>`;
 }
 function stickyCut() {
   const floor = document.querySelector("#main .floor");
@@ -234,7 +238,7 @@ function scrollToFocus(key) {
   }));
 }
 function listSignature(pastHeats, nx, restHeats, before, later) {
-  const row = (h, p) => h.n + ":" + (p ? "p" : "u") + ":" + (h.dance || "") + ":" + (h.time || "") + ":" + (h.level || "");
+  const row = (h, p) => h.n + ":" + (p ? "p" : "u") + ":" + (h.dance || "") + ":" + (h.time || "") + ":" + (h.level || "") + ":" + withNames(h);
   const aw = (a) => "a" + a.afterHeat;
   return [pastHeats.map((h) => row(h, 1)).join(), nx ? row(nx, 0) : "done", restHeats.map((h) => row(h, 0)).join(), before.map(aw).join(), later.map(aw).join()].join("/");
 }
@@ -246,7 +250,7 @@ function updateCardInPlace(nx, cur) {
   card.className = "card " + cls;
   const t = card.querySelector(".tag"); if (t) t.textContent = tag;
   const h = card.querySelector(".h"); if (h) h.textContent = "Heat " + nx.n;
-  const d = card.querySelector(".d"); if (d) d.innerHTML = esc(abbr(nx.dance)) + (nx.level ? " · " + esc(nx.level) : "") + (nx.maybe ? '<span class="maybe">Maybe</span>' : "");
+  const d = card.querySelector(".d"); if (d) d.innerHTML = esc(abbr(nx.dance)) + (nx.level ? " · " + esc(nx.level) : "") + (nx.maybe ? '<span class="maybe">Maybe</span>' : "") + withHtml(nx);
   const a = card.querySelector(".a"); if (a) a.textContent = k === 0 ? "On the floor now" : k === 1 ? "You're next!" : "";
   let badge = card.querySelector(".s");
   if (k > 0 && nx.time && sameDay(nx)) {
@@ -289,7 +293,7 @@ function render() {
   else {
     const k = nx.n - cur, cls = k === 0 ? "now" : k === 1 ? "next" : k <= 5 ? "deck" : "";
     const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
-    nextHtml += `<div class="card ${cls}" id="card"><div class="tag">${tag}</div><div class="h">Heat ${nx.n}</div><div class="d">${esc(abbr(nx.dance))}${nx.level ? " · " + esc(nx.level) : ""}${nx.maybe ? '<span class="maybe">Maybe</span>' : ""}</div><div class="bot"><div class="a">${k === 0 ? "On the floor now" : k === 1 ? "You're next!" : ""}</div>${k > 0 && nx.time && sameDay(nx) ? `<div class="s ${schedCls()}">${sched()}</div>` : ""}</div></div>`;
+    nextHtml += `<div class="card ${cls}" id="card"><div class="tag">${tag}</div><div class="h">Heat ${nx.n}</div><div class="d">${esc(abbr(nx.dance))}${nx.level ? " · " + esc(nx.level) : ""}${nx.maybe ? '<span class="maybe">Maybe</span>' : ""}${withHtml(nx)}</div><div class="bot"><div class="a">${k === 0 ? "On the floor now" : k === 1 ? "You're next!" : ""}</div>${k > 0 && nx.time && sameDay(nx) ? `<div class="s ${schedCls()}">${sched()}</div>` : ""}</div></div>`;
   }
   const focus = nx ? "h-" + nx.n : "done";
   const sig = listSignature(pastHeats, nx, restHeats, before, later);
