@@ -80,10 +80,18 @@ function publicData() {
     heats: DATA.heats.map(({ n, style, dance, level, age, time, session, day }) => ({ n, style, dance, level, age, time, session, day })) };
 }
 let PUBLIC_DATA = publicData();
-let BY_CODE = new Map([...DATA.students.map((s) => [s.code, s]), ...(DATA.pros || []).filter((x) => x.code).map((x) => [x.code, x])]);
+function normCode(c) {
+  return String(c == null ? "" : c)
+    .normalize("NFKC")
+    .replace(/[\u2018\u2019\u201A\u201B\u2032\u0027\u201C\u201D\u201E\u201F\u2033\u0022]/g, "")
+    .replace(/[\s\-_.:·•\u00A0\u2000-\u200B\u202F\u205F\u3000\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, "")
+    .toUpperCase();
+}
+const codeIndex = () => new Map([...DATA.students.map((s) => [normCode(s.code), s]), ...(DATA.pros || []).filter((x) => x.code).map((x) => [normCode(x.code), x])]);
+let BY_CODE = codeIndex();
 function rebuild() {
   PUBLIC_DATA = publicData();
-  BY_CODE = new Map([...DATA.students.map((s) => [s.code, s]), ...(DATA.pros || []).filter((x) => x.code).map((x) => [x.code, x])]);
+  BY_CODE = codeIndex();
   const max = DATA.heats.length;
   if (max >= 1 && state.currentHeat > max) state.currentHeat = max;
   if (state.currentHeat < 1) state.currentHeat = 1;
@@ -156,7 +164,7 @@ http.createServer(async (req, res) => {
   if (p === "/api/me") {
     const ip = ipOf(req), b = bad.get(ip);
     if (b && b.n >= 20 && Date.now() - b.t < 600000) return json(res, 429, { error: "Too many tries. Wait a few minutes." });
-    const s = BY_CODE.get(String(url.searchParams.get("code") || "").trim().toUpperCase());
+    const s = BY_CODE.get(normCode(url.searchParams.get("code")));
     if (!s) { const e = b && Date.now() - b.t < 600000 ? b : { n: 0, t: Date.now() }; e.n++; bad.set(ip, e); return json(res, 404, { error: "Code not found" }); }
     const low = String(s.name || "").trim().toLowerCase();
     const sIds = new Set(DATA.students.filter((x) => x.name.trim().toLowerCase() === low).map((x) => x.id));
@@ -364,4 +372,4 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-cache" });
     res.end(buf);
   });
-}).listen(PORT, () => console.log(`Listening on :${PORT} (PIN ${PIN})`));
+}).listen(PORT, () => console.log(`Listening on :${PORT} (PIN ${PIN}); ${DATA.heats.length} heats, ${BY_CODE.size} login codes`));

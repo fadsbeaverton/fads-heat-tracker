@@ -29,3 +29,25 @@ function eventLabel(d) {
   return (i >= 0 ? n.slice(i + 3).trim() : n) || "Heat Tracker";
 }
 
+// Login codes: ignore spaces, dashes, and phone smart punctuation; compare case-insensitively.
+function normCode(c) {
+  return String(c == null ? "" : c)
+    .normalize("NFKC")
+    .replace(/[\u2018\u2019\u201A\u201B\u2032\u0027\u201C\u201D\u201E\u201F\u2033\u0022]/g, "")
+    .replace(/[\s\-_.:·•\u00A0\u2000-\u200B\u202F\u205F\u3000\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, "")
+    .toUpperCase();
+}
+async function fetchMe(code, tries) {
+  code = normCode(code);
+  if (!code) return { kind: "empty", code };
+  let last = null;
+  const n = tries == null ? 5 : tries;
+  for (let i = 0; i < n; i++) {
+    const r = await fetch("/api/me?code=" + encodeURIComponent(code), { cache: "no-store" }).catch(() => null);
+    last = r;
+    if (r && r.ok) return { kind: "ok", res: r, code };
+    if (r && (r.status === 404 || r.status === 429)) return { kind: r.status === 429 ? "rate" : "bad", res: r, code };
+    if (i < n - 1) await new Promise((ok) => setTimeout(ok, 800 * (i + 1))); // free instances can take a bit to wake
+  }
+  return { kind: last ? "down" : "offline", res: last, code };
+}

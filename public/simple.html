@@ -68,7 +68,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 
 <div id="signin" class="signin hidden">
   <h1>My Heats</h1><p>Enter the personal code your studio sent you.</p>
-  <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6-character code">
+  <input id="code" maxlength="18" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="go" lang="zxx" placeholder="6-character code" aria-label="Personal login code">
   <button class="go" id="go">See my heats</button><div class="err" id="err"></div>
   <button class="link" id="schedFromSignin">Schedule</button>
 </div>
@@ -109,10 +109,10 @@ async function loadProgram() {
   events = d.events || []; awards = d.breaks || d.awards || []; // scheduled breaks: awards, lunch, dinner, short breaks…
 }
 async function refreshMe() {
-  const code = localStorage.getItem("simpleCode");
+  const code = normCode(localStorage.getItem("simpleCode"));
   if (!code) return;
-  const r = await fetch("/api/me?code=" + encodeURIComponent(code), { cache: "no-store" }).catch(() => null);
-  if (r && r.ok) { me = await r.json(); localStorage.setItem("simpleMe", JSON.stringify(me)); }
+  const r = await fetchMe(code, 2);
+  if (r.kind === "ok") { me = await r.res.json(); localStorage.setItem("simpleCode", r.code); localStorage.setItem("simpleMe", JSON.stringify(me)); }
 }
 async function refreshProgram() {
   try { await loadProgram(); await refreshMe(); } catch (e) {}
@@ -123,16 +123,18 @@ const urlCode = new URLSearchParams(location.search).get("code");
 if (urlCode) history.replaceState(null, "", "/competitor"); // keep the code out of the address bar / screenshots
 
 async function signIn(code, fromForm) {
-  code = String(code || "").trim().toUpperCase();
+  code = normCode(code);
   if (!code) return show();
-  const r = await fetch("/api/me?code=" + encodeURIComponent(code), { cache: "no-store" }).catch(() => null);
-  if (!r || !r.ok) {
-    if (r && r.status !== 404 && r.status !== 429 && !fromForm) { me = JSON.parse(localStorage.getItem("simpleMe") || "null"); return show(); } // offline: keep last copy
-    localStorage.removeItem("simpleCode"); localStorage.removeItem("simpleMe"); me = null; show();
-    $("#err").textContent = r && r.status === 429 ? "Too many tries. Wait a few minutes." : r ? "That code didn't work. Check the text from your studio." : "Can't reach the server.";
+  if (fromForm) $("#err").textContent = "Signing in…";
+  const r = await fetchMe(code);
+  if (r.kind === "ok") {
+    me = await r.res.json(); localStorage.setItem("simpleCode", r.code); localStorage.setItem("simpleMe", JSON.stringify(me)); show();
     return;
   }
-  me = await r.json(); localStorage.setItem("simpleCode", code); localStorage.setItem("simpleMe", JSON.stringify(me)); show();
+  if (r.kind !== "bad" && r.kind !== "rate" && !fromForm) { me = JSON.parse(localStorage.getItem("simpleMe") || "null"); return show(); } // offline / waking: keep last copy
+  if (r.kind === "bad" || r.kind === "rate") { localStorage.removeItem("simpleCode"); localStorage.removeItem("simpleMe"); me = null; }
+  show();
+  $("#err").textContent = r.kind === "rate" ? "Too many tries. Wait a few minutes." : r.kind === "bad" ? "That code didn't work. Check the text from your studio." : "Can't reach the server. Wait a few seconds and try again.";
 }
 function show() {
   const onSched = view === "sched";
@@ -414,6 +416,10 @@ window.addEventListener("resize", onScrollOrResize);
 $("#recenter").onclick = () => scrollToCard(true);
 $("#go").onclick = () => { $("#err").textContent = ""; signIn($("#code").value, true); };
 $("#code").onkeydown = (e) => { if (e.key === "Enter") $("#go").click(); };
+$("#code").addEventListener("input", () => {
+  const cur = $("#code").value, n = normCode(cur);
+  if (cur !== n) { const i = $("#code").selectionStart; $("#code").value = n; try { $("#code").setSelectionRange(Math.max(0, i - (cur.length - n.length)), Math.max(0, i - (cur.length - n.length))); } catch (e) {} }
+});
 $("#out").onclick = () => { localStorage.removeItem("simpleCode"); localStorage.removeItem("simpleMe"); me = null; focusKey = null; listSig = null; hideRecenter(); $("#code").value = ""; show(); };
 $("#showSched").onclick = openSched;
 $("#schedFromSignin").onclick = openSched;
