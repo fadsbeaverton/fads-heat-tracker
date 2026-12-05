@@ -19,6 +19,10 @@ button{font:inherit;border:0;border-radius:18px;cursor:pointer;touch-action:mani
 .lbl{text-align:center;margin-top:8px;font-size:12px;line-height:16px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .num{text-align:center;font-size:72px;font-weight:800;height:76px;line-height:76px;letter-spacing:-.03em;margin:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.num.awards{font-size:30px;line-height:36px;letter-spacing:-.02em;padding-top:4px}.num .aw2{display:block;font-size:15px;line-height:22px;font-weight:600;color:var(--mut);letter-spacing:0}
 .of{text-align:center;color:var(--mut);font-size:17px}.of:empty{display:none}.num .tot{font-size:26px;font-weight:600;color:var(--mut);letter-spacing:-.01em;margin-left:4px}
+.nowinfo{text-align:center;margin:0 0 6px;min-width:0}
+.nowinfo .nt{font-size:15px;font-weight:700;line-height:1.25;margin:0 0 2px}
+.nowinfo .nc{font-size:13px;line-height:1.3;color:var(--ink)}
+.nowinfo .nc div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs{display:flex;gap:0;margin:0;border-bottom:2px solid var(--line);position:sticky;top:var(--topH);z-index:6;background:#fff}
 .tabs button,.tabs a.tab-link{touch-action:manipulation;flex:1 1 auto;background:none;border:0;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-2px;padding:8px 4px;font-size:14px;line-height:20px;font-weight:700;color:var(--mut);text-align:center;text-decoration:none;display:block;cursor:pointer;white-space:nowrap;font-family:inherit}
 .tabs button.act{color:var(--ink);border-bottom-color:var(--ink)}
@@ -143,6 +147,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
   <div class="pin" id="pinTop">
   <div class="lbl">Now on the floor</div>
   <div class="num" id="num">–</div><div class="of hidden" id="of"></div>
+  <div id="nowInfo" class="nowinfo hidden"></div>
   <div class="controls">
   <div class="btns"><button id="prev">◀ Prev</button><button id="next">Next ▶</button></div>
   <div class="jump"><input id="jump" type="number" inputmode="numeric" placeholder="Heat #"><button id="jumpGo">Jump</button></div>
@@ -505,6 +510,7 @@ async function loadData() {
   setHdr(d);
   if (d.heats) total = d.heats.length;
   renderList();
+  syncNowInfo();
   if (openHeat != null) renderSheet(true);
   autoScroll();
 }
@@ -592,9 +598,27 @@ Live.onState((st) => {
   $("#annDot").classList.toggle("on", anns.length > 0);
   if (ver != null && st.dataVersion !== ver) loadData();
   else { renderList(); autoScroll(); }
+  syncNowInfo();
   syncBrk();
   ver = st.dataVersion;
 });
+
+function syncNowInfo() {
+  const el = $("#nowInfo"); if (!el) return;
+  if (onAwards) {
+    const bk = ((((D || {}).breaks || (D || {}).awards) || []).find((b) => Number(b.afterHeat) === awAfter));
+    el.innerHTML = `<div class="nt">${esc(bk ? brkLine(bk, true) : ("after Heat " + awAfter))}</div>`;
+    el.classList.remove("hidden");
+    return;
+  }
+  const h = D && (D.heats || []).find((x) => x.n === cur);
+  if (!h) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+  const tm = h.time ? String(h.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase()) : "";
+  const title = "Heat " + h.n + (tm ? " - " + tm : "") + (h.dance ? " · " + abbr(h.dance) : "");
+  const cps = (h.entries || []).map((e) => `<div>${esc(coupleWho(coupleLine(e)))}</div>`).join("") || "<div>No one yet</div>";
+  el.innerHTML = `<div class="nt">${esc(title)}</div><div class="nc">${cps}</div>`;
+  el.classList.remove("hidden");
+}
 function setHdr(d) { const el = $("#hdr"); if (el) el.textContent = eventLabel(d) + " · Staff"; }
 fetch("/api/data").then((r) => r.json()).then((d) => {
   setHdr(d);

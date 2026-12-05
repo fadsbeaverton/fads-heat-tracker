@@ -156,6 +156,67 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 function json(res, code, obj) { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); }
 function body(req) { return new Promise((ok) => { let b = ""; req.on("data", (c) => (b += c).length > 5e6 && req.destroy()); req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch { ok({}); } }); }); }
 
+// Competitor payload for a dancer (used by code login and staff name login). Never includes codes.
+// Trophy Ball: Ron also sees Jo's heats on his list.
+const ALSO_SEE = { "ron grossmann": ["jo grossmann"] };
+function nameOf(id) { const p = DATA.students.find((x) => x.id === id) || (DATA.pros || []).find((x) => x.id === id); return (p && p.name) || ""; }
+function idsForName(name) {
+  const n = String(name || "").trim().toLowerCase();
+  const rec = DATA.students.find((x) => x.name.trim().toLowerCase() === n) || (DATA.pros || []).find((x) => x.name.trim().toLowerCase() === n);
+  return { name: (rec && rec.name) || name, sIds: new Set(DATA.students.filter((x) => x.name.trim().toLowerCase() === n).map((x) => x.id)), pIds: new Set((DATA.pros || []).filter((x) => x.name.trim().toLowerCase() === n).map((x) => x.id)) };
+}
+const inIds = (e, sSet, pSet) => sSet.has(e.studentId) || pSet.has(e.proId);
+function partnersOf(ents, whoName, whoS, whoP) {
+  const meLow = String(whoName || "").trim().toLowerCase();
+  const out = [], seen = new Set();
+  for (const e of ents) {
+    const lead = String(e.lead || "").trim(), follow = String(e.follow || "").trim();
+    let partner = "";
+    if (lead || follow) {
+      if (lead.toLowerCase() === meLow) partner = follow;
+      else if (follow.toLowerCase() === meLow) partner = lead;
+    }
+    if (!partner) partner = whoS.has(e.studentId) ? nameOf(e.proId) : whoP.has(e.proId) ? nameOf(e.studentId) : (lead || follow);
+    const key = partner.trim().toLowerCase();
+    if (partner && key && key !== meLow && !seen.has(key)) { seen.add(key); out.push(partner.trim()); }
+  }
+  return out;
+}
+function mePayload(s) {
+  if (!s) return null;
+  const low = String(s.name || "").trim().toLowerCase();
+  const sIds = new Set(DATA.students.filter((x) => x.name.trim().toLowerCase() === low).map((x) => x.id));
+  const pIds = new Set((DATA.pros || []).filter((x) => x.name.trim().toLowerCase() === low).map((x) => x.id));
+  const also = (ALSO_SEE[low] || []).map(idsForName).filter((a) => a.sIds.size || a.pIds.size);
+  const heatPub = (h, ents, whoName, whoS, whoP, forShort) => {
+    const e = ents[0];
+    const st = DATA.students.find((x) => x.id === e.studentId);
+    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
+  };
+  const heats = DATA.heats.filter((h) => h.entries.some((e) => inIds(e, sIds, pIds) || also.some((a) => inIds(e, a.sIds, a.pIds)))).map((h) => {
+    const own = h.entries.filter((x) => inIds(x, sIds, pIds));
+    if (own.length) return heatPub(h, own, s.name, sIds, pIds);
+    for (const a of also) {
+      const ents = h.entries.filter((x) => inIds(x, a.sIds, a.pIds));
+      if (ents.length) return heatPub(h, ents, a.name, a.sIds, a.pIds, String(a.name).trim().split(/\s+/)[0]);
+    }
+    return null;
+  }).filter(Boolean);
+  return { name: s.name, heats, total: DATA.heats.length };
+}
+function staffList() {
+  return (DATA.pros || []).map((p) => ({ id: p.id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+}
+function findStaff(id, name) {
+  const pros = DATA.pros || [];
+  const sid = String(id || "").trim();
+  if (sid) return pros.find((p) => p.id === sid) || null;
+  const n = String(name || "").trim().toLowerCase();
+  if (!n) return null;
+  const hits = pros.filter((p) => p.name.trim().toLowerCase() === n);
+  return hits.length === 1 ? hits[0] : null;
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
@@ -166,50 +227,13 @@ http.createServer(async (req, res) => {
     if (b && b.n >= 20 && Date.now() - b.t < 600000) return json(res, 429, { error: "Too many tries. Wait a few minutes." });
     const s = BY_CODE.get(normCode(url.searchParams.get("code")));
     if (!s) { const e = b && Date.now() - b.t < 600000 ? b : { n: 0, t: Date.now() }; e.n++; bad.set(ip, e); return json(res, 404, { error: "Code not found" }); }
-    const low = String(s.name || "").trim().toLowerCase();
-    const sIds = new Set(DATA.students.filter((x) => x.name.trim().toLowerCase() === low).map((x) => x.id));
-    const pIds = new Set((DATA.pros || []).filter((x) => x.name.trim().toLowerCase() === low).map((x) => x.id));
-    const nameOf = (id) => { const p = DATA.students.find((x) => x.id === id) || (DATA.pros || []).find((x) => x.id === id); return (p && p.name) || ""; };
-    const idsForName = (name) => {
-      const n = String(name || "").trim().toLowerCase();
-      const rec = DATA.students.find((x) => x.name.trim().toLowerCase() === n) || (DATA.pros || []).find((x) => x.name.trim().toLowerCase() === n);
-      return { name: (rec && rec.name) || name, sIds: new Set(DATA.students.filter((x) => x.name.trim().toLowerCase() === n).map((x) => x.id)), pIds: new Set((DATA.pros || []).filter((x) => x.name.trim().toLowerCase() === n).map((x) => x.id)) };
-    };
-    const inIds = (e, sSet, pSet) => sSet.has(e.studentId) || pSet.has(e.proId);
-    // Trophy Ball: Ron also sees Jo's heats on his list. Jo's login and both codes stay the same.
-    const ALSO_SEE = { "ron grossmann": ["jo grossmann"] };
-    const also = (ALSO_SEE[low] || []).map(idsForName).filter((a) => a.sIds.size || a.pIds.size);
-    const partnersOf = (ents, whoName, whoS, whoP) => {
-      const meLow = String(whoName || "").trim().toLowerCase();
-      const out = [], seen = new Set();
-      for (const e of ents) {
-        const lead = String(e.lead || "").trim(), follow = String(e.follow || "").trim();
-        let partner = "";
-        if (lead || follow) {
-          if (lead.toLowerCase() === meLow) partner = follow;
-          else if (follow.toLowerCase() === meLow) partner = lead;
-        }
-        if (!partner) partner = whoS.has(e.studentId) ? nameOf(e.proId) : whoP.has(e.proId) ? nameOf(e.studentId) : (lead || follow);
-        const key = partner.trim().toLowerCase();
-        if (partner && key && key !== meLow && !seen.has(key)) { seen.add(key); out.push(partner.trim()); }
-      }
-      return out;
-    };
-    const heatPub = (h, ents, whoName, whoS, whoP, forShort) => {
-      const e = ents[0];
-      const st = DATA.students.find((x) => x.id === e.studentId);
-      return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time: h.time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
-    };
-    const heats = DATA.heats.filter((h) => h.entries.some((e) => inIds(e, sIds, pIds) || also.some((a) => inIds(e, a.sIds, a.pIds)))).map((h) => {
-      const own = h.entries.filter((x) => inIds(x, sIds, pIds));
-      if (own.length) return heatPub(h, own, s.name, sIds, pIds);
-      for (const a of also) {
-        const ents = h.entries.filter((x) => inIds(x, a.sIds, a.pIds));
-        if (ents.length) return heatPub(h, ents, a.name, a.sIds, a.pIds, String(a.name).trim().split(/\s+/)[0]);
-      }
-      return null;
-    }).filter(Boolean);
-    return json(res, 200, { name: s.name, heats, total: DATA.heats.length });
+    return json(res, 200, mePayload(s));
+  }
+  if (p === "/api/staff" && req.method === "GET") return json(res, 200, { staff: staffList() }); // names and ids only — never codes
+  if (p === "/api/staff/me") {
+    const s = findStaff(url.searchParams.get("id"), url.searchParams.get("name"));
+    if (!s) return json(res, 404, { error: "Staff not found" });
+    return json(res, 200, mePayload(s));
   }
   if (p === "/api/stream") {
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
