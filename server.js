@@ -1,10 +1,12 @@
 // Ballroom live-heat server: zero dependencies, Server-Sent Events for live push.
-const http = require("http"), fs = require("fs"), path = require("path");
+const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
 const store = require("./comp-store");
 const judging = require("./judging");
 let DATA = store.load();
 const PORT = Number(process.env.PORT || 8787);
 const PIN = String(process.env.STAFF_PIN || "2468");
+const STAFF_TOKEN = String(process.env.STAFF_TOKEN || ""); // unguessable /staff/<token> link; never hardcode
+
 const STATE_FILE = path.join(__dirname, "state.json");
 const PUB = path.join(__dirname, "public");
 
@@ -154,6 +156,24 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
   ".csv": "text/csv; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml" };
 
 function json(res, code, obj) { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); }
+function staffTokenOk(got) {
+  const tok = STAFF_TOKEN;
+  if (!tok || tok.length < 20) return false;
+  const g = String(got || "");
+  if (g.length !== tok.length) return false;
+  try { return crypto.timingSafeEqual(Buffer.from(g), Buffer.from(tok)); } catch { return false; }
+}
+function staffLinkOk(req, url) {
+  return staffTokenOk(req.headers["x-staff-token"] || url.searchParams.get("t") || "");
+}
+function sendPub(res, name) {
+  fs.readFile(path.join(PUB, name), (err, buf) => {
+    if (err) { res.writeHead(404); return res.end("Not found"); }
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(name)] || "application/octet-stream", "Cache-Control": "no-cache" });
+    res.end(buf);
+  });
+}
+
 function body(req) { return new Promise((ok) => { let b = ""; req.on("data", (c) => (b += c).length > 5e6 && req.destroy()); req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch { ok({}); } }); }); }
 
 // Competitor payload for a dancer (used by code login and staff name login). Never includes codes.
@@ -229,8 +249,12 @@ http.createServer(async (req, res) => {
     if (!s) { const e = b && Date.now() - b.t < 600000 ? b : { n: 0, t: Date.now() }; e.n++; bad.set(ip, e); return json(res, 404, { error: "Code not found" }); }
     return json(res, 200, mePayload(s));
   }
-  if (p === "/api/staff" && req.method === "GET") return json(res, 200, { staff: staffList() }); // names and ids only — never codes
+  if (p === "/api/staff" && req.method === "GET") {
+    if (!staffLinkOk(req, url)) return json(res, 404, { error: "Not found" });
+    return json(res, 200, { staff: staffList() }); // names and ids only — never codes
+  }
   if (p === "/api/staff/me") {
+    if (!staffLinkOk(req, url)) return json(res, 404, { error: "Not found" });
     const s = findStaff(url.searchParams.get("id"), url.searchParams.get("name"));
     if (!s) return json(res, 404, { error: "Staff not found" });
     return json(res, 200, mePayload(s));
@@ -421,11 +445,19 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=comp.csv", "Cache-Control": "no-store" });
     return res.end(csv);
   }
+  // Staff name login is only at /staff/<STAFF_TOKEN>. Guessable paths, including /simple-staff.html, 404.
+  if (p === "/staff" || p.startsWith("/staff/")) {
+    let tok = "";
+    try { tok = decodeURIComponent(p.slice("/staff".length).replace(/^\/+/, "").replace(/\/+$/, "")); } catch {}
+    if (staffTokenOk(tok)) return sendPub(res, "simple-staff.html");
+    res.writeHead(404); return res.end("Not found");
+  }
   // static
   const ROUTES = { "/": "/index.html", "/control": "/control.html", "/simple": "/simple.html", "/simple-control": "/simple-control.html", "/simple-setup": "/simple-setup.html", "/competitor": "/simple.html", "/admin": "/simple-control.html", "/setup": "/simple-setup.html", "/judge": "/judge.html" };
   let f = ROUTES[p] || p;
   f = path.normalize(path.join(PUB, f));
   if (!f.startsWith(PUB)) { res.writeHead(403); return res.end(); }
+  if (path.basename(f) === "simple-staff.html") { res.writeHead(404); return res.end("Not found"); }
   fs.readFile(f, (err, buf) => {
     if (err) { res.writeHead(404); return res.end("Not found"); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-cache" });

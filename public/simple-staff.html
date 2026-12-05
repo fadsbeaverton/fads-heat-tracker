@@ -1,0 +1,524 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Staff · My Heats</title><meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<style>
+:root{--ink:#111;--mut:#8a8a8a;--line:#ececec;--deck:#ffd84d;--now:#2ecc71;--next:#ff9f43}
+*{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:0 24px 88px}
+:root{--topH:calc(28px + env(safe-area-inset-top))}
+.top{display:flex;justify-content:space-between;align-items:flex-start;height:var(--topH);padding-top:calc(6px + env(safe-area-inset-top));font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:7;background:#fff}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:6px;vertical-align:1px}
+.dot.on{background:var(--now)}.dot.off{background:#e55}
+.floor{position:sticky;top:calc(var(--topH) + var(--annH,0px));z-index:5;background:#fff;box-shadow:0 -40px 0 40px #fff;margin:0 0 14px;border:2px solid var(--ink);border-radius:16px;padding:8px 16px 8px}
+.floor .fnote{font-size:13px;line-height:17px;font-weight:600;color:var(--mut);margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.maybe{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px;margin-left:8px;white-space:nowrap;color:var(--ink)}
+.floor .fl1{display:flex;justify-content:space-between;align-items:baseline;gap:10px;height:18px;line-height:18px}
+.floor small{display:block;flex-shrink:0;font-size:12px;line-height:18px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.floor b{display:block;font-size:40px;height:46px;line-height:46px;font-weight:800;letter-spacing:-.02em;margin-top:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.floor.awards b{font-size:34px;letter-spacing:-.02em}.floor.awards b.long{font-size:26px}.floor.awards b.xlong{font-size:20px;text-overflow:ellipsis}
+.floor .d{min-width:0;font-size:15px;font-weight:600;color:var(--ink);line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}.floor .l{font-size:19px;color:var(--mut);margin-top:2px}
+.signin{margin-top:16vh}.signin h1{font-size:30px;margin:0 0 6px}.signin p{color:var(--mut);margin:0 0 22px}
+input{width:100%;font-size:20px;padding:16px 18px;border:2px solid var(--line);border-radius:14px;outline:none;text-align:left;letter-spacing:0;text-transform:none;font-weight:600}
+input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font-weight:400;font-size:20px;text-transform:none}
+#staffName{letter-spacing:0;text-transform:none;font-size:20px;text-align:left;font-weight:600}
+.staffbox{position:relative}
+.suggest{position:absolute;left:0;right:0;top:100%;z-index:8;background:#fff;border:2px solid var(--ink);border-top:none;border-radius:0 0 14px 14px;max-height:240px;overflow-y:auto}
+.suggest button{display:block;width:100%;text-align:left;background:#fff;border:0;border-radius:0;padding:12px 16px;font-size:17px;font-weight:600;color:var(--ink);cursor:pointer}
+.suggest button.hi,.suggest button:hover{background:#f4f4f4}
+#staffName.open{border-radius:14px 14px 0 0}
+.go{display:block;width:100%;margin-top:12px;padding:18px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-size:19px;font-weight:700}
+.err{color:#e55;min-height:24px;margin-top:10px;text-align:center}
+.who{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.who b{font-size:19px}
+.who .links{display:flex;gap:14px;align-items:baseline}
+.link{background:none;border:0;color:var(--mut);font-size:15px;text-decoration:underline;padding:0}
+.signin .link{display:block;margin:18px auto 0;font-size:16px}
+.card{border:2px solid var(--line);border-radius:18px;padding:12px 18px 14px;transition:background .3s,border-color .3s}
+.card .tag{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.card .h{font-size:28px;font-weight:800;line-height:1.2;margin-top:2px;white-space:normal;overflow-wrap:break-word}.card .h .wpart{font-size:20px;font-weight:700}.card .d{font-size:19px;margin-top:2px}
+.card .bot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}.card .a{font-size:18px;font-weight:700;line-height:20px;margin:0;padding:0}.card .s{display:inline-flex;align-items:center;font-size:14px;font-weight:700;line-height:20px;padding:0 10px;height:20px;border-radius:99px;background:#fff;color:var(--ink);border:1px solid #d0d0d0;flex-shrink:0;white-space:nowrap;margin:0 0 0 auto;box-sizing:content-box}.card .s.ahead{background:#1e9e5a;color:#fff;border-color:#1e9e5a}.card .s.behind{background:#e0393e;color:#fff;border-color:#e0393e}
+.card.deck{background:var(--deck);border-color:var(--deck)}.card.deck .tag{color:var(--ink)}
+.card.next{background:var(--next);border-color:var(--next);animation:pulse 1s ease-in-out infinite}@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,159,67,.7)}50%{transform:scale(1.03);box-shadow:0 0 0 14px rgba(255,159,67,0)}}@media (prefers-reduced-motion:reduce){.card.next{animation:none}}.card.next .tag{color:var(--ink)}
+.card.now{background:var(--now);border-color:var(--now)}.card.now .tag{color:var(--ink)}
+h2{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 2px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}.row span:last-child{color:var(--mut);white-space:nowrap}
+.row .main{min-width:0;flex:1}
+.row .hline{display:block;font-weight:700;line-height:1.3;overflow-wrap:break-word}
+.row .hline .wpart{font-weight:600}
+.row .dline{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:1px;line-height:1.3}
+.award{display:flex;justify-content:center;align-items:center;width:fit-content;margin:6px auto 10px;padding:6px 36px;border:1.5px solid #e2e2e2;border-radius:999px;background:#f2f2f2;font-size:13px;font-weight:600;color:#444;white-space:nowrap}.award.now{background:#fff;border-color:var(--ink);color:var(--ink)}
+.award.brkfix{white-space:normal;text-align:center;border-radius:20px;line-height:17px;position:fixed;left:12px;right:12px;width:fit-content;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:10;margin:0 auto;padding:8px 22px;box-shadow:0 2px 10px rgba(0,0,0,.12)}.award.brkfix span{overflow:hidden;text-overflow:ellipsis}
+body.has-brk #main{padding-bottom:calc(var(--brkH,40px) + 30px + env(safe-area-inset-bottom,0px))}body.has-brk .recenter{bottom:calc(var(--brkH,40px) + 26px + env(safe-area-inset-bottom,0px))}
+.done{font-size:22px;font-weight:700;padding:24px 0}
+.celebrate{text-align:center;padding:36px 8px 30px}.celebrate .cemoji{font-size:64px;line-height:1}.celebrate .ctitle{font-size:32px;font-weight:800;line-height:1.15;margin-top:14px}.celebrate .csub{font-size:18px;color:var(--mut);margin-top:10px}
+.row.past{color:var(--mut)}
+.dayh{font-size:13px;color:var(--ink);font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 2px;padding-top:4px}.ev-day{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 0}
+#past:not(:empty){margin-bottom:8px}
+#card,.celebrate{scroll-margin-top:calc(var(--topH) + var(--annH,0px) + var(--floorH,0px) + 12px)}
+.hidden{display:none!important}
+#sched{padding-top:8px}
+#sched .link{margin-bottom:18px}
+.annstack{position:sticky;top:var(--topH);z-index:6;box-shadow:0 -40px 0 40px #fff;background:#fff;margin:0 0 8px;display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto}
+.banner{position:relative;background:#111;color:#fff;border-radius:16px;padding:14px 46px 14px 16px;overflow-wrap:anywhere;word-wrap:break-word;flex-shrink:0}
+.annstack .more{font-size:12px;color:#888;text-align:center}
+.banner .ann-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:16px;line-height:32px;padding:0;cursor:pointer}
+.banner .ann-txt{font-size:16px;font-weight:700;line-height:1.35;white-space:pre-wrap;text-wrap:pretty}
+.banner .ann-time{font-size:13px;color:#bdbdbd;font-weight:400;margin-top:6px}
+.banner.flash{animation:annflash .55s ease}@keyframes annflash{0%,100%{transform:scale(1)}40%{transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){.banner.flash{animation:none}}
+.wrap:has(#banner:not(.hidden)) .signin{margin-top:6vh}
+.ev{display:flex;gap:20px;padding:15px 0;border-bottom:1px solid var(--line);font-size:18px}
+.ev .tm{width:6.6em;flex-shrink:0;font-variant-numeric:tabular-nums}
+.ev.done{color:var(--mut)}
+.ev.now{font-weight:700}
+body{background:transparent!important}body::before{content:"";position:fixed;top:calc(var(--wmTop,0px) + 16px);bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;margin:0 auto;width:min(86vw,520px);z-index:-1;pointer-events:none;background:url(/logo-bg.png) center/contain no-repeat;opacity:.1}
+.recenter{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;letter-spacing:.01em;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.2);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.recenter{transition:none}}
+</style></head><body><div class="wrap">
+<div class="top" id="top"><span id="hdr">Heat Tracker</span><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
+<div id="banner" class="annstack hidden" role="status"></div>
+
+<div id="signin" class="signin hidden">
+  <h1>Staff heats</h1>
+  <p>Type your name to see your heats.</p>
+  <div class="staffbox" id="staffGate">
+    <input id="staffName" type="text" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Your name" aria-label="Staff name" aria-autocomplete="list" aria-controls="staffList">
+    <div id="staffList" class="suggest hidden" role="listbox"></div>
+  </div>
+  <div class="err" id="err"></div>
+  <button class="link" id="schedFromSignin">Schedule</button>
+</div>
+
+<div id="main" class="hidden">
+  <div class="floor"><div class="fl1"><small>Now on the floor</small><span class="d" id="nowDance"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div></div>
+  <div class="who"><b id="meName"></b><span class="links"><button class="link" id="showSched">Schedule</button><button class="link" id="out">Not you? Sign out</button></span></div>
+  <div id="past"></div>
+  <div id="next"></div>
+  <h2 id="restH">Your upcoming heats</h2><div id="rest"></div>
+  <div id="endSpace" aria-hidden="true"></div>
+</div>
+
+<div id="sched" class="hidden">
+  <button class="link" id="backSched">Back</button>
+  <div id="schedList"></div>
+</div>
+</div>
+<button type="button" id="recenter" class="recenter hidden">Back to my next heat</button>
+<div id="brkBar" class="award brkfix hidden"></div>
+<script src="/live.js"></script><script src="/dances.js"></script>
+<script>
+const BREAK_T = { awards: "🏆 Awards", lunch: "🍽 Lunch", dinner: "🍽 Dinner", break: "Break" };
+const brkTitle = (b) => (b && (b.title || BREAK_T[b.type] || b.label)) || "🏆 Awards";
+function abbr(d) { return window.Dances ? Dances.label(String(d || "").replace(/east coast swing/gi, "E.C. Swing")) : String(d || ""); }
+// Privacy: this page never receives other dancers' heats. It gets only public live info
+// (current heat, dance, level), this staff member's own heats, and the public day schedule.
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mins = (k) => { const sec = (live && live.paceSec) || 105; const m = Math.max(1, Math.round(k * sec / 60)); return m >= 60 ? "about " + Math.floor(m / 60) + " hr " + (m % 60) + " min" : "about " + m + " min"; };
+const away = (k) => k === 1 ? "1 heat away" : k + " heats away";
+const schedCls = () => { const o = (live && live.scheduleOffsetMin) || 0; return Math.abs(o) <= 2 ? "ontime" : o > 0 ? "behind" : "ahead"; };
+const sched = () => { const o = (live && live.scheduleOffsetMin) || 0; if (Math.abs(o) <= 2) return "On time"; const a = Math.abs(o), t = a >= 60 ? Math.floor(a / 60) + " hr " + (a % 60) + " min" : a + " min"; return o > 0 ? t + " behind" : t + " ahead"; };
+let me = null, live = null, started = false, view = "home", events = [], awards = [], lastAnn = null, dataVer = null, focusKey = null, listSig = null, recRaf = 0;
+async function loadProgram() {
+  const d = await fetch("/api/data", { cache: "no-store" }).then((r) => r.json());
+  const hdr = $("#hdr"); if (hdr) hdr.textContent = eventLabel(d);
+  events = d.events || []; awards = d.breaks || d.awards || []; // scheduled breaks: awards, lunch, dinner, short breaks…
+}
+function staffTok() {
+  const m = location.pathname.match(/^\/staff\/([^/]+)\/?$/);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+function staffFetch(path) {
+  return fetch(path, { cache: "no-store", headers: { "X-Staff-Token": staffTok() } });
+}
+async function refreshMe() {
+  const sid = localStorage.getItem("simpleStaffId");
+  if (!sid) return;
+  const r = await staffFetch("/api/staff/me?id=" + encodeURIComponent(sid)).catch(() => null);
+  if (r && r.ok) { me = await r.json(); localStorage.setItem("simpleMe", JSON.stringify(me)); }
+}
+async function refreshProgram() {
+  try { await loadProgram(); await refreshMe(); } catch (e) {}
+  if (view === "sched") renderSched(); else render();
+}
+loadProgram().then(() => { if (view === "sched") renderSched(); else render(); }).catch(() => {});
+function show() {
+  const onSched = view === "sched";
+  $("#top").classList.toggle("hidden", onSched);
+  $("#signin").classList.toggle("hidden", !!me || onSched);
+  $("#main").classList.toggle("hidden", !me || onSched);
+  $("#sched").classList.toggle("hidden", !onSched);
+  if (onSched) {
+    if (!started) { 
+started = true; Live.start(); }
+    hideRecenter();
+    renderSched();
+    return;
+  }
+  if (!me) { hideRecenter(); $("#staffName").focus(); return; }
+  if (!started) { 
+started = true; Live.start(); }
+  render();
+}
+// Break labels: name + "after Heat N" only — no time, length, or ETA. Times stay in the data for the schedule.
+const brkHead = (b) => (b && (b.head || String(b.title || brkTitle(b)).split(" · ")[0])) || "🏆 Awards";
+const brkLine = (b, now) => brkHead(b) + " after Heat " + Number(b.afterHeat) + (now ? " · Now" : "");
+function awardRow(a) {
+  const on = live && live.awards && live.awards.afterHeat === a.afterHeat;
+  return `<div class="award${on ? " now" : ""}"><span>${esc(brkLine(a))}</span></div>`;
+}
+// Multi-day comps: heats carry a day label ("Fri, Dec 4"); single-day comps have none and render exactly as before.
+const sameDay = (h) => !h.day || !live || !live.now || !live.now.day || h.day === live.now.day;
+let rowDay = null;
+const dayHdr = (h) => { if (!h.day || h.day === rowDay) return ""; rowDay = h.day; return `<div class="dayh">${esc(h.day)}</div>`; };
+const partnerJoin = (h) => ((h && h.partners) || []).join(" & ");
+const heatWho = (h) => (h && String(h.forShort || "").trim()) || "";
+const heatHead = (h) => {
+  const p = partnerJoin(h), who = heatWho(h);
+  if (who && p) return "Heat " + h.n + " - " + who + " w/" + p;
+  if (who) return "Heat " + h.n + " - " + who;
+  return "Heat " + h.n + (p ? " - w/" + p : "");
+};
+const heatHeadHtml = (h) => {
+  const p = partnerJoin(h), who = heatWho(h);
+  if (who && p) return "Heat " + h.n + `<span class="wpart"> - ${esc(who)} w/${esc(p)}</span>`;
+  if (who) return "Heat " + h.n + `<span class="wpart"> - ${esc(who)}</span>`;
+  return "Heat " + h.n + (p ? `<span class="wpart"> - w/${esc(p)}</span>` : "");
+};
+function heatRow(h, past) {
+  const t = h.time ? esc(String(h.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
+  const dance = [h.dance ? esc(abbr(h.dance)) : "", t].filter(Boolean).join(" · ");
+  return `<div class="row${past ? " past" : ""}" data-n="${h.n}"><span class="main"><span class="hline">${heatHeadHtml(h)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${dance ? `<span class="dline">${dance}</span>` : ""}</span><span></span></div>`;
+}
+function stickyCut() {
+  const floor = document.querySelector("#main .floor");
+  const annH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--annH")) || 0;
+  const topH = $("#top") ? $("#top").offsetHeight : 0;
+  return (floor ? floor.offsetHeight : 0) + topH + annH + 12;
+}
+const brkClear = () => document.body.classList.contains("has-brk") ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--brkH")) || 40) + 30 : 16;
+function cardInView() {
+  const el = $("#card");
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return r.bottom > stickyCut() - 2 && r.top < window.innerHeight - brkClear();
+}
+function hideRecenter() { const b = $("#recenter"); if (b) b.classList.add("hidden"); syncBrk(); }
+function syncRecenter() {
+  const btn = $("#recenter");
+  if (!btn) return;
+  const onMain = !!(me && view !== "sched" && !$("#main").classList.contains("hidden"));
+  btn.classList.toggle("hidden", !(onMain && $("#card") && !cardInView()));
+  syncBrk();
+}
+function onScrollOrResize(e) {
+  if (recRaf) return;
+  recRaf = requestAnimationFrame(() => { recRaf = 0; if (e && e.type === "resize") sizeSpacer(); syncRecenter(); });
+}
+// Scroll target for the next-heat card: include its day header (multi-day comps) so it isn't hidden under the sticky panel.
+const withDayHdr = (el) => { const p = el && el.previousElementSibling; return p && p.classList.contains("dayh") ? p : el; };
+function scrollToCard(smooth) {
+  const el = withDayHdr($("#card"));
+  if (!el) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  sizeSpacer();
+  const top = $("#past").children.length ? tuckTop() : 0;
+  window.scrollTo({ top, behavior: (smooth && !reduce) ? "smooth" : "auto" });
+}
+// Scroll position that puts the last danced heat exactly behind the live counter (the next card sits right under it).
+const tuckTop = () => Math.max(0, Math.round($("#past").getBoundingClientRect().bottom + window.scrollY - (stickyCut() - 12)));
+// Space under the list so the next-heat card can always scroll up to just below the live counter,
+// hiding already-danced heats behind it even when only a few heats are left.
+function sizeSpacer() {
+  const sp = $("#endSpace"); if (!sp) return;
+  if (!$("#card") || !$("#past").children.length) { if (sp.style.height !== "0px") sp.style.height = "0px"; return; }
+  const below = sp.getBoundingClientRect().top - $("#past").getBoundingClientRect().bottom; // end of the danced heats to end of the list
+  const padB = parseFloat(getComputedStyle($("#main")).paddingBottom) || 0;
+  const h = Math.max(0, Math.ceil(window.innerHeight - (stickyCut() - 12) - below - padB));
+  if (sp.style.height !== h + "px") sp.style.height = h + "px";
+}
+function scrollToFocus(key) {
+  if (key === focusKey) return;
+  const first = focusKey === null;
+  focusKey = key;
+  const el = withDayHdr($("#card")) || (key === "done" ? $(".celebrate") : null);
+  if (!el) { hideRecenter(); return; }
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    sizeSpacer();
+    // Heats already danced sit above the card: tuck them behind the live counter. Nothing danced yet: stay at the top.
+    const top = $("#past").children.length && $("#card") ? tuckTop() : 0;
+    if (Math.abs(top - window.scrollY) > 2) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top, behavior: reduce || first ? "auto" : "smooth" });
+    }
+    syncRecenter();
+  }));
+}
+function listSignature(pastHeats, nx, restHeats, before, later) {
+  const row = (h, p) => h.n + ":" + (p ? "p" : "u") + ":" + (h.dance || "") + ":" + (h.time || "") + ":" + (h.level || "") + ":" + heatHead(h);
+  const aw = (a) => "a" + a.afterHeat;
+  return [pastHeats.map((h) => row(h, 1)).join(), nx ? row(nx, 0) : "done", restHeats.map((h) => row(h, 0)).join(), before.map(aw).join(), later.map(aw).join()].join("/");
+}
+function updateCardInPlace(nx, cur) {
+  const card = $("#card");
+  if (!card) return;
+  const k = nx.n - cur, cls = k === 0 ? "now" : k === 1 ? "next" : k <= 5 ? "deck" : "";
+  const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
+  card.className = "card " + cls;
+  const t = card.querySelector(".tag"); if (t) t.textContent = tag;
+  const h = card.querySelector(".h"); if (h) h.innerHTML = heatHeadHtml(nx);
+  const d = card.querySelector(".d"); if (d) d.innerHTML = esc(abbr(nx.dance)) + (nx.level ? " · " + esc(nx.level) : "") + (nx.maybe ? '<span class="maybe">Maybe</span>' : "");
+  const a = card.querySelector(".a"); if (a) a.textContent = k === 0 ? "On the floor now" : k === 1 ? "You're next!" : "";
+  let badge = card.querySelector(".s");
+  if (k > 0 && nx.time && sameDay(nx)) {
+    if (!badge) { const bot = card.querySelector(".bot"); if (bot) bot.insertAdjacentHTML("beforeend", `<div class="s ${schedCls()}">${sched()}</div>`); }
+    else { badge.className = "s " + schedCls(); badge.textContent = sched(); }
+  } else if (badge) badge.remove();
+}
+function render() {
+  if (!me || view === "sched") return;
+  if (live) {
+    const cur = live.currentHeat;
+    const onAwards = !!live.awards;
+    $("#nowNum").closest(".floor").classList.toggle("awards", onAwards);
+    if (onAwards) {
+      const head = live.awards.head || brkTitle(live.awards);
+      $("#nowNum").textContent = head;
+      $("#nowNote").textContent = ""; $("#nowNote").classList.add("hidden");
+      { const L = head.length; $("#nowNum").classList.toggle("long", L > 11 && L <= 16); $("#nowNum").classList.toggle("xlong", L > 16); }
+      $("#nowDance").textContent = "after Heat " + Number(live.awards.afterHeat);
+    } else {
+      $("#nowNote").classList.add("hidden");
+      $("#nowNum").textContent = "Heat " + cur;
+      $("#nowDance").textContent = live.now && live.now.dance ? abbr(live.now.dance) : "";
+    }
+  }
+  $("#meName").textContent = me.name;
+  const cur = live ? live.currentHeat : 1;
+  const pastHeats = me.heats.filter((h) => h.n < cur), up = me.heats.filter((h) => h.n >= cur), nx = up[0], restHeats = up.slice(1);
+  const aw = awards.filter((a) => a.afterHeat >= cur);
+  const before = aw.filter((a) => !nx || a.afterHeat < nx.n);
+  const later = aw.filter((a) => nx && a.afterHeat >= nx.n);
+  rowDay = null;
+  const pastHtml = pastHeats.map((h) => dayHdr(h) + heatRow(h, true)).join("");
+  // One notice, always at the bottom of the list: the scheduled break happening now (awards, lunch, dinner, break…),
+  // or else the next upcoming one. When it's over, the next one takes its place.
+  const awSorted = aw.slice().sort((a, b) => a.afterHeat - b.afterHeat).slice(0, 1);
+  let nextHtml = "";
+  if (nx) nextHtml += dayHdr(nx);
+  if (!nx) nextHtml += `<div class="celebrate"><div class="cemoji">🎉</div><div class="ctitle">You're all done for today!</div><div class="csub">Great dancing 💃🕺</div></div>`;
+  else {
+    const k = nx.n - cur, cls = k === 0 ? "now" : k === 1 ? "next" : k <= 5 ? "deck" : "";
+    const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
+    nextHtml += `<div class="card ${cls}" id="card"><div class="tag">${tag}</div><div class="h">${heatHeadHtml(nx)}</div><div class="d">${esc(abbr(nx.dance))}${nx.level ? " · " + esc(nx.level) : ""}${nx.maybe ? '<span class="maybe">Maybe</span>' : ""}</div><div class="bot"><div class="a">${k === 0 ? "On the floor now" : k === 1 ? "You're next!" : ""}</div>${k > 0 && nx.time && sameDay(nx) ? `<div class="s ${schedCls()}">${sched()}</div>` : ""}</div></div>`;
+  }
+  const focus = nx ? "h-" + nx.n : "done";
+  const sig = listSignature(pastHeats, nx, restHeats, before, later);
+  if (sig === listSig && ((nx && $("#card")) || (!nx && $(".celebrate")))) {
+    if (nx) updateCardInPlace(nx, cur);
+  } else {
+    const y = window.scrollY, sameFocus = focus === focusKey;
+    $("#next").innerHTML = nextHtml;
+    let restHtml = "";
+    if (!nx) {
+      $("#past").innerHTML = "";
+      restHtml = pastHtml;
+      $("#restH").textContent = "Your heats today";
+      $("#restH").classList.toggle("hidden", !pastHeats.length);
+    } else {
+      $("#past").innerHTML = pastHtml;
+      for (const h of restHeats) restHtml += dayHdr(h) + heatRow(h, false);
+      $("#restH").textContent = "Your upcoming heats";
+      $("#restH").classList.toggle("hidden", !restHeats.length);
+    }
+    $("#rest").innerHTML = restHtml;
+    listSig = sig;
+    if (sameFocus) window.scrollTo(0, y);
+  }
+  brkNow = awSorted[0] || null;
+  syncBrk();
+  sizeSpacer();
+  scrollToFocus(focus);
+  syncRecenter();
+}
+// The single break notice is fixed to the bottom of the screen (not in the scrolling list).
+let brkNow = null;
+function syncBrk() {
+  const bar = $("#brkBar"); if (!bar) return;
+  const on = !!(brkNow && me && view !== "sched" && !$("#main").classList.contains("hidden"));
+  bar.classList.toggle("hidden", !on); document.body.classList.toggle("has-brk", on);
+  if (!on) document.documentElement.style.setProperty("--brkH", "0px");
+  if (on) { const t = document.createElement("div"); t.innerHTML = awardRow(brkNow); const el = t.firstElementChild; bar.className = el.className + " brkfix"; bar.innerHTML = el.innerHTML; document.documentElement.style.setProperty("--brkH", bar.offsetHeight + "px"); }
+}
+function evStatus(ev, i) {
+  const cur = live ? live.currentHeat : 0;
+  const nowMin = live && live.clockMin;
+  const next = events[i + 1];
+  if (live && live.awards) {
+    const isLive = (e) => e.afterHeat != null ? Number(e.afterHeat) === Number(live.awards.afterHeat) : (e.title === "Awards" && e.time === live.awards.time);
+    if (isLive(ev)) return "now";
+    const ai = events.findIndex(isLive);
+    if (ai >= 0) return i < ai ? "done" : "";
+  }
+  if (ev.from != null) {
+    if (cur >= ev.from && cur <= ev.to) {
+      if (next && cur === ev.to && nowMin != null && nowMin >= next.minute) return "done";
+      return "now";
+    }
+    return cur > ev.to ? "done" : "";
+  }
+  if (events.slice(i + 1).some((e) => e.from && cur >= e.from)) return "done";
+  const prev = [...events.slice(0, i)].reverse().find((e) => e.from);
+  if (prev && cur < prev.to) return "";
+  if (prev && cur === prev.to && nowMin != null && nowMin < ev.minute) return "";
+  if (!prev && cur >= 1) {
+    if (nowMin == null) return "done";
+    const end = next ? next.minute : (ev.minute + 60);
+    if (nowMin >= end) return "done";
+    if (nowMin >= ev.minute) return "now";
+    return "";
+  }
+  if (nowMin != null) {
+    const end = next ? next.minute : (ev.minute + 120);
+    if (nowMin >= ev.minute && nowMin < end) return "now";
+    if (nowMin >= end) return "done";
+    return "";
+  }
+  return "";
+}
+function renderSched() {
+  let evDay = null;
+  $("#schedList").innerHTML = events.map((ev, i) => {
+    const st = evStatus(ev, i);
+    const hd = ev.day && ev.day !== evDay ? `<div class="ev-day">${esc(ev.day)}</div>` : "";
+    if (ev.day) evDay = ev.day;
+    if (ev.kind === "break" || ev.afterHeat != null) return hd + `<div class="ev ${st}"><span class="tm"></span><span>${esc(brkLine(ev))}</span></div>`;
+    return hd + `<div class="ev ${st}"><span class="tm">${esc(ev.time)}</span><span>${esc(ev.title)}</span></div>`;
+  }).join("");
+}
+function openSched() { view = "sched"; show(); }
+function closeSched() { view = "home"; show(); }
+function fmtPosted(ts) {
+  const d = new Date(ts); let h = d.getHours(); const m = String(d.getMinutes()).padStart(2, "0");
+  const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + ":" + m + " " + ap;
+}
+let annHPrev = 0;
+const annRO = new ResizeObserver(() => {
+  const el = $("#banner"); const h = el.classList.contains("hidden") ? 0 : el.offsetHeight + 8;
+  document.documentElement.style.setProperty("--annH", h + "px");
+  // The sticky panel grew or shrank: if the dancer was looking at their next heat (no recenter pill), keep it in view below the panel.
+  const wasFocused = $("#recenter").classList.contains("hidden");
+  if (h !== annHPrev) sizeSpacer();
+  if (h !== annHPrev && wasFocused && $("#card") && window.scrollY > 0) requestAnimationFrame(() => scrollToCard(false));
+  annHPrev = h;
+});
+const floorEl = document.querySelector("#main .floor");
+const floorRO = new ResizeObserver(() => { document.documentElement.style.setProperty("--floorH", (floorEl ? floorEl.offsetHeight : 0) + "px"); });
+if (floorEl) floorRO.observe(floorEl);
+function renderBanner() {
+  const el = $("#banner");
+  let gone = []; try { gone = JSON.parse(localStorage.getItem("annGone") || "[]"); } catch (e) {}
+  const all = (live && live.announcements) || [];
+  const ids = new Set(all.map((a) => a.id)); gone = gone.filter((g) => ids.has(g)); localStorage.setItem("annGone", JSON.stringify(gone));
+  const list = all.filter((a) => !gone.includes(a.id)).reverse();
+  if (!list.length) { el.classList.add("hidden"); el.innerHTML = ""; lastAnn = all.length ? all[all.length - 1].id : ""; return; }
+  const top = list[0].id, isNew = lastAnn !== null && top !== lastAnn && !gone.includes(top);
+  el.innerHTML = list.map((a) => `<div class="banner" data-id="${esc(a.id)}"><div class="ann-txt">📣 ${esc(a.text)}</div><div class="ann-time">${esc(fmtPosted(a.at))}</div><button class="ann-x" aria-label="Dismiss">✕</button></div>`).join("");
+  el.querySelectorAll(".ann-x").forEach((b) => b.onclick = () => { const id = b.parentNode.dataset.id; gone.push(id); localStorage.setItem("annGone", JSON.stringify(gone)); renderBanner(); });
+  el.classList.remove("hidden");
+  if (isNew) {
+    const c = el.firstElementChild; c.classList.add("flash"); el.scrollTop = 0;
+    try { navigator.vibrate && navigator.vibrate(140); } catch (e) {}
+  }
+  lastAnn = top;
+}
+window.addEventListener("scroll", onScrollOrResize, { passive: true });
+window.addEventListener("resize", onScrollOrResize);
+$("#recenter").onclick = () => scrollToCard(true);
+
+let staff = [], staffHi = -1;
+async function loadStaff() {
+  if (staff.length) return staff;
+  const r = await staffFetch("/api/staff").catch(() => null);
+  if (r && r.ok) { const d = await r.json(); staff = d.staff || []; }
+  return staff;
+}
+function staffMatches(q) {
+  const n = String(q || "").trim().toLowerCase();
+  const list = staff.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  if (!n) return list;
+  const starts = list.filter((p) => { const nm = p.name.toLowerCase(); return nm.startsWith(n) || nm.split(/\s+/).some((w) => w.startsWith(n)); });
+  const rest = list.filter((p) => p.name.toLowerCase().includes(n) && !starts.includes(p));
+  return starts.concat(rest);
+}
+function hideStaffList() {
+  const box = $("#staffList"), inp = $("#staffName");
+  if (box) box.classList.add("hidden");
+  if (inp) inp.classList.remove("open");
+  staffHi = -1;
+}
+function fillStaff(q) {
+  const box = $("#staffList"); if (!box) return;
+  const rows = staffMatches(q);
+  box.innerHTML = rows.map((p, i) => `<button type="button" role="option" data-id="${esc(p.id)}" class="${i === staffHi ? "hi" : ""}">${esc(p.name)}</button>`).join("") || `<button type="button" disabled>No matching staff</button>`;
+  const show = true;
+  box.classList.toggle("hidden", !show);
+  $("#staffName").classList.toggle("open", show && rows.length > 0);
+  if (staffHi >= rows.length) staffHi = rows.length - 1;
+}
+async function signInStaff(id, fromForm) {
+  id = String(id || "").trim();
+  if (!id) return show();
+  if (fromForm) $("#err").textContent = "Signing in…";
+  const r = await staffFetch("/api/staff/me?id=" + encodeURIComponent(id)).catch(() => null);
+  if (r && r.ok) {
+    me = await r.json();
+    localStorage.setItem("simpleStaffId", id);
+    localStorage.removeItem("simpleCode");
+    localStorage.setItem("simpleMe", JSON.stringify(me));
+    hideStaffList(); show();
+    return;
+  }
+  if (!fromForm) { me = JSON.parse(localStorage.getItem("simpleMe") || "null"); return show(); }
+  me = null; show();
+  $("#err").textContent = r ? "That name didn't match a staff member." : "Can't reach the server. Wait a few seconds and try again.";
+}
+
+
+$("#staffName").addEventListener("focus", () => { loadStaff().then(() => fillStaff($("#staffName").value)); });
+$("#staffName").addEventListener("input", () => { staffHi = -1; fillStaff($("#staffName").value); $("#err").textContent = ""; });
+$("#staffName").addEventListener("keydown", (e) => {
+  const rows = [...($("#staffList") ? $("#staffList").querySelectorAll("button[data-id]") : [])];
+  if (e.key === "ArrowDown") { e.preventDefault(); staffHi = Math.min(rows.length - 1, staffHi + 1); fillStaff($("#staffName").value); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); staffHi = Math.max(0, staffHi - 1); fillStaff($("#staffName").value); }
+  else if (e.key === "Enter") { e.preventDefault(); const p = rows[staffHi] || rows[0]; if (p) signInStaff(p.dataset.id, true); }
+  else if (e.key === "Escape") hideStaffList();
+});
+$("#staffList").onclick = (e) => { const b = e.target.closest("button[data-id]"); if (b) signInStaff(b.dataset.id, true); };
+document.addEventListener("click", (e) => { if (!$("#staffGate").contains(e.target)) hideStaffList(); });
+$("#out").onclick = () => { localStorage.removeItem("simpleStaffId"); localStorage.removeItem("simpleMe"); me = null; focusKey = null; listSig = null; hideRecenter(); $("#staffName").value = ""; show(); };
+$("#showSched").onclick = openSched;
+$("#schedFromSignin").onclick = openSched;
+$("#backSched").onclick = closeSched;
+Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting" : "Offline"; });
+Live.onState((st) => { live = st; renderBanner(); const bump = dataVer != null && st.dataVersion != null && st.dataVersion !== dataVer; dataVer = st.dataVersion; if (bump) refreshProgram(); else if (view === "sched") renderSched(); else render(); });
+annRO.observe($("#banner"));
+started = true; Live.start();
+if (localStorage.getItem("simpleStaffId")) signInStaff(localStorage.getItem("simpleStaffId"));
+else show();
+</script><script>
+// Watermark: centered (fixed) between the bottom of the sticky top panel and the bottom of the window.
+(function () {
+  const cands = ["#main .floor", "#banner", "#top"];
+  let last = null, raf = 0;
+  function sync() {
+    raf = 0;
+    let b = 0;
+    for (const s of cands) { const el = document.querySelector(s); if (el && el.offsetParent !== null) { b = Math.max(0, Math.round(el.getBoundingClientRect().bottom)); break; } }
+    if (b !== last) { last = b; document.documentElement.style.setProperty("--wmTop", b + "px"); }
+  }
+  const q = () => { if (!raf) raf = requestAnimationFrame(sync); };
+  addEventListener("resize", q); addEventListener("scroll", q, { passive: true }); addEventListener("click", () => setTimeout(q, 50));
+  const ro = new ResizeObserver(q); cands.forEach((s) => { const el = document.querySelector(s); if (el) ro.observe(el); });
+  setInterval(q, 1000); q();
+})();
+</script>
+</body></html>

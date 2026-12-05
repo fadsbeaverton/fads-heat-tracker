@@ -16,18 +16,9 @@
 .floor small{display:block;flex-shrink:0;font-size:12px;line-height:18px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .floor b{display:block;font-size:40px;height:46px;line-height:46px;font-weight:800;letter-spacing:-.02em;margin-top:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.floor.awards b{font-size:34px;letter-spacing:-.02em}.floor.awards b.long{font-size:26px}.floor.awards b.xlong{font-size:20px;text-overflow:ellipsis}
 .floor .d{min-width:0;font-size:15px;font-weight:600;color:var(--ink);line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}.floor .l{font-size:19px;color:var(--mut);margin-top:2px}
-.signin{margin-top:16vh}.signin h1{font-size:30px;margin:0 0 6px}.signin p{color:var(--mut);margin:0 0 18px}
-.mode{display:flex;gap:0;margin:4px 0 18px;border-bottom:2px solid var(--line)}
-.modebtn{flex:1;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-2px;padding:8px 4px;font-size:16px;font-weight:700;color:var(--mut);cursor:pointer;font-family:inherit}
-.modebtn.act{color:var(--ink);border-bottom-color:var(--ink)}
+.signin{margin-top:16vh}.signin h1{font-size:30px;margin:0 0 6px}.signin p{color:var(--mut);margin:0 0 22px}
 input{width:100%;font-size:28px;padding:16px 18px;border:2px solid var(--line);border-radius:14px;outline:none;text-align:center;letter-spacing:.3em;text-transform:uppercase;font-weight:700}
 input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font-weight:400;font-size:20px;text-transform:none}
-#staffName{letter-spacing:0;text-transform:none;font-size:20px;text-align:left;font-weight:600}
-.staffbox{position:relative}
-.suggest{position:absolute;left:0;right:0;top:100%;z-index:8;background:#fff;border:2px solid var(--ink);border-top:none;border-radius:0 0 14px 14px;max-height:240px;overflow-y:auto}
-.suggest button{display:block;width:100%;text-align:left;background:#fff;border:0;border-radius:0;padding:12px 16px;font-size:17px;font-weight:600;color:var(--ink);cursor:pointer}
-.suggest button.hi,.suggest button:hover{background:#f4f4f4}
-#staffName.open{border-radius:14px 14px 0 0}
 .go{display:block;width:100%;margin-top:12px;padding:18px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-size:19px;font-weight:700}
 .err{color:#e55;min-height:24px;margin-top:10px;text-align:center}
 .who{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.who b{font-size:19px}
@@ -80,24 +71,9 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 <div id="banner" class="annstack hidden" role="status"></div>
 
 <div id="signin" class="signin hidden">
-  <h1>My Heats</h1>
-  <div class="mode" role="tablist">
-    <button type="button" class="modebtn act" id="modeStudent" aria-selected="true">Student</button>
-    <button type="button" class="modebtn" id="modeStaff" aria-selected="false">Staff</button>
-  </div>
-  <div id="studentGate">
-    <p>Enter the personal code your studio sent you.</p>
-    <input id="code" maxlength="18" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="go" lang="zxx" placeholder="6-character code" aria-label="Personal login code">
-    <button class="go" id="go">See my heats</button>
-  </div>
-  <div id="staffGate" class="hidden">
-    <p>Type your name to see your heats.</p>
-    <div class="staffbox">
-      <input id="staffName" type="text" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Your name" aria-label="Staff name" aria-autocomplete="list" aria-controls="staffList">
-      <div id="staffList" class="suggest hidden" role="listbox"></div>
-    </div>
-  </div>
-  <div class="err" id="err"></div>
+  <h1>My Heats</h1><p>Enter the personal code your studio sent you.</p>
+  <input id="code" maxlength="18" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="go" lang="zxx" placeholder="6-character code" aria-label="Personal login code">
+  <button class="go" id="go">See my heats</button><div class="err" id="err"></div>
   <button class="link" id="schedFromSignin">Schedule</button>
 </div>
 
@@ -137,12 +113,6 @@ async function loadProgram() {
   events = d.events || []; awards = d.breaks || d.awards || []; // scheduled breaks: awards, lunch, dinner, short breaks…
 }
 async function refreshMe() {
-  const sid = localStorage.getItem("simpleStaffId");
-  if (sid) {
-    const r = await fetch("/api/staff/me?id=" + encodeURIComponent(sid), { cache: "no-store" }).catch(() => null);
-    if (r && r.ok) { me = await r.json(); localStorage.setItem("simpleMe", JSON.stringify(me)); }
-    return;
-  }
   const code = normCode(localStorage.getItem("simpleCode"));
   if (!code) return;
   const r = await fetchMe(code, 2);
@@ -162,7 +132,7 @@ async function signIn(code, fromForm) {
   if (fromForm) $("#err").textContent = "Signing in…";
   const r = await fetchMe(code);
   if (r.kind === "ok") {
-    me = await r.res.json(); localStorage.setItem("simpleCode", r.code); localStorage.removeItem("simpleStaffId"); localStorage.setItem("simpleMe", JSON.stringify(me)); show();
+    me = await r.res.json(); localStorage.setItem("simpleCode", r.code); localStorage.setItem("simpleMe", JSON.stringify(me)); show();
     return;
   }
   if (r.kind !== "bad" && r.kind !== "rate" && !fromForm) { me = JSON.parse(localStorage.getItem("simpleMe") || "null"); return show(); } // offline / waking: keep last copy
@@ -463,88 +433,13 @@ function renderBanner() {
 window.addEventListener("scroll", onScrollOrResize, { passive: true });
 window.addEventListener("resize", onScrollOrResize);
 $("#recenter").onclick = () => scrollToCard(true);
-
-let staff = [], staffHi = -1;
-async function loadStaff() {
-  if (staff.length) return staff;
-  const r = await fetch("/api/staff", { cache: "no-store" }).catch(() => null);
-  if (r && r.ok) { const d = await r.json(); staff = d.staff || []; }
-  return staff;
-}
-function setMode(which) {
-  const staffOn = which === "staff";
-  $("#modeStudent").classList.toggle("act", !staffOn);
-  $("#modeStaff").classList.toggle("act", staffOn);
-  $("#modeStudent").setAttribute("aria-selected", staffOn ? "false" : "true");
-  $("#modeStaff").setAttribute("aria-selected", staffOn ? "true" : "false");
-  $("#studentGate").classList.toggle("hidden", staffOn);
-  $("#staffGate").classList.toggle("hidden", !staffOn);
-  $("#err").textContent = "";
-  if (staffOn) { loadStaff().then(() => { fillStaff($("#staffName").value); $("#staffName").focus(); }); }
-  else hideStaffList();
-}
-function staffMatches(q) {
-  const n = String(q || "").trim().toLowerCase();
-  const list = staff.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-  if (!n) return list;
-  const starts = list.filter((p) => { const nm = p.name.toLowerCase(); return nm.startsWith(n) || nm.split(/\s+/).some((w) => w.startsWith(n)); });
-  const rest = list.filter((p) => p.name.toLowerCase().includes(n) && !starts.includes(p));
-  return starts.concat(rest);
-}
-function hideStaffList() {
-  const box = $("#staffList"), inp = $("#staffName");
-  if (box) box.classList.add("hidden");
-  if (inp) inp.classList.remove("open");
-  staffHi = -1;
-}
-function fillStaff(q) {
-  const box = $("#staffList"); if (!box) return;
-  const rows = staffMatches(q);
-  box.innerHTML = rows.map((p, i) => `<button type="button" role="option" data-id="${esc(p.id)}" class="${i === staffHi ? "hi" : ""}">${esc(p.name)}</button>`).join("") || `<button type="button" disabled>No matching staff</button>`;
-  const show = true;
-  box.classList.toggle("hidden", !show);
-  $("#staffName").classList.toggle("open", show && rows.length > 0);
-  if (staffHi >= rows.length) staffHi = rows.length - 1;
-}
-async function signInStaff(id, fromForm) {
-  id = String(id || "").trim();
-  if (!id) return show();
-  if (fromForm) $("#err").textContent = "Signing in…";
-  const r = await fetch("/api/staff/me?id=" + encodeURIComponent(id), { cache: "no-store" }).catch(() => null);
-  if (r && r.ok) {
-    me = await r.json();
-    localStorage.setItem("simpleStaffId", id);
-    localStorage.removeItem("simpleCode");
-    localStorage.setItem("simpleMe", JSON.stringify(me));
-    hideStaffList(); show();
-    return;
-  }
-  if (!fromForm) { me = JSON.parse(localStorage.getItem("simpleMe") || "null"); return show(); }
-  me = null; show();
-  $("#err").textContent = r ? "That name didn't match a staff member." : "Can't reach the server. Wait a few seconds and try again.";
-}
-
-
-$("#modeStudent").onclick = () => setMode("student");
-$("#modeStaff").onclick = () => setMode("staff");
-$("#staffName").addEventListener("focus", () => { loadStaff().then(() => fillStaff($("#staffName").value)); });
-$("#staffName").addEventListener("input", () => { staffHi = -1; fillStaff($("#staffName").value); $("#err").textContent = ""; });
-$("#staffName").addEventListener("keydown", (e) => {
-  const rows = [...($("#staffList") ? $("#staffList").querySelectorAll("button[data-id]") : [])];
-  if (e.key === "ArrowDown") { e.preventDefault(); staffHi = Math.min(rows.length - 1, staffHi + 1); fillStaff($("#staffName").value); }
-  else if (e.key === "ArrowUp") { e.preventDefault(); staffHi = Math.max(0, staffHi - 1); fillStaff($("#staffName").value); }
-  else if (e.key === "Enter") { e.preventDefault(); const p = rows[staffHi] || rows[0]; if (p) signInStaff(p.dataset.id, true); }
-  else if (e.key === "Escape") hideStaffList();
-});
-$("#staffList").onclick = (e) => { const b = e.target.closest("button[data-id]"); if (b) signInStaff(b.dataset.id, true); };
-document.addEventListener("click", (e) => { if (!$("#staffGate").contains(e.target)) hideStaffList(); });
 $("#go").onclick = () => { $("#err").textContent = ""; signIn($("#code").value, true); };
 $("#code").onkeydown = (e) => { if (e.key === "Enter") $("#go").click(); };
 $("#code").addEventListener("input", () => {
   const cur = $("#code").value, n = normCode(cur);
   if (cur !== n) { const i = $("#code").selectionStart; $("#code").value = n; try { $("#code").setSelectionRange(Math.max(0, i - (cur.length - n.length)), Math.max(0, i - (cur.length - n.length))); } catch (e) {} }
 });
-$("#out").onclick = () => { localStorage.removeItem("simpleCode"); localStorage.removeItem("simpleStaffId"); localStorage.removeItem("simpleMe"); me = null; focusKey = null; listSig = null; hideRecenter(); $("#code").value = ""; $("#staffName").value = ""; show(); };
+$("#out").onclick = () => { localStorage.removeItem("simpleCode"); localStorage.removeItem("simpleMe"); me = null; focusKey = null; listSig = null; hideRecenter(); $("#code").value = ""; show(); };
 $("#showSched").onclick = openSched;
 $("#schedFromSignin").onclick = openSched;
 $("#backSched").onclick = closeSched;
@@ -552,9 +447,7 @@ Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textCon
 Live.onState((st) => { live = st; renderBanner(); const bump = dataVer != null && st.dataVersion != null && st.dataVersion !== dataVer; dataVer = st.dataVersion; if (bump) refreshProgram(); else if (view === "sched") renderSched(); else render(); });
 annRO.observe($("#banner"));
 started = true; Live.start();
-if (urlCode) signIn(urlCode);
-else if (localStorage.getItem("simpleStaffId")) signInStaff(localStorage.getItem("simpleStaffId"));
-else signIn(localStorage.getItem("simpleCode"));
+signIn(urlCode || localStorage.getItem("simpleCode"));
 </script><script>
 // Watermark: centered (fixed) between the bottom of the sticky top panel and the bottom of the window.
 (function () {
