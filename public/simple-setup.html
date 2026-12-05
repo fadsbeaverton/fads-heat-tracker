@@ -275,10 +275,12 @@ function leadsOf() {
 function renderNumbers() {
   const box = $("#numList"); if (!box) return;
   const rows = leadsOf();
-  box.innerHTML = rows.map((p) => `<div class="item" data-id="${esc(p.id)}" data-name="${esc(p.name)}"><div class="nm">${esc(p.name)}</div><input class="lnum" inputmode="numeric" maxlength="16" placeholder="#" aria-label="Number for ${esc(p.name)}" value="${esc(p.number)}"></div>`).join("") || `<p class="hint">No leads in the heat list yet.</p>`;
+  box.innerHTML = rows.map((p) => `<div class="item" data-id="${esc(p.id)}" data-name="${esc(p.name)}"><div class="nm">${esc(p.name)}</div><input class="lnum" inputmode="numeric" maxlength="16" placeholder="112" aria-label="Number for ${esc(p.name)}" value="${esc(p.number)}"></div>`).join("") || `<p class="hint">No leads in the heat list yet.</p>`;
 }
+function cleanLeadNumber(v) { return String(v == null ? "" : v).replace(/#/g, "").trim(); }
 async function saveLeadNumber(row, inp) {
-  const number = inp.value.trim();
+  const number = cleanLeadNumber(inp.value);
+  inp.value = number;
   const body = { action: "set-lead-number", id: row.dataset.id, name: row.dataset.name, number };
   const r = await admin(body);
   if (!r) { inp.classList.add("bad"); return; }
@@ -422,6 +424,11 @@ function showPreview(p) {
 
 $("#gate").onsubmit = (e) => { e.preventDefault(); unlock(); return false; };
 $("#tabs").onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) showTab(b.dataset.t); };
+$("#numList").addEventListener("input", (e) => {
+  const inp = e.target.closest("input.lnum"); if (!inp) return;
+  const cleaned = cleanLeadNumber(inp.value);
+  if (inp.value !== cleaned) inp.value = cleaned;
+});
 $("#numList").addEventListener("change", (e) => {
   const inp = e.target.closest("input.lnum"); if (!inp) return;
   const row = inp.closest(".item"); if (row) saveLeadNumber(row, inp);

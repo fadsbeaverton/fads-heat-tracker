@@ -250,7 +250,7 @@ function deleteStudent(d, b) {
 }
 
 function leaderNumber(v) {
-  const s = String(v == null ? "" : v).trim();
+  const s = String(v == null ? "" : v).trim().replace(/^#+/, "").replace(/#+$/, "").replace(/#/g, "").trim();
   return s ? s.slice(0, 16) : "";
 }
 function addEntry(d, b) {

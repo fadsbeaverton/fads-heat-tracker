@@ -292,7 +292,8 @@ function personNumber(name) {
   return (rec && rec.number != null && String(rec.number).trim()) || "";
 }
 function coupleWho(c) {
-  const lead = c.lead ? ((c.num ? "#" + c.num + " " : "") + c.lead) : "";
+  const num = c.num ? String(c.num).replace(/^#+/, "").trim() : "";
+  const lead = c.lead ? ((num ? num + " - " : "") + c.lead) : "";
   const who = [lead, c.follow].filter(Boolean).join(" & ") || (c.partner ? c.partner + " & " + c.name : c.name);
   return who + (c.maybe ? " (Maybe)" : "");
 }

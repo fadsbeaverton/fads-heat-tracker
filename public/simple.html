@@ -181,20 +181,17 @@ let rowDay = null;
 const dayHdr = (h) => { if (!h.day || h.day === rowDay) return ""; rowDay = h.day; return `<div class="dayh">${esc(h.day)}</div>`; };
 const partnerJoin = (h) => ((h && h.partners) || []).join(" & ");
 const heatWho = (h) => (h && String(h.forShort || "").trim()) || "";
-const leadNum = (h) => (h && h.leadNumber) ? "#" + h.leadNumber + " " : "";
 const heatHead = (h) => {
-  const p = partnerJoin(h), who = heatWho(h), num = leadNum(h), iLead = !!(h && h.iAmLead);
-  if (who && p) return "Heat " + h.n + " - " + (iLead ? num : "") + who + " w/" + (iLead ? p : num + p);
-  if (who) return "Heat " + h.n + " - " + (iLead ? num : "") + who;
-  if (iLead && num) return "Heat " + h.n + " - " + num.trim() + (p ? " w/" + p : "");
-  return "Heat " + h.n + (p ? " - w/" + (iLead ? p : num + p) : "");
+  const p = partnerJoin(h), who = heatWho(h);
+  if (who && p) return "Heat " + h.n + " - " + who + " w/" + p;
+  if (who) return "Heat " + h.n + " - " + who;
+  return "Heat " + h.n + (p ? " - w/" + p : "");
 };
 const heatHeadHtml = (h) => {
-  const p = partnerJoin(h), who = heatWho(h), num = leadNum(h), iLead = !!(h && h.iAmLead);
-  if (who && p) return "Heat " + h.n + `<span class="wpart"> - ${esc((iLead ? num : "") + who)} w/${esc(iLead ? p : num + p)}</span>`;
-  if (who) return "Heat " + h.n + `<span class="wpart"> - ${esc((iLead ? num : "") + who)}</span>`;
-  if (iLead && num) return "Heat " + h.n + `<span class="wpart"> - ${esc(num.trim())}${p ? " w/" + esc(p) : ""}</span>`;
-  return "Heat " + h.n + (p ? `<span class="wpart"> - w/${esc(iLead ? p : num + p)}</span>` : "");
+  const p = partnerJoin(h), who = heatWho(h);
+  if (who && p) return "Heat " + h.n + `<span class="wpart"> - ${esc(who)} w/${esc(p)}</span>`;
+  if (who) return "Heat " + h.n + `<span class="wpart"> - ${esc(who)}</span>`;
+  return "Heat " + h.n + (p ? `<span class="wpart"> - w/${esc(p)}</span>` : "");
 };
 function heatRow(h, past) {
   const t = h.time ? esc(String(h.time).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
@@ -320,8 +317,9 @@ function updateCardInPlace(nx, cur) {
 
 let floorOpen = false;
 function coupleText(c) {
-  const num = c && c.number ? "#" + c.number + " " : "";
-  return (num + [c && c.lead, c && c.follow].filter(Boolean).join(" & ")) || "No one yet";
+  const names = [c && c.lead, c && c.follow].filter(Boolean).join(" & ");
+  const num = c && c.number != null ? String(c.number).replace(/^#+/, "").trim() : "";
+  return (num ? num + " - " + names : names) || "No one yet";
 }
 function renderFloorPairs() {
   const box = $("#floorPairs"), card = $("#floorCard") || document.querySelector("#main .floor");
