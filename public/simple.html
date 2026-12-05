@@ -14,7 +14,7 @@
 .floor .fnote{font-size:13px;line-height:17px;font-weight:600;color:var(--mut);margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.maybe{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px;margin-left:8px;white-space:nowrap;color:var(--ink)}
 .floor .fl1{display:flex;justify-content:space-between;align-items:center;gap:10px;height:18px;line-height:18px}
 .floor small{display:block;flex-shrink:0;font-size:12px;line-height:18px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
-.floor b{display:block;font-size:40px;height:46px;line-height:46px;font-weight:800;letter-spacing:-.02em;margin-top:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.floor.awards b{font-size:34px;letter-spacing:-.02em}.floor.awards b.long{font-size:26px}.floor.awards b.xlong{font-size:20px;text-overflow:ellipsis}
+.floor b{display:block;font-size:40px;height:46px;line-height:46px;font-weight:800;letter-spacing:-.02em;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.floor b.long{font-size:32px}.floor b.xlong{font-size:26px}.floor.awards b{font-size:34px;letter-spacing:-.02em}.floor.awards b.long{font-size:26px}.floor.awards b.xlong{font-size:20px}
 .floor .d{min-width:0;font-size:15px;font-weight:600;color:var(--ink);line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}.floor .l{font-size:19px;color:var(--mut);margin-top:2px}
 .floor .fchev{flex:0 0 auto;width:7px;height:7px;margin:0 0 1px 6px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(45deg);opacity:.7}
 .floor.open .fchev{transform:rotate(-135deg);margin-bottom:-1px}
@@ -88,7 +88,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 </div>
 
 <div id="main" class="hidden">
-  <div class="floor" id="floorCard" role="button" tabindex="0" aria-expanded="false" aria-label="Now on the floor, tap to see who is dancing"><div class="fl1"><small>Now on the floor</small><span class="d" id="nowDance"></span><span class="fchev" aria-hidden="true"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div><div id="floorPairs" class="fpairs hidden"></div></div>
+  <div class="floor" id="floorCard" role="button" tabindex="0" aria-expanded="false" aria-label="Now on the floor, tap to see who is dancing"><div class="fl1"><small>Now on the floor</small><span class="fchev" aria-hidden="true"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div><div id="floorPairs" class="fpairs hidden"></div></div>
   <div class="who"><b id="meName"></b><span class="links"><button class="link" id="showSched">Schedule</button><button class="link" id="out">Not you? Sign out</button></span></div>
   <div id="past"></div>
   <div id="next"></div>
@@ -349,13 +349,14 @@ function render() {
     if (onAwards) {
       const head = live.awards.head || brkTitle(live.awards);
       $("#nowNum").textContent = head;
-      $("#nowNote").textContent = ""; $("#nowNote").classList.add("hidden");
+      $("#nowNote").textContent = "after Heat " + Number(live.awards.afterHeat);
+      $("#nowNote").classList.remove("hidden");
       { const L = head.length; $("#nowNum").classList.toggle("long", L > 11 && L <= 16); $("#nowNum").classList.toggle("xlong", L > 16); }
-      $("#nowDance").textContent = "after Heat " + Number(live.awards.afterHeat);
     } else {
       $("#nowNote").classList.add("hidden");
-      $("#nowNum").textContent = "Heat " + cur;
-      $("#nowDance").textContent = live.now && live.now.dance ? abbr(live.now.dance) : "";
+      const dance = live.now && live.now.dance ? abbr(live.now.dance) : "";
+      $("#nowNum").textContent = "Heat " + cur + (dance ? " - " + dance : "");
+      { const L = $("#nowNum").textContent.length; $("#nowNum").classList.toggle("long", L > 18 && L <= 24); $("#nowNum").classList.toggle("xlong", L > 24); }
     }
   }
   renderFloorPairs();
