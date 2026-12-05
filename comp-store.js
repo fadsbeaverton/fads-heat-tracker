@@ -1,5 +1,6 @@
 // Persistent competition data (comp.json) and staff edit / CSV import helpers.
 const fs = require("fs"), path = require("path");
+const STUDIO = require("./studio");
 const FILE = path.join(__dirname, "comp.json");
 const CODES = path.join(__dirname, "codes.txt");
 const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L
@@ -750,6 +751,7 @@ function apply(d, b) {
   else if (act === "update-award") updateAward(d, b);
   else if (act === "delete-award") deleteAward(d, b);
   else if (act === "set-lead-number") { const rec = setLeadNumber(d, b); return { ok: true, person: { id: rec.id, name: rec.name, number: rec.number || "" }, data: d }; }
+  else if (act === "set-studio") { const rec = setStudio(d, b); return { ok: true, person: { id: rec.id, name: rec.name, studio: rec.studio || "" }, data: d }; }
   else throw new Error("Unknown action");
   return { ok: true, data: d };
 }
@@ -768,6 +770,14 @@ function setLeadNumber(d, b) {
   const num = leaderNumber(b.number);
   if (num) rec.number = num;
   else delete rec.number;
+  return rec;
+}
+function setStudio(d, b) {
+  const rec = findPerson(d, b.id, b.name);
+  if (!rec) throw new Error("Dancer not found");
+  const name = STUDIO.studioName(b.studio);
+  if (name) rec.studio = name;
+  else delete rec.studio;
   return rec;
 }
 

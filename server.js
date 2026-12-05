@@ -4,6 +4,7 @@ const store = require("./comp-store");
 const judging = require("./judging");
 const A = require("./alerts");
 const PUSH = require("./push");
+const STUDIO = require("./studio");
 let DATA = store.load();
 const PORT = Number(process.env.PORT || 8787);
 const PIN = String(process.env.STAFF_PIN || "2468");
@@ -414,6 +415,20 @@ function alertPlanAll() {
   return out.filter((x) => x.heatCount > 0);
 }
 
+function studioPayload() {
+  const students = (DATA.students || []).map((s) => ({ id: s.id, name: s.name, studio: STUDIO.studioOf(s) }));
+  const byStu = new Map(students.map((s) => [s.id, s]));
+  const built = STUDIO.buildStudioHeats(DATA, byStu);
+  const heats = built.heats.map((h) => ({
+    ...h,
+    couples: h.couples.map((c) => {
+      const number = personNumber(c.lead);
+      return { lead: c.lead, follow: c.follow, studentId: c.studentId, studentName: c.studentName, studio: c.studio, ...(number ? { number } : {}) };
+    }),
+  }));
+  return { defaultStudio: STUDIO.DEFAULT_STUDIO, studios: STUDIO.uniqueStudios(students), students, sessions: built.sessions, heats };
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
@@ -435,6 +450,10 @@ http.createServer(async (req, res) => {
     const s = findStaff(url.searchParams.get("id"), url.searchParams.get("name"));
     if (!s) return json(res, 404, { error: "Staff not found" });
     return json(res, 200, mePayload(s));
+  }
+  if (p === "/api/staff/studio") {
+    if (!staffLinkOk(req, url)) return json(res, 404, { error: "Not found" });
+    return json(res, 200, studioPayload());
   }
   if (p === "/api/push/key" && req.method === "GET") return json(res, 200, { enabled: PUSH.enabled, key: PUSH.publicKey });
   if (p === "/api/push/subscribe" && req.method === "POST") {

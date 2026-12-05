@@ -36,6 +36,9 @@ h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em
 #numList .item{display:flex;align-items:center;gap:12px;margin:0 0 8px}
 #numList .nm{flex:1;min-width:0}
 #numList input.lnum{width:92px;flex:0 0 92px;text-align:center;padding:10px 8px;font-weight:700;letter-spacing:.02em}
+#stuStudioList .item{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+#stuStudioList .nm{flex:1;min-width:0}
+#stuStudioList input.studio{flex:1 1 200px;text-align:left;padding:10px 8px;font-weight:600}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;z-index:9}
 .preview{border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0;white-space:pre-wrap;font-size:16px;line-height:1.5}
 .preview .bad{color:#e55}.preview .ok{color:#1e9e5a}
@@ -57,6 +60,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
     <button data-t="judges" type="button">Judges</button>
     <button data-t="multi" type="button">Multi-dance</button>
     <button data-t="numbers" type="button">Numbers</button>
+    <button data-t="studios" type="button">Studios</button>
     <button data-t="import" type="button">Import</button>
   </nav>
 
@@ -173,6 +177,12 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
     <div id="numList"></div>
   </div>
 
+  <div id="tab-studios" class="hidden">
+    <h2>Studios</h2>
+    <p class="hint">Optional studio for each student. Leave a box blank to use Fred Astaire Beaverton. Changes save as you go.</p>
+    <div id="stuStudioList"></div>
+  </div>
+
   <div id="tab-import" class="hidden">
     <p class="hint">Upload a .csv or .xlsx. One row per entry. You can also include schedule and award rows (see the template). Preview first, then Replace all or Merge. Existing students keep their codes when names match.</p>
     <div class="row">
@@ -287,11 +297,25 @@ async function saveLeadNumber(row, inp) {
   if (r.person && r.person.number) inp.value = r.person.number; else inp.value = "";
   toast("Saved");
 }
+function renderStudios() {
+  const box = $("#stuStudioList"); if (!box) return;
+  const rows = (D.students || []).slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  box.innerHTML = rows.map((s) => `<div class="item" data-id="${esc(s.id)}" data-name="${esc(s.name)}"><div class="nm">${esc(s.name)}</div><input class="studio" maxlength="80" placeholder="Fred Astaire Beaverton" aria-label="Studio for ${esc(s.name)}" value="${esc(s.studio || "")}"></div>`).join("") || `<p class="hint">No students yet.</p>`;
+}
+async function saveStudio(row, inp) {
+  const studio = inp.value.trim().replace(/\s+/g, " ");
+  inp.value = studio;
+  const r = await admin({ action: "set-studio", id: row.dataset.id, name: row.dataset.name, studio });
+  if (!r) { inp.classList.add("bad"); return; }
+  if (r.person && r.person.studio) inp.value = r.person.studio; else inp.value = "";
+  toast("Saved");
+}
 function showTab(t) {
+
   tab = t;
   $$(".tabs button").forEach((b) => b.classList.toggle("act", b.dataset.t === t));
   if (window.scrollY > 0) window.scrollTo(0, 0); // each tab opens at the top
-  ["students", "heats", "sched", "judges", "multi", "numbers", "import"].forEach((id) => $("#tab-" + id).classList.toggle("hidden", id !== t));
+  ["students", "heats", "sched", "judges", "multi", "numbers", "studios", "import"].forEach((id) => $("#tab-" + id).classList.toggle("hidden", id !== t));
   if (t === "students") { editing = null; $("#stuEdit").classList.add("hidden"); $("#stuListWrap").classList.remove("hidden"); }
   if (t === "multi") loadSug();
 }
@@ -306,6 +330,7 @@ function render() {
   renderJudges();
   renderMultis();
   renderNumbers();
+  renderStudios();
 }
 const heatsTxt = (a) => { const out = []; let i = 0; a = (a || []).slice().sort((x, y) => x - y); while (i < a.length) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(j - i >= 2 ? a[i] + "-" + a[j] : a.slice(i, j + 1).join(", ")); i = j + 1; } return out.join(", "); };
 const dancesOf = (a) => (a || []).map((n) => { const h = (D.heats || []).find((x) => x.n === n); return h ? h.dance : "Heat " + n + " missing"; }).join(" · ");
@@ -436,6 +461,15 @@ $("#numList").addEventListener("change", (e) => {
 $("#numList").addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
   const inp = e.target.closest("input.lnum"); if (!inp) return;
+  e.preventDefault(); inp.blur();
+});
+$("#stuStudioList").addEventListener("change", (e) => {
+  const inp = e.target.closest("input.studio"); if (!inp) return;
+  const row = inp.closest(".item"); if (row) saveStudio(row, inp);
+});
+$("#stuStudioList").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const inp = e.target.closest("input.studio"); if (!inp) return;
   e.preventDefault(); inp.blur();
 });
 $("#saveComp").onclick = async () => { if (await admin({ action: "set-comp", name: $("#compName").value })) toast("Saved"); };

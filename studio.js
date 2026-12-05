@@ -1,0 +1,112 @@
+// Studio master heat list helpers (pure). Blank dancer.studio defaults to Fred Astaire Beaverton
+// so Trophy Ball works before anyone fills in Setup → Studios, and NWDC can set real studios later.
+const DEFAULT_STUDIO = "Fred Astaire Beaverton";
+const MAX_STUDIOS = 2;
+
+function studioName(v) {
+  return String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, 80);
+}
+function studioOf(person) {
+  return studioName(person && person.studio) || DEFAULT_STUDIO;
+}
+
+function uniqueStudios(students) {
+  const set = new Set((students || []).map(studioOf));
+  return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+}
+
+function sessionsOf(data) {
+  const ev = (data.events || []).filter((e) => e && e.from != null && e.to != null);
+  if (ev.length) {
+    return ev.map((e, i) => ({
+      id: "e-" + String(e.title || i).toLowerCase().replace(/\s+/g, "-"),
+      title: e.title || ("Session " + (i + 1)),
+      from: Number(e.from),
+      to: Number(e.to),
+    }));
+  }
+  const nums = [...new Set((data.heats || []).map((h) => h.session).filter((s) => s != null))];
+  if (nums.length <= 1) return [];
+  return nums.slice().sort((a, b) => a - b).map((s) => ({ id: "s-" + s, title: "Session " + s, session: s }));
+}
+
+function heatSessionId(h, sessions) {
+  if (!h || !sessions || !sessions.length) return "";
+  const hit = sessions.find((s) => s.from != null && h.n >= s.from && h.n <= s.to);
+  if (hit) return hit.id;
+  const hit2 = sessions.find((s) => s.session != null && h.session === s.session);
+  return hit2 ? hit2.id : "";
+}
+
+// byStudent: Map of studentId -> { id, name, studio } (studio already resolved with studioOf)
+function buildStudioHeats(data, byStudent) {
+  const sessions = sessionsOf(data);
+  const heats = [];
+  for (const h of data.heats || []) {
+    const couples = [];
+    for (const e of h.entries || []) {
+      const stu = byStudent && byStudent.get(e.studentId);
+      if (!stu) continue;
+      couples.push({
+        lead: e.lead || "",
+        follow: e.follow || "",
+        studentId: stu.id,
+        studentName: stu.name,
+        studio: stu.studio,
+      });
+    }
+    if (!couples.length) continue;
+    heats.push({
+      n: h.n,
+      dance: h.dance,
+      style: h.style,
+      level: h.level,
+      time: h.time,
+      minute: h.minute,
+      day: h.day,
+      sessionId: heatSessionId(h, sessions),
+      couples,
+    });
+  }
+  return { sessions, heats };
+}
+
+function filterStudioHeats(heats, opts) {
+  const studios = (opts && opts.studios) || [];
+  const studentId = opts && opts.studentId;
+  const sessionId = opts && opts.sessionId;
+  const studioSet = studios.length ? new Set(studios) : null;
+  return (heats || []).map((h) => {
+    if (sessionId && h.sessionId !== sessionId) return null;
+    let couples = h.couples || [];
+    if (studioSet) couples = couples.filter((c) => studioSet.has(c.studio));
+    if (studentId) couples = couples.filter((c) => c.studentId === studentId);
+    if (!couples.length) return null;
+    return { ...h, couples };
+  }).filter(Boolean);
+}
+
+function studentsInHeats(heats) {
+  const seen = new Map();
+  for (const h of heats || []) {
+    for (const c of h.couples || []) {
+      if (c.studentId && !seen.has(c.studentId)) seen.set(c.studentId, { id: c.studentId, name: c.studentName, studio: c.studio });
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+}
+
+// Select or deselect a studio; at most MAX_STUDIOS, and never drop the last selected one.
+function toggleStudio(selected, name, max) {
+  const cap = max == null ? MAX_STUDIOS : max;
+  const cur = (selected || []).slice();
+  const i = cur.indexOf(name);
+  if (i >= 0) return cur.length <= 1 ? cur : cur.filter((x) => x !== name);
+  if (cur.length >= cap) return cur.slice(1).concat(name);
+  return cur.concat(name);
+}
+
+module.exports = {
+  DEFAULT_STUDIO, MAX_STUDIOS, studioName, studioOf, uniqueStudios, sessionsOf,
+  heatSessionId, buildStudioHeats, filterStudioHeats, studentsInHeats, toggleStudio,
+};
