@@ -33,7 +33,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.ok(/text\/html/.test(page.typ));
   assert.ok(/id="next"/.test(page.text) && /id="prev"/.test(page.text) && /id="jump"/.test(page.text));
   assert.ok(/id="heatList"/.test(page.text) && /id="pinTop"/.test(page.text));
-  assert.ok(/id="annOpen"/.test(page.text) && /id="annSheet"/.test(page.text) && /id="annPost"/.test(page.text), "Announce sheet is on the page");
+  assert.ok(/id="annOpen"/.test(page.text) && /id="annSheet"/.test(page.text) && /id="annBg"/.test(page.text) && /id="annPost"/.test(page.text), "Announce dropdown is on the page");
   assert.ok(!/Scratch|Setup/.test(page.text), "no scratch or setup controls on the page");
   ok("page is only at /emcee/<token>; raw path and bad token 404");
 

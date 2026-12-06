@@ -13,24 +13,28 @@
 .annbtn{background:none;border:0;color:var(--ink);font-size:13px;font-weight:700;padding:0;height:18px;line-height:18px;border-radius:0;letter-spacing:.01em;position:relative}
 .annbtn .adot{display:none;position:absolute;top:1px;right:-7px;width:6px;height:6px;border-radius:50%;background:var(--ink)}
 .annbtn.has .adot{display:block}
-.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:25;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:#fff;border-radius:20px 20px 0 0;padding:16px 20px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:520px;max-height:82vh;display:flex;flex-direction:column;box-sizing:border-box}
-.sheet-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;gap:12px}
-.sheet-h h2{font-size:18px;font-weight:800;margin:0}
-.sheet-x{background:#f2f2f2;border:0;border-radius:50%;width:32px;height:32px;padding:0;font-size:15px;line-height:32px;flex-shrink:0}
-.sheet textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;outline:none;resize:vertical;min-height:72px;text-align:left;line-height:1.35}
-.sheet textarea:focus{border-color:var(--ink)}
-.sheet .row{display:flex;gap:10px;margin-top:10px}
-.sheet .row button{flex:1;padding:14px 12px;font-size:17px;font-weight:700;border-radius:16px}
+.annbtn.open{position:relative;z-index:32}
+.menu-bg{position:fixed;inset:0;z-index:30;background:transparent}
+.menu-bg.hidden{display:none}
+.ann-menu{position:fixed;z-index:31;top:0;left:0;min-width:260px;width:min(280px,calc(100vw - 16px));max-width:min(280px,calc(100vw - 16px));margin:0;padding:8px 0 6px;background:#fff;border:1.5px solid var(--ink);border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.1);transform-origin:top right;display:flex;flex-direction:column;box-sizing:border-box}
+.menu-bg:not(.hidden) .ann-menu{animation:menuIn .16s ease-out}
+@keyframes menuIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.menu-bg:not(.hidden) .ann-menu{animation:none}}
+.ann-menu .ann-head{font-size:16px;font-weight:700;padding:7px 14px 8px;color:var(--ink)}
+.ann-menu textarea{width:calc(100% - 28px);margin:0 14px;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;outline:none;resize:vertical;min-height:56px;max-height:88px;text-align:left;line-height:1.35;display:block}
+.ann-menu textarea:focus{border-color:var(--ink)}
+.ann-menu .row{display:flex;gap:8px;margin:8px 14px 0}
+.ann-menu .row button{flex:1;padding:10px 8px;font-size:15px;font-weight:700;border-radius:10px}
 #annPost{background:var(--ink);color:#fff}
-#annClear{background:#fff;color:var(--ink);border:2px solid var(--line)}
-#annList{margin-top:4px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0}
-.annitem{display:flex;align-items:flex-start;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+#annClear{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+#annList{margin:0 0 2px;padding:0 14px 0 28px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0}
+.annitem{display:flex;align-items:flex-start;gap:8px;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.annitem:last-child{border-bottom:0}
 .annitem span{flex:1;min-width:0}
-.annitem .annacts{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
-.annitem .annacts button{background:#f2f2f2;border:0;border-radius:10px;padding:5px 8px;font-size:12px;font-weight:700;height:auto;line-height:1.2}
-#annEmpty{color:var(--mut);font-size:15px;margin:14px 0 4px;text-align:center}
-#annHint{color:var(--mut);font-size:13px;margin:8px 0 0}
+.annitem .annacts{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.annitem .annacts button{background:none;border:0;border-radius:0;padding:0;font-size:13px;font-weight:700;height:auto;line-height:1.3;color:var(--ink);text-align:right}
+#annEmpty{color:var(--mut);font-size:13px;font-weight:500;margin:8px 14px 6px 28px}
+#annHint{color:var(--mut);font-size:13px;font-weight:500;margin:6px 14px 0}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--now)}.dot.off{background:#e55}.dot.re{background:#f5a623}
 .pin{position:sticky;top:var(--topH);z-index:5;background:#fff;margin:0 -24px;padding:2px 24px 10px;box-shadow:0 10px 12px -10px rgba(0,0,0,.12)}
@@ -73,7 +77,7 @@ input:focus{border-color:var(--ink)}
 .hidden{display:none!important}
 .hint{color:var(--mut);font-size:15px;margin:0}
 .recenter{position:fixed;left:50%;bottom:calc(var(--actsH) + 10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;letter-spacing:.01em;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.2);cursor:pointer}
-.dlg-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:flex;align-items:center;justify-content:center;padding:24px}
+.dlg-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:40;display:flex;align-items:center;justify-content:center;padding:24px}
 .dlg{background:#fff;border-radius:20px;padding:22px 20px 16px;width:100%;max-width:320px}
 .dlg p{font-size:19px;font-weight:700;margin:0 0 16px;text-align:center;line-height:1.3}
 .dlg .row{display:flex;gap:10px}
@@ -84,7 +88,7 @@ input:focus{border-color:var(--ink)}
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><span id="hdr">Heat Tracker</span><span class="top-r"><button type="button" id="annOpen" class="annbtn">Announce<i class="adot" id="annDot"></i></button><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></span></div>
+  <div class="top"><span id="hdr">Heat Tracker</span><span class="top-r"><button type="button" id="annOpen" class="annbtn" aria-expanded="false" aria-haspopup="dialog">Announce<i class="adot" id="annDot"></i></button><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></span></div>
   <div class="pin" id="pinTop">
     <div class="lbl" id="nowKick">Now on the floor</div>
     <div class="num" id="nowHeat">–</div>
@@ -109,9 +113,9 @@ input:focus{border-color:var(--ink)}
     <div class="row"><button type="button" class="no" id="dlgNo">Cancel</button><button type="button" class="yes" id="dlgYes">Yes</button></div>
   </div>
 </div>
-<div id="annSheet" class="sheet-bg hidden" role="dialog" aria-modal="true" aria-labelledby="annTitle">
-  <div class="sheet">
-    <div class="sheet-h"><h2 id="annTitle">Announcements</h2><button type="button" class="sheet-x" id="annClose" aria-label="Close">✕</button></div>
+<div id="annBg" class="menu-bg hidden">
+  <div class="ann-menu" id="annSheet" role="dialog" aria-labelledby="annTitle">
+    <div class="ann-head" id="annTitle">Announcements</div>
     <textarea id="annText" maxlength="200" rows="3" placeholder="Message to all students"></textarea>
     <div class="row"><button type="button" id="annPost">Post</button><button type="button" id="annClear">Clear all</button></div>
     <div id="annHint" class="hidden">Editing this announcement</div>
@@ -284,16 +288,40 @@ function clearEdit() {
   $("#annPost").textContent = "Post";
   $("#annHint").classList.add("hidden");
 }
+function annIsOpen() { const bg = $("#annBg"); return bg && !bg.classList.contains("hidden"); }
+function placeAnn() {
+  const btn = $("#annOpen"), menu = $("#annSheet");
+  if (!btn || !menu) return;
+  const r = btn.getBoundingClientRect();
+  menu.style.top = Math.round(r.bottom + 4) + "px";
+  const w = menu.offsetWidth || 280;
+  let left = r.right - w;
+  if (left < 8) left = 8;
+  if (left + w > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - w);
+  menu.style.left = Math.round(left) + "px";
+  const acts = $("#acts");
+  const actsTop = acts ? acts.getBoundingClientRect().top : window.innerHeight;
+  menu.style.maxHeight = Math.max(160, Math.floor(actsTop - (r.bottom + 4) - 8)) + "px";
+}
 function openAnn() {
   renderAnnList();
-  $("#annSheet").classList.remove("hidden");
-  document.body.style.overflow = "hidden";
-  setTimeout(() => { try { $("#annText").focus(); } catch (e) {} }, 50);
+  const bg = $("#annBg"), btn = $("#annOpen");
+  if (bg) bg.classList.remove("hidden");
+  if (btn) { btn.setAttribute("aria-expanded", "true"); btn.classList.add("open"); }
+  placeAnn();
 }
 function closeAnn() {
-  $("#annSheet").classList.add("hidden");
-  document.body.style.overflow = "";
+  const bg = $("#annBg"), btn = $("#annOpen");
+  if (bg) bg.classList.add("hidden");
+  if (btn) { btn.setAttribute("aria-expanded", "false"); btn.classList.remove("open"); }
   clearEdit();
+}
+function onAnnMove() {
+  const bg = $("#annBg"), btn = $("#annOpen");
+  if (!bg || bg.classList.contains("hidden") || !btn) return;
+  const r = btn.getBoundingClientRect();
+  if (r.bottom < 8 || r.top > window.innerHeight - 8) closeAnn();
+  else placeAnn();
 }
 async function postAnn(action, extra) {
   if (Date.now() < annBusyUntil || annInFlight) return false;
@@ -334,9 +362,8 @@ $("#next").onclick = () => move("next");
 $("#prev").onclick = () => move("prev");
 $("#jumpGo").onclick = () => askJumpHeat($("#jump").value);
 $("#jump").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); askJumpHeat($("#jump").value); } });
-$("#annOpen").onclick = openAnn;
-$("#annClose").onclick = closeAnn;
-$("#annSheet").onclick = (e) => { if (e.target === $("#annSheet")) closeAnn(); };
+$("#annOpen").onclick = (e) => { e.stopPropagation(); if (annIsOpen()) closeAnn(); else openAnn(); };
+$("#annBg").addEventListener("click", (e) => { if (e.target === $("#annBg")) closeAnn(); });
 $("#annPost").onclick = () => {
   const text = $("#annText").value;
   if (!String(text).trim()) return;
@@ -425,10 +452,10 @@ function restoreAnchor(k) {
 }
 addEventListener("scroll", () => {
   if (!progScroll) lastUserScroll = Date.now();
-  if (!pillRaf) pillRaf = requestAnimationFrame(() => { pillRaf = 0; syncPill(); });
+  if (!pillRaf) pillRaf = requestAnimationFrame(() => { pillRaf = 0; syncPill(); onAnnMove(); });
 }, { passive: true });
 $("#recenter").onclick = () => { followNext = true; scrollToCur(true); };
-addEventListener("resize", () => { sizeActs(); sizeListSpace(); });
+addEventListener("resize", () => { sizeActs(); sizeListSpace(); onAnnMove(); });
 
 async function loadProgram() {
   try {
