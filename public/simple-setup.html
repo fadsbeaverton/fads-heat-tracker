@@ -39,6 +39,10 @@ h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em
 #stuStudioList .item{display:flex;align-items:center;gap:12px;margin:0 0 8px}
 #stuStudioList .nm{flex:1;min-width:0}
 #stuStudioList input.studio{flex:1 1 200px;text-align:left;padding:10px 8px;font-weight:600}
+#staffFlagList .item{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+#staffFlagList .nm{flex:1;min-width:0}
+#staffFlagList button.stog{flex:0 0 auto;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;background:#fff;color:var(--ink);border:2px solid var(--line)}
+#staffFlagList button.stog.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;z-index:9}
 .preview{border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0;white-space:pre-wrap;font-size:16px;line-height:1.5}
 .preview .bad{color:#e55}.preview .ok{color:#1e9e5a}
@@ -61,6 +65,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
     <button data-t="multi" type="button">Multi-dance</button>
     <button data-t="numbers" type="button">Numbers</button>
     <button data-t="studios" type="button">Studios</button>
+    <button data-t="staff" type="button">Staff</button>
     <button data-t="import" type="button">Import</button>
   </nav>
 
@@ -181,6 +186,12 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
     <h2>Studios</h2>
     <p class="hint">Optional studio for each student. Leave a box blank to use Fred Astaire Beaverton. Changes save as you go.</p>
     <div id="stuStudioList"></div>
+  </div>
+
+  <div id="tab-staff" class="hidden">
+    <h2>Staff</h2>
+    <p class="hint">People marked Staff appear on the staff sign-in list and can pick their name there. Anyone else still shows on heats as usual. Changes save as you go.</p>
+    <div id="staffFlagList"></div>
   </div>
 
   <div id="tab-import" class="hidden">
@@ -310,12 +321,38 @@ async function saveStudio(row, inp) {
   if (r.person && r.person.studio) inp.value = r.person.studio; else inp.value = "";
   toast("Saved");
 }
+const DEFAULT_STAFF = new Set(["alex aillon", "jessi aillon", "maile crowder", "chris gee", "kacey bicking", "megan whetstone"]);
+function isStaffRow(p) {
+  if (p.staff === true) return true;
+  if (p.staff === false) return false;
+  return DEFAULT_STAFF.has(String(p.name || "").trim().toLowerCase());
+}
+function staffPeople() {
+  const seen = new Map();
+  for (const p of [...(D.students || []), ...(D.pros || [])]) {
+    const k = String(p.name || "").trim().toLowerCase();
+    if (!k || seen.has(k)) continue;
+    seen.set(k, { id: p.id, name: p.name, staff: isStaffRow(p) });
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+}
+function renderStaff() {
+  const box = $("#staffFlagList"); if (!box) return;
+  const rows = staffPeople();
+  box.innerHTML = rows.map((p) => `<div class="item" data-id="${esc(p.id)}" data-name="${esc(p.name)}"><div class="nm">${esc(p.name)}</div><button type="button" class="stog${p.staff ? " on" : ""}" aria-pressed="${p.staff ? "true" : "false"}">${p.staff ? "Staff" : "Not staff"}</button></div>`).join("") || `<p class="hint">No dancers yet.</p>`;
+}
+async function saveStaff(row, on) {
+  const r = await admin({ action: "set-staff", id: row.dataset.id, name: row.dataset.name, staff: !!on });
+  if (!r) return;
+  toast("Saved");
+  renderStaff();
+}
 function showTab(t) {
 
   tab = t;
   $$(".tabs button").forEach((b) => b.classList.toggle("act", b.dataset.t === t));
   if (window.scrollY > 0) window.scrollTo(0, 0); // each tab opens at the top
-  ["students", "heats", "sched", "judges", "multi", "numbers", "studios", "import"].forEach((id) => $("#tab-" + id).classList.toggle("hidden", id !== t));
+  ["students", "heats", "sched", "judges", "multi", "numbers", "studios", "staff", "import"].forEach((id) => $("#tab-" + id).classList.toggle("hidden", id !== t));
   if (t === "students") { editing = null; $("#stuEdit").classList.add("hidden"); $("#stuListWrap").classList.remove("hidden"); }
   if (t === "multi") loadSug();
 }
@@ -331,6 +368,7 @@ function render() {
   renderMultis();
   renderNumbers();
   renderStudios();
+  renderStaff();
 }
 const heatsTxt = (a) => { const out = []; let i = 0; a = (a || []).slice().sort((x, y) => x - y); while (i < a.length) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(j - i >= 2 ? a[i] + "-" + a[j] : a.slice(i, j + 1).join(", ")); i = j + 1; } return out.join(", "); };
 const dancesOf = (a) => (a || []).map((n) => { const h = (D.heats || []).find((x) => x.n === n); return h ? h.dance : "Heat " + n + " missing"; }).join(" · ");
@@ -471,6 +509,10 @@ $("#stuStudioList").addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
   const inp = e.target.closest("input.studio"); if (!inp) return;
   e.preventDefault(); inp.blur();
+});
+$("#staffFlagList").addEventListener("click", (e) => {
+  const btn = e.target.closest("button.stog"); if (!btn) return;
+  const row = btn.closest(".item"); if (row) saveStaff(row, !btn.classList.contains("on"));
 });
 $("#saveComp").onclick = async () => { if (await admin({ action: "set-comp", name: $("#compName").value })) toast("Saved"); };
 $("#addStu").onclick = async () => {

@@ -1,6 +1,7 @@
 // Persistent competition data (comp.json) and staff edit / CSV import helpers.
 const fs = require("fs"), path = require("path");
 const STUDIO = require("./studio");
+const STAFF = require("./staff");
 const FILE = path.join(__dirname, "comp.json");
 const CODES = path.join(__dirname, "codes.txt");
 const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L
@@ -752,6 +753,7 @@ function apply(d, b) {
   else if (act === "delete-award") deleteAward(d, b);
   else if (act === "set-lead-number") { const rec = setLeadNumber(d, b); return { ok: true, person: { id: rec.id, name: rec.name, number: rec.number || "" }, data: d }; }
   else if (act === "set-studio") { const rec = setStudio(d, b); return { ok: true, person: { id: rec.id, name: rec.name, studio: rec.studio || "" }, data: d }; }
+  else if (act === "set-staff") { const rec = setStaff(d, b); return { ok: true, person: { id: rec.id, name: rec.name, staff: rec.staff === true }, data: d }; }
   else throw new Error("Unknown action");
   return { ok: true, data: d };
 }
@@ -778,6 +780,14 @@ function setStudio(d, b) {
   const name = STUDIO.studioName(b.studio);
   if (name) rec.studio = name;
   else delete rec.studio;
+  return rec;
+}
+function setStaff(d, b) {
+  const rec = findPerson(d, b.id, b.name);
+  if (!rec) throw new Error("Dancer not found");
+  const flag = STAFF.parseStaffFlag(b.staff);
+  if (flag == null) throw new Error("Staff flag required");
+  rec.staff = flag;
   return rec;
 }
 

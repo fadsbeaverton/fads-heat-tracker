@@ -5,6 +5,7 @@ const judging = require("./judging");
 const A = require("./alerts");
 const PUSH = require("./push");
 const STUDIO = require("./studio");
+const STAFF = require("./staff");
 let DATA = store.load();
 const PORT = Number(process.env.PORT || 8787);
 const PIN = String(process.env.STAFF_PIN || "2468");
@@ -335,16 +336,10 @@ function mePayload(s) {
   return { name: s.name, heats, total: DATA.heats.length };
 }
 function staffList() {
-  return (DATA.pros || []).map((p) => ({ id: p.id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  return STAFF.staffList(DATA);
 }
 function findStaff(id, name) {
-  const pros = DATA.pros || [];
-  const sid = String(id || "").trim();
-  if (sid) return pros.find((p) => p.id === sid) || null;
-  const n = String(name || "").trim().toLowerCase();
-  if (!n) return null;
-  const hits = pros.filter((p) => p.name.trim().toLowerCase() === n);
-  return hits.length === 1 ? hits[0] : null;
+  return STAFF.findStaff(DATA, id, name);
 }
 
 // ---- "You're up soon" push alerts ----
