@@ -28,16 +28,16 @@ const hasPin = (s) => /start_url[^"]*["'][^"']*(pin=|\/\d{3,6}\b)/i.test(String(
   // Staff
   const staffPage = await get("/staff/" + STAFF);
   assert.strictEqual(staffPage.s, 200);
-  assert.ok(/icon-staff-v2-180\.png/.test(staffPage.text));
+  assert.ok(/icon-staff-v3-180\.png/.test(staffPage.text));
   assert.ok(/apple-mobile-web-app-title" content="Staff"/.test(staffPage.text));
-  assert.ok(/staff-manifest\.webmanifest\?v=2&t=/.test(staffPage.text));
+  assert.ok(/staff-manifest\.webmanifest\?v=3&t=/.test(staffPage.text));
   assert.strictEqual((await get("/staff-manifest.webmanifest")).s, 404);
   const staffMan = await get("/staff-manifest.webmanifest?t=" + STAFF);
   assert.strictEqual(staffMan.s, 200);
   assert.strictEqual(staffMan.j.short_name, "Staff");
   assert.strictEqual(staffMan.j.name, "Staff");
   assert.strictEqual(staffMan.j.start_url, "/staff/" + STAFF);
-  assert.ok(staffMan.j.icons.every((i) => /icon-staff-v2-/.test(i.src)));
+  assert.ok(staffMan.j.icons.every((i) => /icon-staff-v3-/.test(i.src)));
   ok("staff has its own icon/name and token-gated manifest");
 
   // Emcee
@@ -79,7 +79,7 @@ const hasPin = (s) => /start_url[^"]*["'][^"']*(pin=|\/\d{3,6}\b)/i.test(String(
   // icon files exist and are PNG
   for (const p of [
     "/icon-192.png", "/icon-512.png",
-    "/icon-staff-v2-180.png", "/icon-staff-v2-192.png", "/icon-staff-v2-512.png",
+    "/icon-staff-v3-180.png", "/icon-staff-v3-192.png", "/icon-staff-v3-512.png",
     "/icon-admin-v2-180.png", "/icon-admin-v2-192.png", "/icon-admin-v2-512.png",
     "/icon-emcee-v2-180.png", "/icon-emcee-v2-192.png", "/icon-emcee-v2-512.png",
   ]) {

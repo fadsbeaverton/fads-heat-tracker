@@ -565,7 +565,7 @@ http.createServer(async (req, res) => {
   if (p === "/staff-manifest.webmanifest") { // home-screen app that opens the private staff link (token only in this authenticated response)
     if (!staffLinkOk(req, url)) return json(res, 404, { error: "Not found" });
     res.writeHead(200, { "Content-Type": "application/manifest+json", "Cache-Control": "no-store" });
-    return res.end(JSON.stringify({ name: "Staff", short_name: "Staff", start_url: "/staff/" + STAFF_TOKEN, scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#ffffff", icons: [{ src: "/icon-staff-v2-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-staff-v2-512.png", sizes: "512x512", type: "image/png" }] }));
+    return res.end(JSON.stringify({ name: "Staff", short_name: "Staff", start_url: "/staff/" + STAFF_TOKEN, scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#ffffff", icons: [{ src: "/icon-staff-v3-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-staff-v3-512.png", sizes: "512x512", type: "image/png" }] }));
   }
   if (p === "/emcee-manifest.webmanifest") { // home-screen app that opens the private emcee link (token only in this authenticated response)
     if (!emceeLinkOk(req, url)) return json(res, 404, { error: "Not found" });
