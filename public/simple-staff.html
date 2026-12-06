@@ -12,9 +12,8 @@
 .top .who{display:none;grid-area:who;min-width:0;margin:0}
 #hdr{grid-area:hdr;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .top .live{grid-area:live;flex:0 0 auto}
-.top.in{grid-template-areas:"who live" "hdr hdr";align-items:center;height:auto;padding-bottom:8px}
-.top.in .who{display:flex;align-items:center;gap:8px;margin:0}
-.top.in #hdr{padding-top:1px}
+.top.in{grid-template-areas:"hdr live" "who who";align-items:center;height:auto;padding-bottom:8px}
+.top.in .who{display:flex;align-items:center;gap:8px;margin:0;padding-top:2px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--now)}.dot.off{background:#e55}
 .floor{position:sticky;top:calc(var(--topH) + var(--annH,0px));z-index:5;background:#fff;box-shadow:0 -40px 0 40px #fff;margin:0 0 14px;border:2px solid var(--ink);border-radius:16px;padding:8px 16px 8px;cursor:pointer;-webkit-user-select:none;user-select:none}
