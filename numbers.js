@@ -1,3 +1,8 @@
+(function (root, factory) {
+  const lib = factory();
+  if (typeof module === "object" && module.exports) module.exports = lib;
+  if (root) root.Numbers = lib;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
 // Default lead numbers for Trophy Ball, baked in so they survive free-plan
 // sleep and redeploy (the same idea as the staff default list). Setup → Numbers
 // can still override a person by saving a number on their record.
@@ -110,7 +115,7 @@ function peopleWithLeadNumbers(data) {
   return [...seen.values()].sort(compareLeads);
 }
 
-const api = {
+return {
   DEFAULT_LEAD_NUMBERS,
   START_NUMBER: 100,
   nameParts,
@@ -122,5 +127,5 @@ const api = {
   peopleWithLeadNumbers,
 };
 
-if (typeof module === "object" && module.exports) module.exports = api;
-if (typeof globalThis !== "undefined") globalThis.Numbers = api;
+
+});

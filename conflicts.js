@@ -1,3 +1,8 @@
+(function (root, factory) {
+  const lib = factory();
+  if (typeof module === "object" && module.exports) module.exports = lib;
+  if (root) root.Conflicts = lib;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
 // Heat-list conflict checker. Reusable by admin Setup and by a future heat builder/importer.
 // findConflicts(data, { minGapMin }) -> { items, hard, warnings, counts, minGapMin }
 
@@ -318,7 +323,7 @@ function findConflicts(data, opts) {
   };
 }
 
-const api = { findConflicts, DEFAULT_MIN_GAP_MIN, normName, isCostumeChange };
+return { findConflicts, DEFAULT_MIN_GAP_MIN, normName, isCostumeChange };
 
-if (typeof module === "object" && module.exports) module.exports = api;
-if (typeof globalThis !== "undefined") globalThis.Conflicts = api;
+
+});
