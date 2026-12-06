@@ -33,7 +33,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.ok(/text\/html/.test(page.typ));
   assert.ok(/id="next"/.test(page.text) && /id="prev"/.test(page.text) && /id="jump"/.test(page.text));
   assert.ok(/id="heatList"/.test(page.text) && /id="pinTop"/.test(page.text));
-  assert.ok(!/Scratch|Setup|Announcement/.test(page.text), "no edit/setup/announce controls on the page");
+  assert.ok(/id="annOpen"/.test(page.text) && /id="annSheet"/.test(page.text) && /id="annPost"/.test(page.text), "Announce sheet is on the page");
+  assert.ok(!/Scratch|Setup/.test(page.text), "no scratch or setup controls on the page");
   ok("page is only at /emcee/<token>; raw path and bad token 404");
 
   // Auth: everything mutating rejects staff token and no-auth; emcee token cannot edit or jump
@@ -44,6 +45,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ["emcee pin as token", post("/api/emcee", { action: "next", pin: PIN })],
     ["emcee jump no auth", post("/api/emcee", { action: "jump", heat: 3 })],
     ["emcee jump staff token", post("/api/emcee", { action: "jump", heat: 3 }, { "X-Staff-Token": STAFF })],
+    ["emcee announce no auth", post("/api/emcee", { action: "announce", text: "hi" })],
+    ["emcee announce staff token", post("/api/emcee", { action: "announce", text: "hi" }, { "X-Staff-Token": STAFF })],
+    ["emcee remove no auth", post("/api/emcee", { action: "removeAnnouncement", id: "x" })],
+    ["emcee edit staff token", post("/api/emcee", { action: "editAnnouncement", id: "x", text: "hi" }, { "X-Staff-Token": STAFF })],
+    ["emcee clear no auth", post("/api/emcee", { action: "clearAnnouncements" })],
     ["control no auth", post("/api/control", { action: "next" })],
     ["control staff token", post("/api/control", { action: "next" }, { "X-Staff-Token": STAFF })],
     ["control emcee token", post("/api/control", { action: "next" }, { "X-Emcee-Token": EMCEE })],
@@ -117,6 +123,53 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.strictEqual(reset.s, 200);
   assert.strictEqual((await get("/api/state")).j.currentHeat, heat0);
   ok("next/prev still work; announcement and a sneaked heat are ignored");
+
+  // Announcements: same state as admin (student/staff banners), no floor move
+  await wait(1100);
+  const floorBeforeAnn = (await get("/api/state")).j.currentHeat;
+  const awardsBeforeAnn = (await get("/api/state")).j.awards;
+  const empty = await post("/api/emcee", { action: "announce", text: "   " }, { "X-Emcee-Token": EMCEE });
+  assert.strictEqual(empty.s, 400, "empty announce is 400");
+  const long = "x".repeat(250);
+  const posted = await post("/api/emcee", { action: "announce", text: long, heat: dest }, { "X-Emcee-Token": EMCEE });
+  assert.strictEqual(posted.s, 200, "emcee can post an announcement");
+  let stA = (await get("/api/state")).j;
+  assert.strictEqual(stA.currentHeat, floorBeforeAnn, "announce must not move the floor");
+  assert.deepStrictEqual(stA.awards, awardsBeforeAnn);
+  assert.ok(Array.isArray(stA.announcements) && stA.announcements.length >= 1);
+  const last = stA.announcements[stA.announcements.length - 1];
+  assert.strictEqual(last.text, "x".repeat(200), "announcements are length-limited to 200");
+  assert.strictEqual(stA.announcement, last.text);
+  await wait(1100);
+  const edited = await post("/api/emcee", { action: "editAnnouncement", id: last.id, text: "Doors at 7" }, { "X-Emcee-Token": EMCEE });
+  assert.strictEqual(edited.s, 200);
+  stA = (await get("/api/state")).j;
+  const got = (stA.announcements || []).find((a) => a.id === last.id);
+  assert.ok(got && got.text === "Doors at 7", "emcee can edit an announcement in place");
+  assert.strictEqual(stA.currentHeat, floorBeforeAnn);
+  await wait(1100);
+  const badEdit = await post("/api/emcee", { action: "editAnnouncement", id: "no-such", text: "x" }, { "X-Emcee-Token": EMCEE });
+  assert.strictEqual(badEdit.s, 400);
+  await wait(1100);
+  const [p1, p2] = await Promise.all([
+    post("/api/emcee", { action: "announce", text: "one" }, { "X-Emcee-Token": EMCEE }),
+    post("/api/emcee", { action: "announce", text: "two" }, { "X-Emcee-Token": EMCEE }),
+  ]);
+  const acodes = [p1.s, p2.s].sort();
+  assert.deepStrictEqual(acodes, [200, 429], "announce is debounced: " + acodes);
+  await wait(1100);
+  const rm = await post("/api/emcee", { action: "removeAnnouncement", id: last.id }, { "X-Emcee-Token": EMCEE });
+  assert.strictEqual(rm.s, 200);
+  stA = (await get("/api/state")).j;
+  assert.ok(!(stA.announcements || []).some((a) => a.id === last.id), "removed announcement is gone");
+  await wait(1100);
+  const cleared = await post("/api/emcee", { action: "clearAnnouncements" }, { "X-Emcee-Token": EMCEE });
+  assert.strictEqual(cleared.s, 200);
+  stA = (await get("/api/state")).j;
+  assert.deepStrictEqual(stA.announcements || [], []);
+  assert.strictEqual(stA.announcement, "");
+  assert.strictEqual(stA.currentHeat, floorBeforeAnn);
+  ok("emcee can post, edit, remove, and clear announcements; floor stays put; staff/no-auth already rejected");
 
   // SSE broadcast
   const events = [];

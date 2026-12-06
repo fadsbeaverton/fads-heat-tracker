@@ -7,8 +7,30 @@
 :root{--ink:#111;--mut:#8a8a8a;--line:#ececec;--now:#2ecc71;--topH:calc(34px + env(safe-area-inset-top));--actsH:80px}
 *{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;touch-action:manipulation}
 .wrap{max-width:520px;margin:0 auto;padding:0 24px calc(var(--actsH) + 16px + env(safe-area-inset-bottom));min-height:100vh}
-.top{display:flex;justify-content:space-between;align-items:flex-end;height:var(--topH);padding-bottom:6px;font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:7;background:#fff}
+.top{display:flex;justify-content:space-between;align-items:flex-end;height:var(--topH);padding-bottom:6px;font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:7;background:#fff;gap:12px}
 #hdr{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
+.top-r{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.annbtn{background:none;border:0;color:var(--ink);font-size:13px;font-weight:700;padding:0;height:18px;line-height:18px;border-radius:0;letter-spacing:.01em;position:relative}
+.annbtn .adot{display:none;position:absolute;top:1px;right:-7px;width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.annbtn.has .adot{display:block}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:25;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;border-radius:20px 20px 0 0;padding:16px 20px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:520px;max-height:82vh;display:flex;flex-direction:column;box-sizing:border-box}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;gap:12px}
+.sheet-h h2{font-size:18px;font-weight:800;margin:0}
+.sheet-x{background:#f2f2f2;border:0;border-radius:50%;width:32px;height:32px;padding:0;font-size:15px;line-height:32px;flex-shrink:0}
+.sheet textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;outline:none;resize:vertical;min-height:72px;text-align:left;line-height:1.35}
+.sheet textarea:focus{border-color:var(--ink)}
+.sheet .row{display:flex;gap:10px;margin-top:10px}
+.sheet .row button{flex:1;padding:14px 12px;font-size:17px;font-weight:700;border-radius:16px}
+#annPost{background:var(--ink);color:#fff}
+#annClear{background:#fff;color:var(--ink);border:2px solid var(--line)}
+#annList{margin-top:4px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0}
+.annitem{display:flex;align-items:flex-start;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.annitem span{flex:1;min-width:0}
+.annitem .annacts{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.annitem .annacts button{background:#f2f2f2;border:0;border-radius:10px;padding:5px 8px;font-size:12px;font-weight:700;height:auto;line-height:1.2}
+#annEmpty{color:var(--mut);font-size:15px;margin:14px 0 4px;text-align:center}
+#annHint{color:var(--mut);font-size:13px;margin:8px 0 0}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--now)}.dot.off{background:#e55}.dot.re{background:#f5a623}
 .pin{position:sticky;top:var(--topH);z-index:5;background:#fff;margin:0 -24px;padding:2px 24px 10px;box-shadow:0 10px 12px -10px rgba(0,0,0,.12)}
@@ -62,7 +84,7 @@ input:focus{border-color:var(--ink)}
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><span id="hdr">Heat Tracker</span><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
+  <div class="top"><span id="hdr">Heat Tracker</span><span class="top-r"><button type="button" id="annOpen" class="annbtn">Announce<i class="adot" id="annDot"></i></button><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></span></div>
   <div class="pin" id="pinTop">
     <div class="lbl" id="nowKick">Now on the floor</div>
     <div class="num" id="nowHeat">–</div>
@@ -85,6 +107,16 @@ input:focus{border-color:var(--ink)}
   <div class="dlg">
     <p id="dlgMsg"></p>
     <div class="row"><button type="button" class="no" id="dlgNo">Cancel</button><button type="button" class="yes" id="dlgYes">Yes</button></div>
+  </div>
+</div>
+<div id="annSheet" class="sheet-bg hidden" role="dialog" aria-modal="true" aria-labelledby="annTitle">
+  <div class="sheet">
+    <div class="sheet-h"><h2 id="annTitle">Announcements</h2><button type="button" class="sheet-x" id="annClose" aria-label="Close">✕</button></div>
+    <textarea id="annText" maxlength="200" rows="3" placeholder="Message to all students"></textarea>
+    <div class="row"><button type="button" id="annPost">Post</button><button type="button" id="annClear">Clear all</button></div>
+    <div id="annHint" class="hidden">Editing this announcement</div>
+    <div id="annEmpty" class="hidden">No announcements</div>
+    <div id="annList"></div>
   </div>
 </div>
 <script src="/live.js"></script>
@@ -220,13 +252,66 @@ async function move(action, extra) {
   const wait = Math.max(0, busyUntil - Date.now());
   setTimeout(() => { if (Date.now() >= busyUntil && !inFlight) lockBtns(false); }, wait);
 }
-let pendingJump = null;
+let pendingJump = null, pendingFn = null, editingId = null, annBusyUntil = 0, annInFlight = false;
 function askConfirm(msg, payload) {
-  pendingJump = payload;
+  pendingFn = typeof payload === "function" ? payload : null;
+  pendingJump = typeof payload === "function" ? null : payload;
   $("#dlgMsg").textContent = msg;
   $("#dlgBg").classList.remove("hidden");
 }
-function closeDlg() { pendingJump = null; $("#dlgBg").classList.add("hidden"); }
+function closeDlg() { pendingJump = null; pendingFn = null; $("#dlgBg").classList.add("hidden"); }
+function anns() { return (live && live.announcements) || []; }
+function syncAnnDot() { $("#annOpen").classList.toggle("has", anns().length > 0); }
+function renderAnnList() {
+  const list = anns().slice().reverse();
+  $("#annEmpty").classList.toggle("hidden", list.length > 0);
+  $("#annList").innerHTML = list.map((a) => `<div class="annitem"><span>${esc(a.text)}</span><span class="annacts"><button type="button" class="anned" data-id="${esc(a.id)}">Edit</button><button type="button" class="annrm" data-id="${esc(a.id)}">Remove</button></span></div>`).join("");
+  $("#annList").querySelectorAll(".anned").forEach((b) => b.onclick = () => startEdit(b.dataset.id));
+  $("#annList").querySelectorAll(".annrm").forEach((b) => b.onclick = () => postAnn("removeAnnouncement", { id: b.dataset.id }));
+  syncAnnDot();
+}
+function startEdit(id) {
+  const a = anns().find((x) => x.id === id);
+  if (!a) return;
+  editingId = id;
+  $("#annText").value = a.text;
+  $("#annPost").textContent = "Save";
+  $("#annHint").classList.remove("hidden");
+  $("#annText").focus();
+}
+function clearEdit() {
+  editingId = null;
+  $("#annPost").textContent = "Post";
+  $("#annHint").classList.add("hidden");
+}
+function openAnn() {
+  renderAnnList();
+  $("#annSheet").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  setTimeout(() => { try { $("#annText").focus(); } catch (e) {} }, 50);
+}
+function closeAnn() {
+  $("#annSheet").classList.add("hidden");
+  document.body.style.overflow = "";
+  clearEdit();
+}
+async function postAnn(action, extra) {
+  if (Date.now() < annBusyUntil || annInFlight) return false;
+  annInFlight = true;
+  annBusyUntil = Date.now() + DELAY;
+  let ok = false;
+  try {
+    const r = await fetch("/api/emcee", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Emcee-Token": tok },
+      body: JSON.stringify({ action, ...(extra || {}) }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.state) { live = j.state; renderAnnList(); ok = true; }
+  } catch (e) {}
+  annInFlight = false;
+  return ok;
+}
 function askJumpHeat(n) {
   n = parseInt(n, 10);
   if (!(n >= 1)) return;
@@ -242,13 +327,26 @@ function askJumpBreak(after) {
   if (live && live.awards && Number(live.awards.afterHeat) === after) return;
   askConfirm("Move floor to " + brkLine(b) + "?", { action: "jump", breakAfter: after });
 }
-$("#dlgYes").onclick = () => { const p = pendingJump; closeDlg(); if (p) move(p.action, p); };
+$("#dlgYes").onclick = () => { const p = pendingJump, f = pendingFn; closeDlg(); if (p) move(p.action, p); else if (f) f(); };
 $("#dlgNo").onclick = closeDlg;
 $("#dlgBg").onclick = (e) => { if (e.target === $("#dlgBg")) closeDlg(); };
 $("#next").onclick = () => move("next");
 $("#prev").onclick = () => move("prev");
 $("#jumpGo").onclick = () => askJumpHeat($("#jump").value);
 $("#jump").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); askJumpHeat($("#jump").value); } });
+$("#annOpen").onclick = openAnn;
+$("#annClose").onclick = closeAnn;
+$("#annSheet").onclick = (e) => { if (e.target === $("#annSheet")) closeAnn(); };
+$("#annPost").onclick = () => {
+  const text = $("#annText").value;
+  if (!String(text).trim()) return;
+  const id = editingId;
+  postAnn(id ? "editAnnouncement" : "announce", id ? { id, text } : { text }).then((ok) => { if (ok) { $("#annText").value = ""; clearEdit(); } });
+};
+$("#annClear").onclick = () => {
+  if (!anns().length) return;
+  askConfirm("Clear all announcements?", () => postAnn("clearAnnouncements").then(() => { $("#annText").value = ""; clearEdit(); }));
+};
 $("#heatList").addEventListener("click", (e) => {
   const br = e.target.closest("[data-aw]");
   if (br) { askJumpBreak(br.getAttribute("data-aw")); return; }
@@ -345,6 +443,7 @@ loadProgram();
 Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting" : "Offline"; });
 Live.onState((st) => {
   live = st;
+  renderAnnList();
   if (st && st.dataVersion != null && st.dataVersion !== dataVer) { dataVer = st.dataVersion; loadProgram().then(render); return; }
   render();
 });

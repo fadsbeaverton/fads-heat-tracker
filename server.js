@@ -13,6 +13,7 @@ const PIN = String(process.env.STAFF_PIN || "2468");
 const STAFF_TOKEN = String(process.env.STAFF_TOKEN || ""); // unguessable /staff/<token> link; set in the Render env so it survives free-plan sleep; never hardcode
 const EMCEE_TOKEN = String(process.env.EMCEE_TOKEN || ""); // unguessable /emcee/<token> link; same as STAFF_TOKEN (Render env, not disk)
 let emceeBusyUntil = 0; // ignore a second Next/Back within 1s (double-tap guard)
+let emceeAnnBusyUntil = 0; // separate 1s guard so Post doesn't block Next, and vice versa
 
 const STATE_FILE = path.join(__dirname, "state.json");
 const PUB = path.join(__dirname, "public");
@@ -281,6 +282,52 @@ function emceeTokenOk(got) {
 }
 function emceeLinkOk(req, url, body) {
   return emceeTokenOk((req && req.headers && req.headers["x-emcee-token"]) || (url && url.searchParams.get("t")) || (body && body.token) || "");
+}
+const ANN_MAX = 200;
+function announceHead() {
+  const last = (state.announcements || []).slice(-1)[0];
+  state.announcement = last ? last.text : "";
+  state.announcedAt = last ? last.at : null;
+}
+function addAnnouncement(raw) {
+  const text = String(raw == null ? "" : raw).slice(0, ANN_MAX).trim();
+  if (!text) return { error: "Announcement is empty" };
+  const at = Date.now();
+  state.announcements = [...(state.announcements || []), { id: at + "-" + Math.random().toString(36).slice(2, 6), text, at }].slice(-20);
+  announceHead();
+  return { ok: true };
+}
+function removeAnnouncement(id) {
+  const want = String(id || "");
+  if (!want) return { error: "Missing announcement" };
+  const list = state.announcements || [];
+  const next = list.filter((a) => a.id !== want);
+  if (next.length === list.length) return { error: "Announcement not found" };
+  state.announcements = next;
+  announceHead();
+  return { ok: true };
+}
+function clearAnnouncements() {
+  state.announcements = [];
+  announceHead();
+  return { ok: true };
+}
+function editAnnouncement(id, raw) {
+  const want = String(id || "");
+  const text = String(raw == null ? "" : raw).slice(0, ANN_MAX).trim();
+  if (!want) return { error: "Missing announcement" };
+  if (!text) return { error: "Announcement is empty" };
+  const list = state.announcements || [];
+  let found = false;
+  state.announcements = list.map((a) => { if (a.id !== want) return a; found = true; return { id: a.id, text, at: a.at }; });
+  if (!found) return { error: "Announcement not found" };
+  announceHead();
+  return { ok: true };
+}
+function commitAnnouncement() {
+  state.version++;
+  save();
+  broadcast();
 }
 // Advance or go back one step, including a scheduled break after the current heat. Used by admin /api/control and the emcee page.
 function stepFloor(action) {
@@ -619,13 +666,26 @@ http.createServer(async (req, res) => {
       breaks: (DATA.breaks || []).map(breakPub)
     });
   }
-  // Emcee: next/prev or jump to a heat/break. No announcements, scratches, add-ins, or setup. 1s debounce.
+  // Emcee: next/prev, jump, or announcements. No scratches, add-ins, or setup. 1s debounce.
   if (p === "/api/emcee" && req.method === "POST") {
     const b = await body(req);
     if (!emceeLinkOk(req, url, b)) return json(res, 401, { error: "Not found" });
     const step = b.action === "next" || b.action === "prev";
     const jump = b.action === "jump";
-    if (!step && !jump) return json(res, 403, { error: "Emcee can only go next, back, or jump to a heat" });
+    const ann = b.action === "announce" || b.action === "removeAnnouncement" || b.action === "clearAnnouncements" || b.action === "editAnnouncement";
+    if (!step && !jump && !ann) return json(res, 403, { error: "Emcee can only go next, back, jump, or post announcements" });
+    if (ann) {
+      if (Date.now() < emceeAnnBusyUntil) return json(res, 429, { error: "Wait a moment", state: pub() });
+      let result;
+      if (b.action === "announce") result = addAnnouncement(b.text != null ? b.text : b.announcement);
+      else if (b.action === "removeAnnouncement") result = removeAnnouncement(b.id != null ? b.id : b.removeAnnouncement);
+      else if (b.action === "clearAnnouncements") result = clearAnnouncements();
+      else result = editAnnouncement(b.id, b.text != null ? b.text : b.announcement);
+      if (result.error) return json(res, 400, { error: result.error, state: pub() });
+      emceeAnnBusyUntil = Date.now() + 1000;
+      commitAnnouncement();
+      return json(res, 200, { ok: true, state: pub() });
+    }
     if (jump) {
       const max = DATA.heats.length;
       let toHeat = null, toBreak = null;
