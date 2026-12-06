@@ -43,6 +43,13 @@ h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em
 #staffFlagList .nm{flex:1;min-width:0}
 #staffFlagList button.stog{flex:0 0 auto;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;background:#fff;color:var(--ink);border:2px solid var(--line)}
 #staffFlagList button.stog.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#conflictList .item{cursor:pointer}
+#conflictList .item.hard{border-color:#e55}
+#conflictList .item.warn{border-color:#d4a017}
+#conflictList .item.hard .nm{color:#e55}
+#conflictList .item.warn .nm{color:#8a6a00}
+#conflictList .ok{color:var(--mut);font-size:16px;margin:8px 0 0}
+#heatList .item.jump,#numList .item.jump{border-color:var(--ink)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;z-index:9}
 .preview{border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0;white-space:pre-wrap;font-size:16px;line-height:1.5}
 .preview .bad{color:#e55}.preview .ok{color:#1e9e5a}
@@ -60,6 +67,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
   <nav class="tabs" id="tabs">
     <button data-t="students" class="act" type="button">Dancers</button>
     <button data-t="heats" type="button">Heats</button>
+    <button data-t="conflicts" type="button">Conflicts</button>
     <button data-t="sched" type="button">Schedule</button>
     <button data-t="judges" type="button">Judges</button>
     <button data-t="multi" type="button">Multi-dance</button>
@@ -128,6 +136,17 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
     <h2>Program</h2>
     <input class="filter" id="heatQ" placeholder="Search heats">
     <div id="heatList"></div>
+  </div>
+
+  <div id="tab-conflicts" class="hidden">
+    <p class="hint">Hard conflicts (red): the same dancer in two couples in one heat, a couple number used twice in one heat, or one lead number given to two different leads.</p>
+    <p class="hint">Warnings: a dancer going back-to-back from one session into another (for example Smooth into Rhythm), dancing again right after a costume-change break, or two of their heats less than the gap below apart.</p>
+    <div class="row" style="margin:0 0 14px;align-items:center">
+      <label class="hint" style="margin:0;flex:0 0 auto;white-space:nowrap" for="conflictGap">Warn if under</label>
+      <input id="conflictGap" type="number" inputmode="numeric" min="0" max="60" value="2" aria-label="Minimum minutes between a dancer's heats" style="width:88px;flex:0 0 88px;padding:10px 12px">
+      <span class="hint" style="margin:0">minutes apart</span>
+    </div>
+    <div id="conflictList"></div>
   </div>
 
   <div id="tab-sched" class="hidden">
@@ -213,6 +232,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
 <datalist id="styles"><option>Closed</option><option>Open</option></datalist>
 </div>
 <script src="/live.js"></script>
+<script src="/conflicts.js"></script>
 <script>
 async function fetchRetry(url, opts) {
   for (let i = 0; i < 4; i++) {
@@ -253,7 +273,7 @@ async function admin(body) {
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) { sessionStorage.removeItem("pin"); location.reload(); return null; }
   if (!r.ok) { alert(j.error || "Failed"); return null; }
-  if (j.data) D = j.data;
+  if (j.data) { D = j.data; renderConflicts(); }
   return j;
 }
 
@@ -354,12 +374,66 @@ async function saveStaff(row, on) {
   toast("Saved");
   renderStaff();
 }
+
+function conflictGapValue() {
+  const n = parseInt(($("#conflictGap") && $("#conflictGap").value) || "", 10);
+  return Number.isFinite(n) && n >= 0 ? n : ((D && D.conflictMinGapMin) != null ? D.conflictMinGapMin : 2);
+}
+function renderConflicts() {
+  const btn = document.querySelector('.tabs button[data-t="conflicts"]');
+  const box = $("#conflictList");
+  if (!box) return;
+  if (D && $("#conflictGap") && document.activeElement !== $("#conflictGap") && D.conflictMinGapMin != null) {
+    $("#conflictGap").value = D.conflictMinGapMin;
+  }
+  if (!D || typeof Conflicts === "undefined" || !Conflicts.findConflicts) {
+    if (btn) btn.textContent = "Conflicts";
+    box.innerHTML = `<p class="hint">Conflict checks are unavailable.</p>`;
+    return;
+  }
+  const r = Conflicts.findConflicts(D, { minGapMin: conflictGapValue() });
+  if (btn) btn.textContent = r.counts.total ? ("Conflicts (" + r.counts.total + ")") : "Conflicts";
+  if (!r.counts.total) {
+    box.innerHTML = `<p class="ok">No conflicts</p>`;
+    return;
+  }
+  box.innerHTML = r.items.map((it) => {
+    const jump = it.jump || {};
+    const cls = it.severity === "hard" ? "hard" : "warn";
+    const n = jump.n != null ? jump.n : (it.heats && it.heats[0] || "");
+    return `<div class="item ${cls}" role="button" tabindex="0" data-tab="${esc(jump.tab || "heats")}" data-n="${esc(n)}" data-id="${esc(jump.id || "")}"><div class="nm">${esc(it.text)}</div></div>`;
+  }).join("");
+}
+function jumpConflict(item) {
+  if (!item) return;
+  const tab = item.dataset.tab || "heats";
+  const n = item.dataset.n;
+  const id = item.dataset.id;
+  if (tab === "heats") {
+    const q = $("#heatQ");
+    if (q) q.value = "";
+    showTab("heats");
+    renderHeats();
+  } else {
+    showTab(tab);
+  }
+  setTimeout(() => {
+    const el = tab === "numbers" && id
+      ? document.querySelector('#numList .item[data-id="' + CSS.escape(id) + '"]')
+      : (n ? document.querySelector('#heatList .item[data-n="' + CSS.escape(String(n)) + '"]') : null);
+    if (!el) return;
+    el.classList.add("jump");
+    el.scrollIntoView({ block: "center" });
+    setTimeout(() => el.classList.remove("jump"), 1800);
+  }, 50);
+}
+
 function showTab(t) {
 
   tab = t;
   $$(".tabs button").forEach((b) => b.classList.toggle("act", b.dataset.t === t));
   if (window.scrollY > 0) window.scrollTo(0, 0); // each tab opens at the top
-  ["students", "heats", "sched", "judges", "multi", "numbers", "studios", "staff", "import"].forEach((id) => $("#tab-" + id).classList.toggle("hidden", id !== t));
+  ["students", "heats", "conflicts", "sched", "judges", "multi", "numbers", "studios", "staff", "import"].forEach((id) => $("#tab-" + id).classList.toggle("hidden", id !== t));
   if (t === "students") { editing = null; $("#stuEdit").classList.add("hidden"); $("#stuListWrap").classList.remove("hidden"); }
   if (t === "multi") loadSug();
 }
@@ -376,6 +450,7 @@ function render() {
   renderNumbers();
   renderStudios();
   renderStaff();
+  renderConflicts();
 }
 const heatsTxt = (a) => { const out = []; let i = 0; a = (a || []).slice().sort((x, y) => x - y); while (i < a.length) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(j - i >= 2 ? a[i] + "-" + a[j] : a.slice(i, j + 1).join(", ")); i = j + 1; } return out.join(", "); };
 const dancesOf = (a) => (a || []).map((n) => { const h = (D.heats || []).find((x) => x.n === n); return h ? h.dance : "Heat " + n + " missing"; }).join(" · ");
@@ -494,6 +569,16 @@ function showPreview(p) {
 
 $("#gate").onsubmit = (e) => { e.preventDefault(); unlock(); return false; };
 $("#tabs").onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) showTab(b.dataset.t); };
+$("#conflictList").onclick = (e) => { const item = e.target.closest(".item"); if (item) jumpConflict(item); };
+$("#conflictList").onkeydown = (e) => { if (e.key !== "Enter" && e.key !== " ") return; const item = e.target.closest(".item"); if (!item) return; e.preventDefault(); jumpConflict(item); };
+$("#conflictGap").oninput = () => renderConflicts();
+$("#conflictGap").onchange = async () => {
+  const minutes = conflictGapValue();
+  $("#conflictGap").value = minutes;
+  if (await admin({ action: "set-conflict-gap", minutes })) toast("Saved");
+  renderConflicts();
+};
+
 $("#numList").addEventListener("input", (e) => {
   const inp = e.target.closest("input.lnum"); if (!inp) return;
   const cleaned = cleanLeadNumber(inp.value);

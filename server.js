@@ -704,6 +704,14 @@ http.createServer(async (req, res) => {
     if (staffTokenOk(tok)) return sendPub(res, "simple-staff.html");
     res.writeHead(404); return res.end("Not found");
   }
+  if (p === "/conflicts.js") {
+    const file = path.join(__dirname, "conflicts.js");
+    return fs.readFile(file, (err, buf) => {
+      if (err) { res.writeHead(404); return res.end("Not found"); }
+      res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" });
+      res.end(buf);
+    });
+  }
   // static
   const ROUTES = { "/": "/index.html", "/control": "/control.html", "/simple": "/simple.html", "/simple-control": "/simple-control.html", "/simple-setup": "/simple-setup.html", "/competitor": "/simple.html", "/admin": "/simple-control.html", "/setup": "/simple-setup.html", "/judge": "/judge.html" };
   let f = ROUTES[p] || p;

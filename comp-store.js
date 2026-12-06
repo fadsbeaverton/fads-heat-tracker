@@ -754,10 +754,17 @@ function apply(d, b) {
   else if (act === "set-lead-number") { const rec = setLeadNumber(d, b); return { ok: true, person: { id: rec.id, name: rec.name, number: rec.number || "" }, data: d }; }
   else if (act === "set-studio") { const rec = setStudio(d, b); return { ok: true, person: { id: rec.id, name: rec.name, studio: rec.studio || "" }, data: d }; }
   else if (act === "set-staff") { const rec = setStaff(d, b); return { ok: true, person: { id: rec.id, name: rec.name, staff: rec.staff === true }, data: d }; }
+  else if (act === "set-conflict-gap") setConflictGap(d, b);
   else throw new Error("Unknown action");
   return { ok: true, data: d };
 }
 
+
+function setConflictGap(d, b) {
+  const n = parseInt(b.minutes, 10);
+  if (!(n >= 0 && n <= 60)) throw new Error("Minutes must be 0–60");
+  d.conflictMinGapMin = n;
+}
 function findPerson(d, id, name) {
   const sid = String(id || "").trim();
   if (sid) return (d.students || []).find((x) => x.id === sid) || (d.pros || []).find((x) => x.id === sid) || null;
