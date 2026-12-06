@@ -94,6 +94,11 @@ body.has-brk #main{padding-bottom:calc(var(--brkH,40px) + 30px + env(safe-area-i
 .schips button{font:inherit;font-size:13px;font-weight:600;padding:6px 10px;border:1.5px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
 .schips button.on{background:var(--ink);color:#fff}
 #studioList .nowtag{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px;margin-left:8px;white-space:nowrap}
+#studioList .row{display:block;padding:6px 0;gap:0;cursor:default}
+#studioList .row .hline{font-size:16px;font-weight:700;line-height:1.25}
+#studioList .row .hpairs{margin-top:1px;font-size:14px;line-height:1.25;font-weight:400;color:var(--ink)}
+#studioList .row.past .hpairs{color:var(--mut)}
+
 
 .annstack{position:sticky;top:var(--topH);z-index:6;box-shadow:0 -40px 0 40px #fff;background:#fff;margin:0 0 8px;display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto}
 .banner{position:relative;background:#111;color:#fff;border-radius:16px;padding:14px 46px 14px 16px;overflow-wrap:anywhere;word-wrap:break-word;flex-shrink:0}
@@ -617,7 +622,7 @@ function openMap() {
   view = "map"; show();
 }
 function closeMap() { view = "home"; show(); }
-let studioData = null, studioSel = [], studioStudent = "", studioSession = "", studioOpen = null;
+let studioData = null, studioSel = [], studioStudent = "", studioSession = "";
 async function loadStudio() {
   const r = await staffFetch("/api/staff/studio").catch(() => null);
   if (r && r.ok) studioData = await r.json();
@@ -630,7 +635,7 @@ async function openStudio() {
   }
   view = "studio"; show();
 }
-function closeStudio() { view = "home"; studioOpen = null; show(); }
+function closeStudio() { view = "home"; show(); }
 function studioRows() {
   if (!studioData) return [];
   return filterStudioHeats(studioData.heats, { studios: studioSel, studentId: studioStudent, sessionId: studioSession });
@@ -659,7 +664,6 @@ function toggleStudioChip(name) {
   const still = new Set();
   for (const h of studioRows()) for (const c of h.couples) still.add(c.studentId);
   if (studioStudent && !still.has(studioStudent)) studioStudent = "";
-  studioOpen = null;
   renderStudio();
 }
 function renderStudio() {
@@ -690,14 +694,14 @@ function renderStudio() {
     const now = !onAw && h.n === cur;
     const rawT = (typeof displayTime === "function") ? displayTime(h, past) : (h.time || "");
     const time = rawT ? String(rawT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase()) : "";
-    const dance = [h.dance ? abbr(h.dance) : "", time].filter(Boolean).join(" · ");
-    const open = studioOpen === h.n;
-    const couples = open ? `<div class="hpairs">${(h.couples || []).map((c) => `<div>${esc(coupleText(c))}</div>`).join("") || "<div>No one yet</div>"}</div>` : "";
-    return day + `<div class="row openable${open ? " open" : ""}${past ? " past" : ""}" data-n="${h.n}" role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"><span class="main"><span class="hline">Heat ${h.n}${now ? '<span class="nowtag">Now</span>' : ""}</span>${dance ? `<span class="dline">${esc(dance)}</span>` : ""}</span><span></span>${couples}</div>`;
+    const bits = [`Heat ${h.n}`];
+    if (h.dance) bits.push(esc(abbr(h.dance)));
+    if (time) bits.push(esc(time));
+    const nowTag = now ? ' <span class="nowtag">Now</span>' : "";
+    const couples = `<div class="hpairs">${(h.couples || []).map((c) => `<div>${esc(coupleText(c))}</div>`).join("") || "<div>No one yet</div>"}</div>`;
+    return day + `<div class="row${past ? " past" : ""}" data-n="${h.n}"><div class="hline">${bits.join(" · ")}${nowTag}</div>${couples}</div>`;
   }).join("") || `<p class="hint" style="color:var(--mut)">No heats match these filters.</p>`;
 }
-
-function toggleStudioHeat(n) { n = Number(n); if (!n) return; studioOpen = studioOpen === n ? null : n; renderStudio(); }
 function placeMenu() {
   const btn = $("#menuBtn"), menu = $("#menuSheet");
   if (!btn || !menu) return;
@@ -842,16 +846,12 @@ function toggleFloor() {
 }
 document.addEventListener("click", (e) => {
   if (e.target.closest("#floorCard") && e.target.closest("#main")) { toggleFloor(); return; }
-  const studioRow = e.target.closest("#studioList .row.openable[data-n]");
-  if (studioRow) { toggleStudioHeat(studioRow.dataset.n); return; }
   const mine = e.target.closest("#card[data-n], #rest .row.openable[data-n]");
   if (mine) toggleHeat(mine.dataset.n);
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" && e.key !== " ") return;
   if (e.target.closest("#floorCard")) { e.preventDefault(); toggleFloor(); return; }
-  const studioRow = e.target.closest("#studioList .row.openable[data-n]");
-  if (studioRow) { e.preventDefault(); toggleStudioHeat(studioRow.dataset.n); return; }
   const mine = e.target.closest("#card[data-n], #rest .row.openable[data-n]");
   if (!mine) return;
   e.preventDefault();
@@ -958,8 +958,8 @@ const Alerts = (() => {
   $("#studioChips").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-studio]"); if (b) toggleStudioChip(b.dataset.studio);
   });
-  $("#studioStudent").addEventListener("change", () => { studioStudent = $("#studioStudent").value; studioOpen = null; renderStudio(); });
-  $("#studioSession").addEventListener("change", () => { studioSession = $("#studioSession").value; studioOpen = null; renderStudio(); });
+  $("#studioStudent").addEventListener("change", () => { studioStudent = $("#studioStudent").value; renderStudio(); });
+  $("#studioSession").addEventListener("change", () => { studioSession = $("#studioSession").value; renderStudio(); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if ($("#alertPrompt") && !$("#alertPrompt").classList.contains("hidden")) { hidePrompt(); return; }
