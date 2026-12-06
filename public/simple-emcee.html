@@ -14,15 +14,9 @@
 .pin{position:sticky;top:var(--topH);z-index:5;background:#fff;margin:0 -24px;padding:2px 24px 10px;box-shadow:0 10px 12px -10px rgba(0,0,0,.12)}
 .lbl{text-align:center;margin-top:8px;font-size:12px;line-height:16px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .num{text-align:center;font-size:72px;font-weight:800;height:76px;line-height:76px;letter-spacing:-.03em;margin:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
-.num.awards{font-size:30px;line-height:36px;letter-spacing:-.02em;padding-top:4px;height:auto}
+.num.awards{font-size:30px;line-height:36px;letter-spacing:-.02em;padding-top:4px}
 .num .aw2{display:block;font-size:15px;line-height:22px;font-weight:600;color:var(--mut);letter-spacing:0}
-.of{text-align:center;color:var(--mut);font-size:17px}.of:empty{display:none}
-.dance{text-align:center;font-size:17px;font-weight:700;margin:2px 0 6px}
-.dance:empty{display:none}
-.pairs{font-size:16px;line-height:1.35;font-weight:600;max-height:28vh;overflow:auto;-webkit-overflow-scrolling:touch}
-.pairs div{margin:0 0 4px}
-.pairs .scr{color:var(--mut);font-weight:500}
-.pairs .scr s{text-decoration:line-through}
+.num .tot{font-size:26px;font-weight:600;color:var(--mut);letter-spacing:-.01em;margin-left:4px}
 .heats{margin-top:16px}
 .heats .lbl2{font-size:15px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
 .heats .dayh{color:var(--ink);font-weight:800;margin:18px 0 10px}
@@ -72,9 +66,6 @@ input:focus{border-color:var(--ink)}
   <div class="pin" id="pinTop">
     <div class="lbl" id="nowKick">Now on the floor</div>
     <div class="num" id="nowHeat">–</div>
-    <div class="of" id="of"></div>
-    <div class="dance" id="nowDance"></div>
-    <div class="pairs" id="nowPairs"></div>
   </div>
   <div class="heats">
     <div class="lbl2">Heats</div>
@@ -151,26 +142,18 @@ function breakAfter(n) {
 }
 function renderNow(st) {
   const floor = st.floor || {}, awards = st.awards;
-  const heatEl = $("#nowHeat"), danceEl = $("#nowDance"), pairs = $("#nowPairs"), kick = $("#nowKick"), of = $("#of");
+  const heatEl = $("#nowHeat");
   const total = st.total || (program.heats || []).length;
+  // Same compact pin as admin: "NOW ON THE FLOOR" + big "1 /24", or break title + "after Heat N".
   if (awards || (floor && floor.kind === "break")) {
     const a = awards || floor;
     const head = brkTitle(a);
-    kick.textContent = "Now";
     heatEl.classList.add("awards");
     heatEl.innerHTML = esc(head) + (a.afterHeat != null ? `<span class="aw2">after Heat ${Number(a.afterHeat)}</span>` : "");
-    danceEl.textContent = "";
-    of.textContent = "";
-    pairs.innerHTML = "";
   } else {
     const n = (floor && floor.n) || st.currentHeat;
-    kick.textContent = "Now on the floor";
     heatEl.classList.remove("awards");
-    heatEl.textContent = n != null ? String(n) : "–";
-    of.textContent = total ? "of " + total : "";
-    danceEl.textContent = danceLine({ dance: (floor && floor.dance) || (st.now && st.now.dance) || "", style: (floor && floor.style) || (st.now && st.now.style) || "" });
-    const couples = (floor && floor.couples) || (heatOf(n) && heatOf(n).couples) || [];
-    pairs.innerHTML = pairsHtml(couples);
+    heatEl.innerHTML = Number(total) && n != null ? Number(n) + `<span class="tot">/${Number(total)}</span>` : "–";
   }
 }
 function renderList() {
