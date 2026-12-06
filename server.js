@@ -562,10 +562,15 @@ http.createServer(async (req, res) => {
     if (String(b.pin) !== PIN) return json(res, 401, { error: "Wrong PIN" });
     return json(res, 200, await alertTick());
   }
-  if (p === "/staff-manifest.webmanifest") { // home-screen app that opens the private staff link
+  if (p === "/staff-manifest.webmanifest") { // home-screen app that opens the private staff link (token only in this authenticated response)
     if (!staffLinkOk(req, url)) return json(res, 404, { error: "Not found" });
     res.writeHead(200, { "Content-Type": "application/manifest+json", "Cache-Control": "no-store" });
-    return res.end(JSON.stringify({ name: "Heat Tracker Staff", short_name: "Heats", start_url: "/staff/" + STAFF_TOKEN, scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#ffffff", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png" }] }));
+    return res.end(JSON.stringify({ name: "Staff", short_name: "Staff", start_url: "/staff/" + STAFF_TOKEN, scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#ffffff", icons: [{ src: "/icon-staff-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-staff-512.png", sizes: "512x512", type: "image/png" }] }));
+  }
+  if (p === "/emcee-manifest.webmanifest") { // home-screen app that opens the private emcee link (token only in this authenticated response)
+    if (!emceeLinkOk(req, url)) return json(res, 404, { error: "Not found" });
+    res.writeHead(200, { "Content-Type": "application/manifest+json", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify({ name: "Emcee", short_name: "Emcee", start_url: "/emcee/" + EMCEE_TOKEN, scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#ffffff", icons: [{ src: "/icon-emcee-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-emcee-512.png", sizes: "512x512", type: "image/png" }] }));
   }
   if (p === "/api/stream") {
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
