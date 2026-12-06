@@ -61,6 +61,20 @@ input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font
 .menu-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;width:100%;background:#fff;border:0;border-bottom:1px solid var(--line);padding:11px 14px;font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer;color:var(--ink)}
 .menu-row:last-child{border-bottom:0}
 .menu-row .sub{font-size:13px;font-weight:500;color:var(--mut);text-align:right;max-width:58%;line-height:1.3}
+.menu-row .caret{flex:0 0 auto;width:7px;height:7px;margin:6px 1px 0 0;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(45deg);transition:transform .16s}
+.menu-row[aria-expanded="true"] .caret{transform:rotate(-135deg);margin-top:8px}
+@media (prefers-reduced-motion:reduce){.menu-row .caret{transition:none}}
+#menuAlerts[aria-expanded="true"]{border-bottom:0}
+.menu-sub{padding:2px 14px 12px 28px;border-bottom:1px solid var(--line);overflow:hidden}
+.menu-bg:not(.hidden) .menu-sub:not(.hidden){animation:subIn .16s ease-out}
+@keyframes subIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.menu-bg:not(.hidden) .menu-sub:not(.hidden){animation:none}}
+.menu-sub-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.menu-sub-label{font-size:14px;font-weight:600;color:var(--ink);line-height:1.3}
+.menu-sub-tip{margin:8px 0 0;font-size:13px;font-weight:500;color:var(--mut);line-height:1.35}
+.tog{flex:0 0 auto;min-width:48px;padding:4px 10px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;background:#fff;color:var(--ink);border:2px solid var(--ink);cursor:pointer}
+.tog.on{background:var(--ink);color:#fff}
+.tog:disabled{opacity:.45}
 #map h2{font-size:22px;margin:4px 0 12px}.map-body img{display:block;width:100%;height:auto;border-radius:12px}.map-soon{color:var(--mut);font-size:17px;margin:28px 0}
 .signin .link{display:block;margin:18px auto 0;font-size:16px}
 .card{border:2px solid var(--line);border-radius:18px;padding:12px 18px 14px;transition:background .3s,border-color .3s}
@@ -184,7 +198,14 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 <div id="menuBg" class="menu-bg hidden">
   <div class="menu" id="menuSheet" role="dialog" aria-label="Menu">
     <button type="button" class="menu-row" id="menuHeats">My heats</button>
-    <button type="button" class="menu-row" id="menuAlerts"><span>Heat alerts</span><span class="sub" id="menuAlertsState"></span></button>
+    <button type="button" class="menu-row" id="menuAlerts" aria-expanded="false" aria-controls="menuAlertsSub"><span>Notifications</span><span class="caret" aria-hidden="true"></span></button>
+    <div id="menuAlertsSub" class="menu-sub hidden" role="group" aria-label="Notification settings">
+      <div class="menu-sub-row" id="menuAlertOpt">
+        <span class="menu-sub-label" id="menuAlertLabel">Heads-up 1 hour before my heats</span>
+        <button type="button" class="tog" id="menuAlertTog" aria-labelledby="menuAlertLabel" aria-pressed="false">Off</button>
+      </div>
+      <p class="menu-sub-tip hidden" id="menuAlertsTip"></p>
+    </div>
     <button type="button" class="menu-row" id="menuSched">Schedule</button>
     <button type="button" class="menu-row" id="menuMap">Map</button>
     <button type="button" class="menu-row" id="menuStudio">Studio</button>
@@ -790,6 +811,9 @@ function closeMenu() {
   const bg = $("#menuBg"), btn = $("#menuBtn");
   if (bg) bg.classList.add("hidden");
   if (btn) { btn.setAttribute("aria-expanded", "false"); btn.classList.remove("open"); }
+  const row = $("#menuAlerts"), sub = $("#menuAlertsSub");
+  if (row) row.setAttribute("aria-expanded", "false");
+  if (sub) sub.classList.add("hidden");
 }
 function onMenuMove() {
   const bg = $("#menuBg"), btn = $("#menuBtn");
@@ -926,7 +950,7 @@ document.addEventListener("keydown", (e) => {
   toggleHeat(mine.dataset.n);
 });
 const alertsAuth = () => ({ body: { staff: true, staffId: localStorage.getItem("simpleStaffId") || "" }, headers: { "X-Staff-Token": staffTok() } });
-// "You're up soon" push alerts: one-time sign-in prompt + Heat alerts row in the menu (not on the main screen).
+// "You're up soon" push alerts: one-time sign-in prompt + Notifications submenu in the menu (not on the main screen).
 const Alerts = (() => {
   const ASKED = "heatAlertsAsked";
   const ua = navigator.userAgent || "";
@@ -938,13 +962,36 @@ const Alerts = (() => {
   const asked = () => localStorage.getItem(ASKED) === "1";
   const markAsked = () => localStorage.setItem(ASKED, "1");
   function apply() {
-    const sub = $("#menuAlertsState");
-    if (!sub) return;
-    sub.textContent = state === "on" ? "On" : state === "blocked" ? "Blocked in settings" : state === "ios" ? "Tap Share, then Add to Home Screen, to get alerts." : state === "button" ? "Off" : "";
+    const row = $("#menuAlerts"), panel = $("#menuAlertsSub"), tog = $("#menuAlertTog"), tip = $("#menuAlertsTip"), opt = $("#menuAlertOpt");
+    const hide = state === "hide";
+    if (row) row.classList.toggle("hidden", hide);
+    if (hide) {
+      if (row) row.setAttribute("aria-expanded", "false");
+      if (panel) panel.classList.add("hidden");
+      return;
+    }
+    const ios = state === "ios", blocked = state === "blocked", on = state === "on";
+    if (opt) opt.classList.toggle("hidden", ios || blocked);
+    if (tog) {
+      tog.classList.toggle("on", on);
+      tog.setAttribute("aria-pressed", on ? "true" : "false");
+      tog.textContent = on ? "On" : "Off";
+    }
+    if (tip) {
+      tip.textContent = ios ? "Tap Share, then Add to Home Screen, to get alerts." : blocked ? "Alerts are blocked in your browser settings." : "";
+      tip.classList.toggle("hidden", !(ios || blocked));
+    }
   }
   async function post(sub) {
     const a = alertsAuth();
     const r = await fetch("/api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json", ...a.headers }, body: JSON.stringify({ ...a.body, subscription: sub.toJSON() }) });
+    return r.ok;
+  }
+  async function unpost(sub) {
+    const a = alertsAuth();
+    const endpoint = sub && sub.endpoint;
+    if (!endpoint) return false;
+    const r = await fetch("/api/push/unsubscribe", { method: "POST", headers: { "Content-Type": "application/json", ...a.headers }, body: JSON.stringify({ ...a.body, subscription: { endpoint } }) });
     return r.ok;
   }
   async function reg() { const r = await navigator.serviceWorker.register("/push-sw.js"); await navigator.serviceWorker.ready; return r; }
@@ -967,7 +1014,7 @@ const Alerts = (() => {
     try { await checkP; } finally { checking = false; checkP = null; apply(); }
   }
   async function enable() {
-    const btns = [$("#alertPromptOn"), $("#menuAlerts")].filter(Boolean);
+    const btns = [$("#alertPromptOn"), $("#menuAlertTog")].filter(Boolean);
     btns.forEach((b) => { b.disabled = true; });
     try {
       const perm = await Notification.requestPermission();
@@ -981,6 +1028,23 @@ const Alerts = (() => {
     btns.forEach((b) => { b.disabled = false; });
     apply();
     return state === "on";
+  }
+  async function disable() {
+    const tog = $("#menuAlertTog");
+    if (tog) tog.disabled = true;
+    try {
+      if (canPush) {
+        const r = await reg();
+        const sub = await r.pushManager.getSubscription();
+        if (sub) {
+          await unpost(sub).catch(() => {});
+          await sub.unsubscribe().catch(() => {});
+        }
+      }
+      state = "button";
+    } catch (e) { state = "button"; }
+    if (tog) tog.disabled = false;
+    apply();
   }
   function hidePrompt() { const el = $("#alertPrompt"); if (el) el.classList.add("hidden"); }
   function showPrompt() {
@@ -1010,7 +1074,21 @@ const Alerts = (() => {
   }
   $("#alertPromptOn").onclick = async () => { await enable(); markAsked(); hidePrompt(); };
   $("#alertPromptNo").onclick = () => { markAsked(); hidePrompt(); };
-  $("#menuAlerts").onclick = () => { if (state === "button") enable(); closeMenu(); };
+  $("#menuAlerts").onclick = (e) => {
+    e.stopPropagation();
+    const row = $("#menuAlerts");
+    if (!row || row.classList.contains("hidden")) return;
+    const open = row.getAttribute("aria-expanded") === "true";
+    row.setAttribute("aria-expanded", open ? "false" : "true");
+    const panel = $("#menuAlertsSub");
+    if (panel) panel.classList.toggle("hidden", open);
+  };
+  const tog = $("#menuAlertTog");
+  if (tog) tog.onclick = async (e) => {
+    e.stopPropagation();
+    if (state === "on") await disable();
+    else if (state === "button") await enable();
+  };
   $("#menuBtn").onclick = (e) => {
     e.stopPropagation();
     const bg = $("#menuBg"); if (!bg) return;

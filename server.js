@@ -472,6 +472,25 @@ http.createServer(async (req, res) => {
     const ok = PUSH.add({ endpoint: sub.endpoint, keys: { p256dh: k.p256dh, auth: k.auth }, kind, id: person.id, name: person.name, url: url2 });
     return json(res, ok ? 200 : 503, ok ? { ok: true } : { error: "Too many devices" });
   }
+  if (p === "/api/push/unsubscribe" && req.method === "POST") {
+    if (!PUSH.enabled) return json(res, 503, { error: "Alerts are not set up" });
+    const b = await body(req);
+    const endpoint = b.subscription && b.subscription.endpoint;
+    if (typeof endpoint !== "string" || !/^https:\/\//.test(endpoint) || endpoint.length > 2048) return json(res, 400, { error: "Bad subscription" });
+    let person = null;
+    if (b.staff) {
+      if (!staffLinkOk(req, url)) return json(res, 404, { error: "Not found" });
+      person = findStaff(b.staffId, "");
+    } else {
+      const ip = ipOf(req), bd = bad.get(ip);
+      if (bd && bd.n >= 20 && Date.now() - bd.t < 600000) return json(res, 429, { error: "Too many tries. Wait a few minutes." });
+      person = BY_CODE.get(normCode(b.code));
+      if (!person) { const e = bd && Date.now() - bd.t < 600000 ? bd : { n: 0, t: Date.now() }; e.n++; bad.set(ip, e); return json(res, 404, { error: "Code not found" }); }
+    }
+    if (!person) return json(res, 404, { error: "Not found" });
+    PUSH.remove(endpoint);
+    return json(res, 200, { ok: true });
+  }
   if (p === "/api/push/plan" && req.method === "GET") { // who would be alerted for which heats (names only; PIN)
     if (!isStaff(req, url)) return json(res, 401, { error: "Wrong PIN" });
     return json(res, 200, { enabled: PUSH.enabled, subscribers: PUSH.count(), eventDate: DATA.comp && DATA.comp.date, people: alertPlanAll() });
