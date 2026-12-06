@@ -10,7 +10,9 @@ const NUMBERS = require("./numbers");
 let DATA = store.load();
 const PORT = Number(process.env.PORT || 8787);
 const PIN = String(process.env.STAFF_PIN || "2468");
-const STAFF_TOKEN = String(process.env.STAFF_TOKEN || ""); // unguessable /staff/<token> link; never hardcode
+const STAFF_TOKEN = String(process.env.STAFF_TOKEN || ""); // unguessable /staff/<token> link; set in the Render env so it survives free-plan sleep; never hardcode
+const EMCEE_TOKEN = String(process.env.EMCEE_TOKEN || ""); // unguessable /emcee/<token> link; same as STAFF_TOKEN (Render env, not disk)
+let emceeBusyUntil = 0; // ignore a second Next/Back within 1s (double-tap guard)
 
 const STATE_FILE = path.join(__dirname, "state.json");
 const PUB = path.join(__dirname, "public");
@@ -270,6 +272,66 @@ function staffTokenOk(got) {
 function staffLinkOk(req, url) {
   return staffTokenOk(req.headers["x-staff-token"] || url.searchParams.get("t") || "");
 }
+function emceeTokenOk(got) {
+  const tok = EMCEE_TOKEN;
+  if (!tok || tok.length < 20) return false;
+  const g = String(got || "");
+  if (g.length !== tok.length) return false;
+  try { return crypto.timingSafeEqual(Buffer.from(g), Buffer.from(tok)); } catch { return false; }
+}
+function emceeLinkOk(req, url, body) {
+  return emceeTokenOk((req && req.headers && req.headers["x-emcee-token"]) || (url && url.searchParams.get("t")) || (body && body.token) || "");
+}
+// Advance or go back one step, including a scheduled break after the current heat. Used by admin /api/control and the emcee page.
+function stepFloor(action) {
+  const max = DATA.heats.length;
+  if (action === "next") {
+    if (state.awardsAfter != null) { const n = state.awardsAfter; state.awardsAfter = null; if (n < max) state.currentHeat = n + 1; }
+    else if (awardAfter(state.currentHeat)) state.awardsAfter = state.currentHeat;
+    else state.currentHeat = Math.max(1, Math.min(max, state.currentHeat + 1));
+    return true;
+  }
+  if (action === "prev") {
+    if (state.awardsAfter != null) state.awardsAfter = null;
+    else if (state.currentHeat > 1 && awardAfter(state.currentHeat - 1)) { state.currentHeat = state.currentHeat - 1; state.awardsAfter = state.currentHeat; }
+    else state.currentHeat = Math.max(1, state.currentHeat - 1);
+    return true;
+  }
+  return false;
+}
+function commitFloorChange(before, beforeAt, beforeAwards, opts) {
+  opts = opts || {};
+  if (state.currentHeat === before + 1 && !beforeAwards && beforeAt) { const sec = (Date.now() - beforeAt) / 1000; if (sec >= 15 && sec <= 480) { state.intervals = [...(state.intervals || []), sec].slice(-20); } }
+  if (state.currentHeat !== before || state.awardsAfter !== beforeAwards) {
+    state.updatedAt = Date.now();
+    const ch = DATA.heats[state.currentHeat - 1], ph = DATA.heats[state.currentHeat - 2];
+    if (DEMO && state.awardsAfter == null && (state.currentHeat === 1 || (ch && ch.day && ph && ph.day !== ch.day))) state.anchorShift = ch.minute - clockMin(); // demo: anchor at Heat 1 or the first heat of each day
+    if (state.currentHeat < before) {
+      // Jump or Prev backwards: fall back to the printed schedule until the floor moves forward again.
+      state.scheduleFrozen = true;
+    } else {
+      state.scheduleFrozen = false;
+      state.startedAtMin = nowMin();
+      state.startedHeat = state.currentHeat;
+      state.heatStartedAt = state.heatStartedAt || {};
+      if (state.awardsAfter == null) state.heatStartedAt[String(state.currentHeat)] = clockDate().getTime();
+      else {
+        state.breakStartedAt = state.breakStartedAt || {};
+        state.breakStartedAt[String(state.awardsAfter)] = clockDate().getTime();
+      }
+    }
+  } else if (opts.heatRetap && state.awardsAfter == null) {
+    // Jump to the heat already on the floor (typical for Heat 1 at the start): stamp its actual start.
+    state.scheduleFrozen = false;
+    state.updatedAt = Date.now();
+    state.startedAtMin = nowMin();
+    state.startedHeat = state.currentHeat;
+    state.heatStartedAt = state.heatStartedAt || {};
+    state.heatStartedAt[String(state.currentHeat)] = clockDate().getTime();
+  }
+  state.version++;
+  save(); broadcast();
+}
 function sendPub(res, name) {
   fs.readFile(path.join(PUB, name), (err, buf) => {
     if (err) { res.writeHead(404); return res.end("Not found"); }
@@ -524,15 +586,8 @@ http.createServer(async (req, res) => {
       if (!isNaN(d.getTime())) simNow = d;
     }
     const before = state.currentHeat, beforeAt = state.updatedAt, beforeAwards = state.awardsAfter;
-    if (b.action === "next") {
-      if (state.awardsAfter != null) { const n = state.awardsAfter; state.awardsAfter = null; if (n < max) state.currentHeat = n + 1; }
-      else if (awardAfter(state.currentHeat)) state.awardsAfter = state.currentHeat;
-      else state.currentHeat = Math.max(1, Math.min(max, state.currentHeat + 1));
-    } else if (b.action === "prev") {
-      if (state.awardsAfter != null) state.awardsAfter = null;
-      else if (state.currentHeat > 1 && awardAfter(state.currentHeat - 1)) { state.currentHeat = state.currentHeat - 1; state.awardsAfter = state.currentHeat; }
-      else state.currentHeat = Math.max(1, state.currentHeat - 1);
-    } else if (b.breakAfter != null) { // start a scheduled break from the Admin list
+    if (b.action === "next" || b.action === "prev") stepFloor(b.action);
+    else if (b.breakAfter != null) { // start a scheduled break from the Admin list
       const n = parseInt(b.breakAfter, 10); if (!awardAfter(n)) return json(res, 400, { error: "No break after that heat" });
       state.currentHeat = n; state.awardsAfter = n;
     } else if (b.heat != null) { const h = parseInt(b.heat, 10); if (!(h >= 1 && h <= max)) return json(res, 400, { error: "Heat out of range" }); state.currentHeat = h; state.awardsAfter = null; }
@@ -547,36 +602,19 @@ http.createServer(async (req, res) => {
       const last = (state.announcements || []).slice(-1)[0];
       state.announcement = last ? last.text : ""; state.announcedAt = last ? last.at : null;
     }
-    if (state.currentHeat === before + 1 && !beforeAwards && beforeAt) { const sec = (Date.now() - beforeAt) / 1000; if (sec >= 15 && sec <= 480) { state.intervals = [...(state.intervals || []), sec].slice(-20); } }
-    if (state.currentHeat !== before || state.awardsAfter !== beforeAwards) {
-      state.updatedAt = Date.now();
-      const ch = DATA.heats[state.currentHeat - 1], ph = DATA.heats[state.currentHeat - 2];
-      if (DEMO && state.awardsAfter == null && (state.currentHeat === 1 || (ch && ch.day && ph && ph.day !== ch.day))) state.anchorShift = ch.minute - clockMin(); // demo: anchor at Heat 1 or the first heat of each day
-      if (state.currentHeat < before) {
-        // Jump or Prev backwards: fall back to the printed schedule until the floor moves forward again.
-        state.scheduleFrozen = true;
-      } else {
-        state.scheduleFrozen = false;
-        state.startedAtMin = nowMin();
-        state.startedHeat = state.currentHeat;
-        state.heatStartedAt = state.heatStartedAt || {};
-        if (state.awardsAfter == null) state.heatStartedAt[String(state.currentHeat)] = clockDate().getTime();
-        else {
-          state.breakStartedAt = state.breakStartedAt || {};
-          state.breakStartedAt[String(state.awardsAfter)] = clockDate().getTime();
-        }
-      }
-    } else if (b.heat != null && state.awardsAfter == null) {
-      // Jump to the heat already on the floor (typical for Heat 1 at the start): stamp its actual start.
-      state.scheduleFrozen = false;
-      state.updatedAt = Date.now();
-      state.startedAtMin = nowMin();
-      state.startedHeat = state.currentHeat;
-      state.heatStartedAt = state.heatStartedAt || {};
-      state.heatStartedAt[String(state.currentHeat)] = clockDate().getTime();
-    }
-    state.version++;
-    save(); broadcast();
+    commitFloorChange(before, beforeAt, beforeAwards, { heatRetap: b.heat != null });
+    return json(res, 200, { ok: true, state: pub() });
+  }
+  // Emcee: next/prev only. No jump, no announcements, no scratches or add-ins, no setup.
+  if (p === "/api/emcee" && req.method === "POST") {
+    const b = await body(req);
+    if (!emceeLinkOk(req, url, b)) return json(res, 401, { error: "Not found" });
+    if (b.action !== "next" && b.action !== "prev") return json(res, 403, { error: "Emcee can only go to the next or previous heat" });
+    if (Date.now() < emceeBusyUntil) return json(res, 429, { error: "Wait a moment", state: pub() });
+    emceeBusyUntil = Date.now() + 1000;
+    const before = state.currentHeat, beforeAt = state.updatedAt, beforeAwards = state.awardsAfter;
+    stepFloor(b.action);
+    commitFloorChange(before, beforeAt, beforeAwards);
     return json(res, 200, { ok: true, state: pub() });
   }
   if (p === "/api/admin" && req.method === "POST") {
@@ -727,6 +765,13 @@ http.createServer(async (req, res) => {
     if (staffTokenOk(tok)) return sendPub(res, "simple-staff.html");
     res.writeHead(404); return res.end("Not found");
   }
+  // Emcee page is only at /emcee/<EMCEE_TOKEN>. The raw HTML path 404s.
+  if (p === "/emcee" || p.startsWith("/emcee/")) {
+    let tok = "";
+    try { tok = decodeURIComponent(p.slice("/emcee".length).replace(/^\/+/, "").replace(/\/+$/, "")); } catch {}
+    if (emceeTokenOk(tok)) return sendPub(res, "simple-emcee.html");
+    res.writeHead(404); return res.end("Not found");
+  }
   if (p === "/numbers.js") {
     const file = path.join(__dirname, "numbers.js");
     return fs.readFile(file, (err, buf) => {
@@ -748,7 +793,7 @@ http.createServer(async (req, res) => {
   let f = ROUTES[p] || p;
   f = path.normalize(path.join(PUB, f));
   if (!f.startsWith(PUB)) { res.writeHead(403); return res.end(); }
-  if (path.basename(f) === "simple-staff.html") { res.writeHead(404); return res.end("Not found"); }
+  if (path.basename(f) === "simple-staff.html" || path.basename(f) === "simple-emcee.html") { res.writeHead(404); return res.end("Not found"); }
   fs.readFile(f, (err, buf) => {
     if (err) { res.writeHead(404); return res.end("Not found"); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-cache" });
