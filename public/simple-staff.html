@@ -83,24 +83,22 @@ body.has-brk #main{padding-bottom:calc(var(--brkH,40px) + 30px + env(safe-area-i
 .row.past{color:var(--mut)}
 .dayh{font-size:13px;color:var(--ink);font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 2px;padding-top:4px}.ev-day{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 0}
 #past:not(:empty){margin-bottom:8px}
-#card,.celebrate{scroll-margin-top:calc(var(--topH) + var(--annH,0px) + var(--floorH,0px) + 12px)}
+#card,.celebrate,#studioList .row.onfloor{scroll-margin-top:calc(var(--topH) + var(--annH,0px) + var(--floorH,0px) + 12px)}
 .hidden{display:none!important}
 #sched{padding-top:8px}
-#sched .link,#map .link,#studio .link{margin-bottom:18px}
-#studio h2{font-size:22px;margin:4px 0 12px}
-.sfilters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
-.sfilters select{flex:1 1 150px;min-width:0;font:inherit;font-size:15px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-#studioTog{display:flex;width:100%;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
-#studioTog button{flex:1;font:inherit;font-size:13px;font-weight:600;padding:7px 8px;border:0;border-right:1.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+#sched .link,#map .link{margin-bottom:18px}
+.sfilters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px}
+.sfilters select{flex:1 1 150px;min-width:0;font:inherit;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+#studioTog{display:flex;width:100%;border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+#studioTog button{flex:1;font:inherit;font-size:15px;font-weight:600;padding:10px 8px;border:0;border-right:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
 #studioTog button:last-child{border-right:0}
 #studioTog button.on{background:var(--ink);color:#fff}
 #studioList .stag{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--mut);margin-left:6px}
-#studioList .nowtag{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px;margin-left:8px;white-space:nowrap}
-#studioList .row{display:block;padding:6px 0;gap:0;cursor:default}
-#studioList .row .hline{font-size:16px;font-weight:700;line-height:1.25}
-#studioList .row .hpairs{margin-top:1px;font-size:14px;line-height:1.25;font-weight:400;color:var(--ink)}
-#studioList .row.past .hpairs{color:var(--mut)}
-#studioList .row.card{margin:8px -2px;padding:8px 12px;border-bottom-width:2px}
+#studioList .row{display:block;padding:8px 0;gap:0;cursor:default}
+#studioList .row .hpairs{flex:1 0 100%;margin-top:2px}
+#studioList .row.onfloor{background:#fff;border:2px solid var(--ink);border-radius:16px;padding:8px 16px;margin:8px 0}
+#studioList .row.onfloor .hline,#studioList .row.onfloor .hpairs,#studioList .row.onfloor .tag{color:var(--ink)}
+#studioList .row.card{margin:8px 0;padding:8px 16px}
 #studioList .row.card .tag{margin:0 0 2px}
 #studioList .row.card .hline,#studioList .row.card .hpairs{color:var(--ink)}
 
@@ -140,6 +138,19 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
   <div class="floor" id="floorCard" role="button" tabindex="0" aria-expanded="false" aria-label="Now on the floor, tap to see who is dancing"><div class="fl1"><small>Now on the floor</small><span class="fchev" aria-hidden="true"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div><div id="floorPairs" class="fpairs hidden"></div></div>
   <div class="schedhint hidden" id="schedHint"></div>
   <div class="who"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div>
+  <div id="studio" class="hidden">
+    <h2>Studio heats</h2>
+    <div class="sfilters">
+      <div id="studioTog" role="radiogroup" aria-label="Studio">
+        <button type="button" role="radio" data-view="beaverton" aria-checked="true">Beaverton</button>
+        <button type="button" role="radio" data-view="lo" aria-checked="false">Lake Oswego</button>
+        <button type="button" role="radio" data-view="both" aria-checked="false">Both</button>
+      </div>
+      <select id="studioStudent" aria-label="Student"></select>
+      <select id="studioSession" aria-label="Session"></select>
+    </div>
+    <div id="studioList"></div>
+  </div>
   <div id="past"></div>
   <div id="next"></div>
   <h2 id="restH">Your upcoming heats</h2><div id="rest"></div>
@@ -155,20 +166,6 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
   <h2>Map</h2>
   <div class="map-body"><img id="mapImg" class="hidden" alt="Venue map"><p class="map-soon" id="mapSoon">Venue map coming soon</p></div>
 </div>
-<div id="studio" class="hidden">
-  <button class="link" id="backStudio">Back</button>
-  <h2>Studio</h2>
-  <div class="sfilters">
-    <div id="studioTog" role="radiogroup" aria-label="Studio">
-      <button type="button" role="radio" data-view="beaverton" aria-checked="true">Beaverton</button>
-      <button type="button" role="radio" data-view="lo" aria-checked="false">Lake Oswego</button>
-      <button type="button" role="radio" data-view="both" aria-checked="false">Both</button>
-    </div>
-    <select id="studioStudent" aria-label="Student"></select>
-    <select id="studioSession" aria-label="Session"></select>
-  </div>
-  <div id="studioList"></div>
-</div>
 </div>
 <div id="alertPrompt" class="prompt hidden" role="dialog" aria-modal="true" aria-labelledby="alertPromptQ">
   <div class="prompt-card">
@@ -182,6 +179,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 </div>
 <div id="menuBg" class="menu-bg hidden">
   <div class="menu" id="menuSheet" role="dialog" aria-label="Menu">
+    <button type="button" class="menu-row" id="menuHeats">My heats</button>
     <button type="button" class="menu-row" id="menuAlerts"><span>Heat alerts</span><span class="sub" id="menuAlertsState"></span></button>
     <button type="button" class="menu-row" id="menuSched">Schedule</button>
     <button type="button" class="menu-row" id="menuMap">Map</button>
@@ -230,19 +228,28 @@ async function refreshProgram() {
 loadProgram().then(() => { if (view === "sched") renderSched(); else render(); }).catch(() => {});
 function show() {
   const onSched = view === "sched", onMap = view === "map", onStudio = view === "studio";
-  const overlay = onSched || onMap || onStudio;
+  const overlay = onSched || onMap;
   $("#top").classList.toggle("hidden", overlay);
   $("#signin").classList.toggle("hidden", !!me || overlay);
   $("#main").classList.toggle("hidden", !me || overlay);
   $("#sched").classList.toggle("hidden", !onSched);
   const map = $("#map"); if (map) map.classList.toggle("hidden", !onMap);
   const studio = $("#studio"); if (studio) studio.classList.toggle("hidden", !onStudio);
+  ["past", "next", "rest", "restH", "endSpace"].forEach((id) => { const el = $("#" + id); if (el) el.classList.toggle("hidden", onStudio); });
   if (overlay) {
     if (!started) { started = true; Live.start(); }
     hideRecenter();
     if (typeof closeMenu === "function") closeMenu();
     if (onSched) renderSched();
-    if (onStudio && typeof renderStudio === "function") renderStudio();
+    return;
+  }
+  if (onStudio) {
+    if (!started) { started = true; Live.start(); }
+    hideRecenter();
+    if (typeof closeMenu === "function") closeMenu();
+    if (typeof render === "function") render();
+    studioNeedsScroll = true;
+    if (typeof renderStudio === "function") renderStudio();
     return;
   }
   if (!me) {
@@ -396,7 +403,7 @@ function hideRecenter() { const b = $("#recenter"); if (b) b.classList.add("hidd
 function syncRecenter() {
   const btn = $("#recenter");
   if (!btn) return;
-  const onMain = !!(me && view !== "sched" && !$("#main").classList.contains("hidden"));
+  const onMain = !!(me && view === "home" && !$("#main").classList.contains("hidden"));
   btn.classList.toggle("hidden", !(onMain && $("#card") && !cardInView()));
   syncBrk();
 }
@@ -493,7 +500,7 @@ function renderFloorPairs() {
   }
 }
 function render() {
-  if (!me || view === "sched" || view === "map" || view === "studio") return;
+  if (!me || view === "sched" || view === "map") return;
   renderSchedHint();
   if (typeof Alerts !== "undefined") Alerts.sync();
   if (live) {
@@ -515,6 +522,7 @@ function render() {
   }
   renderFloorPairs();
   $("#meName").textContent = me.name;
+  if (view === "studio") return;
   const cur = live ? live.currentHeat : 1;
   const pastHeats = me.heats.filter((h) => h.n < cur), up = me.heats.filter((h) => h.n >= cur), nx = up[0], restHeats = up.slice(1);
   const aw = awards.filter((a) => a.afterHeat >= cur);
@@ -641,7 +649,7 @@ async function openStudio() {
   if (!studioData) await loadStudio();
   view = "studio"; show();
 }
-function closeStudio() { view = "home"; show(); }
+function closeStudio() { view = "home"; studioSeenFloor = null; show(); if (typeof render === "function") render(); }
 function studioRows() {
   if (!studioData) return [];
   return filterStudioHeats(studioData.heats, { studios: studiosForView(studioView), studentId: studioStudent, sessionId: studioSession });
@@ -723,18 +731,30 @@ function renderStudio() {
     const day = h.day && h.day !== dayLbl ? `<div class="dayh">${esc(h.day)}</div>` : "";
     if (h.day) dayLbl = h.day;
     const past = onAw ? h.n <= Number(live.awards.afterHeat) : h.n < cur;
-    const now = !onAw && h.n === cur;
+    const isFloor = !onAw && cur && h.n === cur;
     const rawT = (typeof displayTime === "function") ? displayTime(h, past) : (h.time || "");
     const time = rawT ? String(rawT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase()) : "";
-    const bits = [`Heat ${h.n}`];
-    if (h.dance) bits.push(esc(abbr(h.dance)));
-    if (time) bits.push(esc(time));
+    const dance = [h.dance ? esc(abbr(h.dance)) : "", time ? esc(time) : ""].filter(Boolean).join(" · ");
     const hi = mine && mine.n === h.n ? mine : null;
-    const nowTag = now && !hi ? ' <span class="nowtag">Now</span>' : "";
+    const ownLater = hi && !isFloor && hi.cls;
     const tag = hi ? `<div class="tag">${esc(hi.tag)}</div>` : "";
     const couples = `<div class="hpairs">${(h.couples || []).map((c) => { const st = coupleStudioTag(c.studio); return `<div>${esc(coupleText(c))}${st ? `<span class="stag">${esc(st)}</span>` : ""}</div>`; }).join("") || "<div>No one yet</div>"}</div>`;
-    return day + `<div class="row${past && !hi ? " past" : ""}${hi ? " card " + hi.cls : ""}" data-n="${h.n}">${tag}<div class="hline">${bits.join(" · ")}${nowTag}</div>${couples}</div>`;
+    const cls = `row${past && !isFloor && !ownLater ? " past" : ""}${isFloor ? " onfloor" : ""}${ownLater ? " card " + hi.cls : ""}`;
+    return day + `<div class="${cls}" data-n="${h.n}">${tag}<span class="main"><span class="hline">Heat ${h.n}</span>${dance ? `<span class="dline">${dance}</span>` : ""}</span>${couples}</div>`;
   }).join("") || `<p class="hint" style="color:var(--mut)">${studioView === "lo" && !studioStudent && !studioSession ? "No Lake Oswego heats yet." : "No heats match these filters."}</p>`;
+  scrollStudioFloor(studioNeedsScroll);
+  studioNeedsScroll = false;
+}
+let studioSeenFloor = null, studioNeedsScroll = false;
+function scrollStudioFloor(force) {
+  if (view !== "studio") return;
+  const el = document.querySelector("#studioList .row.onfloor");
+  const n = live && !live.awards ? Number(live.currentHeat) : null;
+  if (!el || !n) { if (force) studioSeenFloor = null; return; }
+  if (!force && n === studioSeenFloor) return;
+  studioSeenFloor = n;
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ block: n <= 1 ? "nearest" : "center", behavior: reduce ? "auto" : "smooth" });
 }
 function placeMenu() {
   const btn = $("#menuBtn"), menu = $("#menuSheet");
@@ -987,8 +1007,8 @@ const Alerts = (() => {
   $("#menuSched").onclick = () => { closeMenu(); openSched(); };
   $("#menuMap").onclick = () => { closeMenu(); openMap(); };
   $("#backMap").onclick = closeMap;
+  $("#menuHeats").onclick = () => { closeMenu(); if (view !== "home") { view = "home"; studioSeenFloor = null; show(); if (typeof render === "function") render(); } };
   $("#menuStudio").onclick = () => { closeMenu(); openStudio(); };
-  $("#backStudio").onclick = closeStudio;
   $("#studioTog").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-view]"); if (b) setStudioView(b.dataset.view);
   });
@@ -1002,7 +1022,7 @@ const Alerts = (() => {
   return { sync, afterSignIn };
 })();
 Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting" : "Offline"; });
-Live.onState((st) => { live = st; renderBanner(); const bump = dataVer != null && st.dataVersion != null && st.dataVersion !== dataVer; dataVer = st.dataVersion; if (bump) refreshProgram(); else if (view === "sched") renderSched(); else if (view === "studio") renderStudio(); else render(); });
+Live.onState((st) => { live = st; renderBanner(); const bump = dataVer != null && st.dataVersion != null && st.dataVersion !== dataVer; dataVer = st.dataVersion; if (bump) refreshProgram(); else if (view === "sched") renderSched(); else if (view === "studio") { render(); renderStudio(); } else render(); });
 annRO.observe($("#banner"));
 started = true; Live.start();
 if (localStorage.getItem("simpleStaffId")) signInStaff(localStorage.getItem("simpleStaffId"));
