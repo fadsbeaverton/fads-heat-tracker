@@ -33,7 +33,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.ok(/text\/html/.test(page.typ));
   assert.ok(/id="next"/.test(page.text) && /id="prev"/.test(page.text) && /id="jump"/.test(page.text));
   assert.ok(/id="heatList"/.test(page.text) && /id="pinTop"/.test(page.text));
-  assert.ok(/id="annOpen"/.test(page.text) && /id="annSheet"/.test(page.text) && /id="annBg"/.test(page.text) && /id="annPost"/.test(page.text), "Announce dropdown is on the page");
+  assert.ok(/id="annOpen"/.test(page.text) && /id="annSheet"/.test(page.text) && /id="annBg"/.test(page.text) && /id="annPost"/.test(page.text), "Announcement dropdown is on the page");
+  assert.ok(/>\s*Announcement\s*</.test(page.text) && /id="annTip"/.test(page.text) && /Type an announcement/.test(page.text), "trigger is labeled Announcement with a hint and clear placeholder");
   assert.ok(!/Scratch|Setup/.test(page.text), "no scratch or setup controls on the page");
   ok("page is only at /emcee/<token>; raw path and bad token 404");
 

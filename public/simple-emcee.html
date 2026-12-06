@@ -7,13 +7,18 @@
 :root{--ink:#111;--mut:#8a8a8a;--line:#ececec;--now:#2ecc71;--topH:calc(34px + env(safe-area-inset-top));--actsH:80px}
 *{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;touch-action:manipulation}
 .wrap{max-width:520px;margin:0 auto;padding:0 24px calc(var(--actsH) + 16px + env(safe-area-inset-bottom));min-height:100vh}
-.top{display:flex;justify-content:space-between;align-items:flex-end;height:var(--topH);padding-bottom:6px;font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;position:sticky;top:0;left:0;right:0;z-index:7;background:#fff;background-color:#fff;width:100%;gap:12px;padding-left:max(24px,calc((100% - 520px)/2 + 24px));padding-right:max(24px,calc((100% - 520px)/2 + 24px))}
+.top{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;height:auto;padding-top:env(safe-area-inset-top);padding-bottom:10px;font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:visible;position:sticky;top:0;left:0;right:0;z-index:7;background:#fff;background-color:#fff;width:100%;gap:8px;padding-left:max(24px,calc((100% - 520px)/2 + 24px));padding-right:max(24px,calc((100% - 520px)/2 + 24px))}
+.top-line{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:18px}
 #hdr{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
-.top-r{display:flex;align-items:center;gap:12px;flex-shrink:0}
-.annbtn{background:none;border:0;color:var(--ink);font-size:13px;font-weight:700;padding:0;height:18px;line-height:18px;border-radius:0;letter-spacing:.01em;position:relative}
-.annbtn .adot{display:none;position:absolute;top:1px;right:-7px;width:6px;height:6px;border-radius:50%;background:var(--ink)}
-.annbtn.has .adot{display:block}
-.annbtn.open{position:relative;z-index:32}
+.ann-row{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.annbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px 0 14px;background:#111;color:#fff;font-size:16px;font-weight:800;border:0;border-radius:999px;letter-spacing:.01em;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.annbtn:active{background:#333;transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.annbtn:active{transform:none}}
+.annbtn.open{z-index:32}
+.annbtn .ann-ico{width:18px;height:18px;flex-shrink:0;display:block;fill:currentColor}
+.annbtn .abadge{display:none;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#fff;color:#111;border-radius:999px;padding:2px 7px;line-height:1.2}
+.annbtn.has .abadge{display:inline-block}
+.ann-tip{font-size:13px;font-weight:500;color:var(--mut);line-height:1.3;white-space:normal;max-width:100%}
 .menu-bg{position:fixed;inset:0;z-index:30;background:transparent}
 .menu-bg.hidden{display:none}
 .ann-menu{position:fixed;z-index:31;top:0;left:0;min-width:260px;width:min(280px,calc(100vw - 16px));max-width:min(280px,calc(100vw - 16px));margin:0;padding:8px 0 6px;background:#fff;border:1.5px solid var(--ink);border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.1);transform-origin:top right;display:flex;flex-direction:column;box-sizing:border-box}
@@ -21,12 +26,12 @@
 @keyframes menuIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.menu-bg:not(.hidden) .ann-menu{animation:none}}
 .ann-menu .ann-head{font-size:16px;font-weight:700;padding:7px 14px 8px;color:var(--ink)}
-.ann-menu textarea{width:calc(100% - 28px);margin:0 14px;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;outline:none;resize:vertical;min-height:56px;max-height:88px;text-align:left;line-height:1.35;display:block}
+.ann-menu textarea{width:calc(100% - 28px);margin:0 14px;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;outline:none;resize:vertical;min-height:64px;max-height:96px;text-align:left;line-height:1.35;display:block}
 .ann-menu textarea:focus{border-color:var(--ink)}
-.ann-menu .row{display:flex;gap:8px;margin:8px 14px 0}
-.ann-menu .row button{flex:1;padding:10px 8px;font-size:15px;font-weight:700;border-radius:10px}
-#annPost{background:var(--ink);color:#fff}
-#annClear{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.ann-menu .row{display:flex;gap:8px;margin:10px 14px 0;align-items:stretch}
+.ann-menu .row button{padding:14px 12px;font-weight:800;border-radius:14px}
+#annPost{flex:1.8;background:var(--ink);color:#fff;font-size:17px}
+#annClear{flex:1;background:#fff;color:var(--ink);border:1.5px solid var(--line);font-size:15px;font-weight:700}
 #annList{margin:0 0 2px;padding:0 14px 0 28px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0}
 .annitem{display:flex;align-items:flex-start;gap:8px;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .annitem:last-child{border-bottom:0}
@@ -87,7 +92,17 @@ input:focus{border-color:var(--ink)}
 </style>
 </head>
 <body>
-<div class="top"><span id="hdr">Heat Tracker</span><span class="top-r"><button type="button" id="annOpen" class="annbtn" aria-expanded="false" aria-haspopup="dialog">Announce<i class="adot" id="annDot"></i></button><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></span></div>
+<div class="top" id="top">
+  <div class="top-line"><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
+  <div class="ann-row">
+    <button type="button" id="annOpen" class="annbtn" aria-expanded="false" aria-haspopup="dialog">
+      <svg class="ann-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3.6 3.6 0 0 0-3.6 3.6v6.2a3.6 3.6 0 1 0 7.2 0V5.6A3.6 3.6 0 0 0 12 2z"/><path d="M6.2 11.2a5.8 5.8 0 0 0 11.6 0h-1.7a4.1 4.1 0 0 1-8.2 0H6.2z"/><path d="M11.15 17.1V20H8.4v1.8h7.2V20h-2.75v-2.9h-1.7z"/></svg>
+      Announcement
+      <span class="abadge" id="annLive">Live</span>
+    </button>
+    <div class="ann-tip" id="annTip">Tap to post a message to everyone</div>
+  </div>
+</div>
 <div class="wrap">
   <div class="pin" id="pinTop">
     <div class="lbl" id="nowKick">Now on the floor</div>
@@ -116,7 +131,7 @@ input:focus{border-color:var(--ink)}
 <div id="annBg" class="menu-bg hidden">
   <div class="ann-menu" id="annSheet" role="dialog" aria-labelledby="annTitle">
     <div class="ann-head" id="annTitle">Announcements</div>
-    <textarea id="annText" maxlength="200" rows="3" placeholder="Message to all students"></textarea>
+    <textarea id="annText" maxlength="200" rows="3" placeholder="Type an announcement…"></textarea>
     <div class="row"><button type="button" id="annPost">Post</button><button type="button" id="annClear">Clear all</button></div>
     <div id="annHint" class="hidden">Editing this announcement</div>
     <div id="annEmpty" class="hidden">No announcements</div>
@@ -265,7 +280,33 @@ function askConfirm(msg, payload) {
 }
 function closeDlg() { pendingJump = null; pendingFn = null; $("#dlgBg").classList.add("hidden"); }
 function anns() { return (live && live.announcements) || []; }
-function syncAnnDot() { $("#annOpen").classList.toggle("has", anns().length > 0); }
+function syncAnnDot() {
+  const n = anns().length;
+  const btn = $("#annOpen");
+  if (btn) {
+    btn.classList.toggle("has", n > 0);
+    btn.setAttribute("aria-label", n ? "Announcement, " + n + " live" : "Announcement");
+  }
+}
+const ANN_TIP_KEY = "emceeAnnHintSeen";
+function tipSeen() { try { return localStorage.getItem(ANN_TIP_KEY) === "1"; } catch (e) { return false; } }
+function syncTopH() {
+  const top = $("#top");
+  if (!top) return;
+  const h = Math.ceil(top.getBoundingClientRect().height);
+  if (h) document.documentElement.style.setProperty("--topH", h + "px");
+}
+function hideAnnTip() {
+  const tip = $("#annTip");
+  if (tip) tip.classList.add("hidden");
+  try { localStorage.setItem(ANN_TIP_KEY, "1"); } catch (e) {}
+  syncTopH();
+}
+function showAnnTipIfNeeded() {
+  const tip = $("#annTip");
+  if (tip) tip.classList.toggle("hidden", tipSeen());
+  syncTopH();
+}
 function renderAnnList() {
   const list = anns().slice().reverse();
   $("#annEmpty").classList.toggle("hidden", list.length > 0);
@@ -304,6 +345,7 @@ function placeAnn() {
   menu.style.maxHeight = Math.max(160, Math.floor(actsTop - (r.bottom + 4) - 8)) + "px";
 }
 function openAnn() {
+  hideAnnTip();
   renderAnnList();
   const bg = $("#annBg"), btn = $("#annOpen");
   if (bg) bg.classList.remove("hidden");
@@ -455,7 +497,7 @@ addEventListener("scroll", () => {
   if (!pillRaf) pillRaf = requestAnimationFrame(() => { pillRaf = 0; syncPill(); onAnnMove(); });
 }, { passive: true });
 $("#recenter").onclick = () => { followNext = true; scrollToCur(true); };
-addEventListener("resize", () => { sizeActs(); sizeListSpace(); onAnnMove(); });
+addEventListener("resize", () => { sizeActs(); syncTopH(); sizeListSpace(); onAnnMove(); });
 
 async function loadProgram() {
   try {
@@ -476,5 +518,6 @@ Live.onState((st) => {
 });
 Live.start();
 sizeActs();
+showAnnTipIfNeeded();
 </script>
 </body></html>
