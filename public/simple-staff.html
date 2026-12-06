@@ -8,7 +8,13 @@
 *{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 .wrap{max-width:520px;margin:0 auto;padding:0 24px 88px}
 :root{--topH:calc(28px + env(safe-area-inset-top))}
-.top{display:flex;justify-content:space-between;align-items:flex-start;height:var(--topH);padding-top:calc(6px + env(safe-area-inset-top));font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:7;background:#fff}
+.top{display:grid;grid-template-columns:1fr auto;grid-template-areas:"hdr live";align-items:flex-start;column-gap:12px;height:var(--topH);padding-top:calc(6px + env(safe-area-inset-top));font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:7;background:#fff}
+.top .who{display:none;grid-area:who;min-width:0;margin:0}
+#hdr{grid-area:hdr;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.top .live{grid-area:live;flex:0 0 auto}
+.top.in{grid-template-areas:"who live" "hdr hdr";align-items:center;height:auto;padding-bottom:8px}
+.top.in .who{display:flex;align-items:center;gap:8px;margin:0}
+.top.in #hdr{padding-top:1px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--now)}.dot.off{background:#e55}
 .floor{position:sticky;top:calc(var(--topH) + var(--annH,0px));z-index:5;background:#fff;box-shadow:0 -40px 0 40px #fff;margin:0 0 14px;border:2px solid var(--ink);border-radius:16px;padding:8px 16px 8px;cursor:pointer;-webkit-user-select:none;user-select:none}
@@ -35,7 +41,7 @@ input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font
 .go{display:block;width:100%;margin-top:12px;padding:18px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-size:19px;font-weight:700}
 .err{color:#e55;min-height:24px;margin-top:10px;text-align:center}
 .schedhint{font-size:12px;line-height:16px;font-weight:500;color:#888;margin:4px 2px 0}
-.who{display:flex;align-items:center;gap:8px;margin-bottom:12px}.who b{font-size:19px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who{display:flex;align-items:center;gap:8px;margin:0}.who b{font-size:19px;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menubtn{flex:0 0 auto;display:inline-flex;flex-direction:column;justify-content:center;gap:3px;width:28px;height:28px;margin:0 0 0 -4px;padding:6px 6px;border:0;background:none;cursor:pointer}
 .menubtn i{display:block;width:16px;height:1.5px;background:var(--ink);border-radius:1px}
 .link{background:none;border:0;color:var(--mut);font-size:15px;text-decoration:underline;padding:0}
@@ -120,7 +126,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 .recenter{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;letter-spacing:.01em;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.2);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.recenter{transition:none}}
 </style></head><body><div class="wrap">
-<div class="top" id="top"><span id="hdr">Heat Tracker</span><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
+<div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
 <div id="banner" class="annstack hidden" role="status"></div>
 
 <div id="signin" class="signin hidden">
@@ -137,7 +143,6 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 <div id="main" class="hidden">
   <div class="floor" id="floorCard" role="button" tabindex="0" aria-expanded="false" aria-label="Now on the floor, tap to see who is dancing"><div class="fl1"><small>Now on the floor</small><span class="fchev" aria-hidden="true"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div><div id="floorPairs" class="fpairs hidden"></div></div>
   <div class="schedhint hidden" id="schedHint"></div>
-  <div class="who"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div>
   <div id="studio" class="hidden">
     <h2>Studio heats</h2>
     <div class="sfilters">
@@ -226,10 +231,19 @@ async function refreshProgram() {
   if (view === "sched") renderSched(); else if (view === "studio") renderStudio(); else render();
 }
 loadProgram().then(() => { if (view === "sched") renderSched(); else render(); }).catch(() => {});
+function syncTopH() {
+  const top = $("#top");
+  const h = (top && !top.classList.contains("hidden")) ? top.offsetHeight : 0;
+  if (h) document.documentElement.style.setProperty("--topH", h + "px");
+}
 function show() {
   const onSched = view === "sched", onMap = view === "map", onStudio = view === "studio";
   const overlay = onSched || onMap;
-  $("#top").classList.toggle("hidden", overlay);
+  $("#top").classList.toggle("hidden", overlay && !me);
+  $("#top").classList.toggle("in", !!me);
+  if ($("#backSched")) $("#backSched").classList.toggle("hidden", !!me);
+  if ($("#backMap")) $("#backMap").classList.toggle("hidden", !!me);
+  syncTopH();
   $("#signin").classList.toggle("hidden", !!me || overlay);
   $("#main").classList.toggle("hidden", !me || overlay);
   $("#sched").classList.toggle("hidden", !onSched);
@@ -803,6 +817,7 @@ const annRO = new ResizeObserver(() => {
   annHPrev = h;
 });
 const floorEl = document.querySelector("#main .floor");
+if (typeof ResizeObserver === "function") { const topEl = $("#top"); if (topEl) new ResizeObserver(syncTopH).observe(topEl); }
 const floorRO = new ResizeObserver(() => { document.documentElement.style.setProperty("--floorH", (floorEl ? floorEl.offsetHeight : 0) + "px"); });
 if (floorEl) floorRO.observe(floorEl);
 function renderBanner() {
