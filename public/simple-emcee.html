@@ -2,12 +2,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Emcee · Heat Tracker</title><meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/icon-emcee-v2-192.png?v=2"><link rel="apple-touch-icon" href="/icon-emcee-v2-180.png?v=2" sizes="180x180">
-<script>(function(){var m=location.pathname.match(/^\/emcee\/([^/]+)\/?$/);if(m){var l=document.createElement("link");l.rel="manifest";l.href="/emcee-manifest.webmanifest?v=2&t="+m[1];document.head.appendChild(l);}})();</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Emcee">
+<script>(function(){var m=location.pathname.match(/^\/emcee\/([^/]+)\/?$/);if(m){var l=document.createElement("link");l.rel="manifest";l.href="/emcee-manifest.webmanifest?v=2&t="+m[1];document.head.appendChild(l);}})();</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Emcee">
 <style>
 :root{--ink:#111;--mut:#8a8a8a;--line:#ececec;--now:#2ecc71;--topH:calc(34px + env(safe-area-inset-top));--actsH:80px}
 *{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;touch-action:manipulation}
 .wrap{max-width:520px;margin:0 auto;padding:0 24px calc(var(--actsH) + 16px + env(safe-area-inset-bottom));min-height:100vh}
-.top{display:flex;justify-content:space-between;align-items:flex-end;height:var(--topH);padding-bottom:6px;font-size:13px;line-height:18px;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:7;background:#fff;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;height:var(--topH);padding-bottom:6px;font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;position:sticky;top:0;left:0;right:0;z-index:7;background:#fff;background-color:#fff;width:100%;gap:12px;padding-left:max(24px,calc((100% - 520px)/2 + 24px));padding-right:max(24px,calc((100% - 520px)/2 + 24px))}
 #hdr{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
 .top-r{display:flex;align-items:center;gap:12px;flex-shrink:0}
 .annbtn{background:none;border:0;color:var(--ink);font-size:13px;font-weight:700;padding:0;height:18px;line-height:18px;border-radius:0;letter-spacing:.01em;position:relative}
@@ -87,8 +87,8 @@ input:focus{border-color:var(--ink)}
 </style>
 </head>
 <body>
+<div class="top"><span id="hdr">Heat Tracker</span><span class="top-r"><button type="button" id="annOpen" class="annbtn" aria-expanded="false" aria-haspopup="dialog">Announce<i class="adot" id="annDot"></i></button><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></span></div>
 <div class="wrap">
-  <div class="top"><span id="hdr">Heat Tracker</span><span class="top-r"><button type="button" id="annOpen" class="annbtn" aria-expanded="false" aria-haspopup="dialog">Announce<i class="adot" id="annDot"></i></button><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></span></div>
   <div class="pin" id="pinTop">
     <div class="lbl" id="nowKick">Now on the floor</div>
     <div class="num" id="nowHeat">–</div>

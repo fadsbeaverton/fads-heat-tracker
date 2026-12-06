@@ -2,13 +2,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Staff · My Heats</title><meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/icon-staff-v3-192.png?v=3"><link rel="apple-touch-icon" href="/icon-staff-v3-180.png?v=3" sizes="180x180">
-<script>(function(){var m=location.pathname.match(/^\/staff\/([^/]+)\/?$/);if(m){var l=document.createElement("link");l.rel="manifest";l.href="/staff-manifest.webmanifest?v=3&t="+m[1];document.head.appendChild(l);}})();</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Staff">
+<script>(function(){var m=location.pathname.match(/^\/staff\/([^/]+)\/?$/);if(m){var l=document.createElement("link");l.rel="manifest";l.href="/staff-manifest.webmanifest?v=3&t="+m[1];document.head.appendChild(l);}})();</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Staff">
 <style>
 :root{--ink:#111;--mut:#8a8a8a;--line:#ececec;--deck:#ffd84d;--now:#2ecc71;--next:#ff9f43}
 *{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 .wrap{max-width:520px;margin:0 auto;padding:0 24px 88px}
 :root{--topH:calc(28px + env(safe-area-inset-top))}
-.top{display:grid;grid-template-columns:1fr auto;grid-template-areas:"hdr live";align-items:flex-start;column-gap:12px;height:var(--topH);padding-top:calc(6px + env(safe-area-inset-top));font-size:13px;line-height:18px;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:7;background:#fff}
+.top{display:grid;grid-template-columns:1fr auto;grid-template-areas:"hdr live";align-items:flex-start;column-gap:12px;height:var(--topH);padding-top:calc(6px + env(safe-area-inset-top));font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;position:sticky;top:0;left:0;right:0;z-index:7;background:#fff;background-color:#fff;width:100%;padding-left:max(24px,calc((100% - 520px)/2 + 24px));padding-right:max(24px,calc((100% - 520px)/2 + 24px))}
 .top .who{display:none;grid-area:who;min-width:0;margin:0}
 #hdr{grid-area:hdr;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .top .live{grid-area:live;flex:0 0 auto}
@@ -142,8 +142,9 @@ body.has-brk #main{padding-bottom:calc(var(--brkH,40px) + 30px + env(safe-area-i
 body{background:transparent!important}body::before{content:"";position:fixed;top:calc(var(--wmTop,0px) + 16px);bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;margin:0 auto;width:min(86vw,520px);z-index:-1;pointer-events:none;background:url(/logo-bg.png) center/contain no-repeat;opacity:.1}
 .recenter{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;letter-spacing:.01em;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.2);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.recenter{transition:none}}
-</style></head><body><div class="wrap">
+</style></head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
+<div class="wrap">
 <div id="banner" class="annstack hidden" role="status"></div>
 
 <div id="signin" class="signin hidden">
