@@ -4,57 +4,97 @@
 <link rel="icon" href="/icon-emcee-v2-192.png?v=2"><link rel="apple-touch-icon" href="/icon-emcee-v2-180.png?v=2" sizes="180x180">
 <script>(function(){var m=location.pathname.match(/^\/emcee\/([^/]+)\/?$/);if(m){var l=document.createElement("link");l.rel="manifest";l.href="/emcee-manifest.webmanifest?v=2&t="+m[1];document.head.appendChild(l);}})();</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Emcee">
 <style>
-:root{--ink:#111;--mut:#8a8a8a;--line:#ececec}
-*{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-.wrap{max-width:560px;margin:0 auto;padding:0 20px calc(160px + env(safe-area-inset-bottom))}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 0 10px;font-size:13px;line-height:18px;color:var(--mut)}
+:root{--ink:#111;--mut:#8a8a8a;--line:#ececec;--now:#2ecc71;--topH:calc(34px + env(safe-area-inset-top));--actsH:80px}
+*{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;touch-action:manipulation}
+.wrap{max-width:520px;margin:0 auto;padding:0 24px calc(var(--actsH) + 16px + env(safe-area-inset-bottom));min-height:100vh}
+.top{display:flex;justify-content:space-between;align-items:flex-end;height:var(--topH);padding-bottom:6px;font-size:13px;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:7;background:#fff}
 #hdr{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:6px;vertical-align:1px}
-.dot.on{background:#2ecc71}.dot.off{background:#e55}.dot.re{background:#f5a623}
-.now{border:2px solid var(--ink);border-radius:20px;padding:16px 18px 18px;margin:4px 0 16px}
-.now .kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);line-height:16px}
-.now .heat{font-size:52px;line-height:1.05;font-weight:800;letter-spacing:-.03em;margin:6px 0 0;font-variant-numeric:tabular-nums}
-.now .heat.long{font-size:40px}.now .heat.xlong{font-size:32px}
-.now .dance{font-size:26px;line-height:1.2;font-weight:700;margin-top:6px}
-.now .note{font-size:16px;font-weight:600;color:var(--mut);margin-top:4px}
-.pairs{margin:14px 0 0;font-size:22px;line-height:1.35;font-weight:600}
-.pairs div{margin:0 0 8px}
+.dot.on{background:var(--now)}.dot.off{background:#e55}.dot.re{background:#f5a623}
+.pin{position:sticky;top:var(--topH);z-index:5;background:#fff;margin:0 -24px;padding:2px 24px 10px;box-shadow:0 10px 12px -10px rgba(0,0,0,.12)}
+.lbl{text-align:center;margin-top:8px;font-size:12px;line-height:16px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.num{text-align:center;font-size:72px;font-weight:800;height:76px;line-height:76px;letter-spacing:-.03em;margin:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.num.awards{font-size:30px;line-height:36px;letter-spacing:-.02em;padding-top:4px;height:auto}
+.num .aw2{display:block;font-size:15px;line-height:22px;font-weight:600;color:var(--mut);letter-spacing:0}
+.of{text-align:center;color:var(--mut);font-size:17px}.of:empty{display:none}
+.dance{text-align:center;font-size:17px;font-weight:700;margin:2px 0 6px}
+.dance:empty{display:none}
+.pairs{font-size:16px;line-height:1.35;font-weight:600;max-height:28vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.pairs div{margin:0 0 4px}
 .pairs .scr{color:var(--mut);font-weight:500}
 .pairs .scr s{text-decoration:line-through}
-.preview{border:2px solid var(--line);border-radius:16px;padding:12px 16px 14px;margin:0 0 18px}
-.preview .kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
-.preview .heat{font-size:22px;font-weight:800;margin-top:4px;letter-spacing:-.02em}
-.preview .dance{font-size:16px;font-weight:600;color:var(--mut);margin-top:2px}
-.preview .pairs{margin:8px 0 0;font-size:16px;font-weight:500;color:var(--ink)}
-.preview .pairs div{margin:0 0 4px}
-.preview.hidden,.now .note.hidden{display:none}
-.acts{position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#fff0, #fff 14px, #fff)}
-.btn{display:block;width:100%;border:0;border-radius:18px;cursor:pointer;font:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-.btn.next{background:var(--ink);color:#fff;font-size:24px;font-weight:800;height:72px;margin:0}
-.btn.back{background:#fff;color:var(--ink);border:2px solid var(--line);font-size:17px;font-weight:700;height:48px;margin:10px 0 0}
-.btn:disabled{opacity:.4}
-.btn.next:disabled{opacity:.55}
+.heats{margin-top:16px}
+.heats .lbl2{font-size:15px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.heats .dayh{color:var(--ink);font-weight:800;margin:18px 0 10px}
+.heat{border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.heat.cur{border-color:var(--ink)}
+.heat.past,.heat.past .nm,.heat.past .cps,.heat.past .cp{color:var(--mut)}
+.heat .hd{display:flex;align-items:baseline;gap:10px}
+.heat .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.heat .cps{font-size:14px;color:var(--ink);margin-top:4px}
+.heat .cp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
+.heat .cp.scr{color:var(--mut)}.heat .cp.scr s{text-decoration:line-through}
+.heat .onfl{color:var(--ink);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em;flex-shrink:0;padding-top:2px}
+.brkdiv{display:flex;align-items:center;gap:10px;margin:2px 4px 12px;font-size:12px;font-weight:600;color:var(--mut);white-space:normal;text-align:center;cursor:pointer}
+.brkdiv::before,.brkdiv::after{content:"";flex:1;border-top:1px solid #d6d6d6}
+.brkdiv span{max-width:80%}
+.brkdiv.cur{color:var(--ink);font-weight:800}
+.brkdiv.cur::before,.brkdiv.cur::after{border-top:2px solid var(--ink)}
+#heatList{overflow-anchor:none;padding-bottom:8px}
+/* Exact admin control row, fixed to the bottom (iPhone safe area). */
+.acts{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;padding:8px 24px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -10px 12px -10px rgba(0,0,0,.12)}
+.acts-inner{max-width:520px;margin:0 auto}
+button{font:inherit;border:0;border-radius:18px;cursor:pointer;touch-action:manipulation}
+input{font:inherit;font-size:17px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;outline:none;background:#fff;width:100%;-webkit-user-select:text;user-select:text}
+input:focus{border-color:var(--ink)}
+.controls{margin-top:0;display:flex;gap:8px;align-items:stretch}.btns{display:flex;gap:8px;flex:1;min-width:0}
+.btns button{flex:1;min-width:0;height:54px;padding:0 6px;font-size:19px;font-weight:800;border-radius:16px;white-space:nowrap}
+#prev{background:var(--line);color:var(--ink)}#next{flex:1.45;background:var(--now);color:var(--ink)}
+.jump{display:flex;flex-direction:column;gap:4px;flex:0 0 72px}
+.jump input{width:100%;height:25px;font-size:16px;padding:0 4px;border-width:1.5px;border-radius:8px;text-align:center}
+.jump button{height:25px;background:none;border:1.5px solid var(--line);border-radius:8px;padding:0;font-size:13px;font-weight:600;flex:0 0 auto}
+.btns button:disabled,.jump button:disabled{opacity:.45}
+.hidden{display:none!important}
+.hint{color:var(--mut);font-size:15px;margin:0}
+.recenter{position:fixed;left:50%;bottom:calc(var(--actsH) + 10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;letter-spacing:.01em;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.2);cursor:pointer}
+.dlg-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:flex;align-items:center;justify-content:center;padding:24px}
+.dlg{background:#fff;border-radius:20px;padding:22px 20px 16px;width:100%;max-width:320px}
+.dlg p{font-size:19px;font-weight:700;margin:0 0 16px;text-align:center;line-height:1.3}
+.dlg .row{display:flex;gap:10px}
+.dlg .row button{flex:1;padding:14px;font-weight:700;border-radius:16px;font-size:17px}
+.dlg .no{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.dlg .yes{background:var(--ink);color:#fff}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top"><span id="hdr">Heat Tracker</span><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
-  <div class="now" id="now">
-    <div class="kicker" id="nowKick">Now on the floor</div>
-    <div class="heat" id="nowHeat">Heat –</div>
+  <div class="pin" id="pinTop">
+    <div class="lbl" id="nowKick">Now on the floor</div>
+    <div class="num" id="nowHeat">–</div>
+    <div class="of" id="of"></div>
     <div class="dance" id="nowDance"></div>
-    <div class="note hidden" id="nowNote"></div>
     <div class="pairs" id="nowPairs"></div>
   </div>
-  <div class="preview hidden" id="preview">
-    <div class="kicker" id="preKick">Up next</div>
-    <div class="heat" id="preHeat"></div>
-    <div class="dance" id="preDance"></div>
-    <div class="pairs" id="prePairs"></div>
+  <div class="heats">
+    <div class="lbl2">Heats</div>
+    <div id="heatList"></div>
+    <div id="listSpace" aria-hidden="true"></div>
   </div>
-  <div class="acts">
-    <button type="button" class="btn next" id="next">Next heat</button>
-    <button type="button" class="btn back" id="back">Back</button>
+</div>
+<div class="acts" id="acts">
+  <div class="acts-inner">
+    <div class="controls">
+      <div class="btns"><button type="button" id="prev">◀ Prev</button><button type="button" id="next">Next ▶</button></div>
+      <div class="jump"><input id="jump" type="number" inputmode="numeric" placeholder="Heat #" aria-label="Heat number"><button type="button" id="jumpGo">Jump</button></div>
+    </div>
+  </div>
+</div>
+<button type="button" id="recenter" class="recenter hidden">Back to current heat</button>
+<div id="dlgBg" class="dlg-bg hidden" role="dialog" aria-modal="true" aria-labelledby="dlgMsg">
+  <div class="dlg">
+    <p id="dlgMsg"></p>
+    <div class="row"><button type="button" class="no" id="dlgNo">Cancel</button><button type="button" class="yes" id="dlgYes">Yes</button></div>
   </div>
 </div>
 <script src="/live.js"></script>
@@ -68,104 +108,128 @@ function emceeTok() {
   } catch { return ""; }
 }
 const tok = emceeTok();
-let live = null, program = { breaks: [] }, busyUntil = 0, inFlight = false, dataVer = null;
+let live = null, program = { heats: [], breaks: [] }, busyUntil = 0, inFlight = false, dataVer = null;
 const DELAY = 1000;
 function coupleText(c) {
   const names = [c && c.lead, c && c.follow].filter(Boolean).join(" & ");
   const num = c && c.number != null ? String(c.number).replace(/^#+/, "").trim() : "";
   return (num ? num + " - " + names : names) || "No one yet";
 }
-const coupleDiv = (c) => c && c.scratched
-  ? `<div class="scr"><s>${esc(coupleText(c))}</s></div>`
-  : `<div>${esc(coupleText(c))}</div>`;
-function pairsHtml(couples) {
-  const list = couples || [];
-  return list.length ? list.map(coupleDiv).join("") : "";
+const coupleDiv = (c, cls) => {
+  const t = esc(coupleText(c));
+  return c && c.scratched ? `<div class="${cls || ""} scr"><s>${t}</s></div>` : `<div class="${cls || ""}">${t}</div>`;
+};
+function realCouples(couples) {
+  return (couples || []).filter((c) => c && (c.lead || c.follow || c.number));
+}
+function pairsHtml(couples, cls) {
+  const list = realCouples(couples);
+  return list.length ? list.map((c) => coupleDiv(c, cls)).join("") : (cls ? `<div class="${cls}">No one yet</div>` : `<div>No one yet</div>`);
 }
 function danceLine(h) {
   if (!h) return "";
   return [h.dance, h.style].filter(Boolean).join(" · ");
 }
-function sizeHeat(el, text) {
-  const L = String(text || "").length;
-  el.classList.toggle("long", L > 16 && L <= 22);
-  el.classList.toggle("xlong", L > 22);
-}
-function breakAfter(n) {
-  return (program.breaks || []).find((b) => Number(b.afterHeat) === Number(n)) || null;
-}
 function brkTitle(b) {
   if (!b) return "Break";
   return b.head || b.title || b.label || "Break";
 }
-function previewOf(st) {
-  if (!st) return null;
-  if (st.awards) return (st.deck && st.deck[0]) || null; // leaving a break → next heat
-  const br = breakAfter(st.currentHeat);
-  if (br) return { kind: "break", title: brkTitle(br), afterHeat: br.afterHeat };
-  return (st.deck && st.deck[0]) || null;
+function brkLine(b, now) {
+  if (!b) return "Break";
+  const head = brkTitle(b);
+  return head + (b.afterHeat != null ? " after Heat " + Number(b.afterHeat) : "") + (now ? " · Now" : "");
+}
+function floorKey(st) {
+  if (!st) return "";
+  return st.awards ? "a" + st.awards.afterHeat : "h" + st.currentHeat;
+}
+function heatOf(n) {
+  return (program.heats || []).find((h) => h.n === Number(n)) || null;
+}
+function breakAfter(n) {
+  return (program.breaks || []).find((b) => Number(b.afterHeat) === Number(n)) || null;
 }
 function renderNow(st) {
   const floor = st.floor || {}, awards = st.awards;
-  const heatEl = $("#nowHeat"), danceEl = $("#nowDance"), noteEl = $("#nowNote"), pairs = $("#nowPairs"), kick = $("#nowKick");
+  const heatEl = $("#nowHeat"), danceEl = $("#nowDance"), pairs = $("#nowPairs"), kick = $("#nowKick"), of = $("#of");
+  const total = st.total || (program.heats || []).length;
   if (awards || (floor && floor.kind === "break")) {
     const a = awards || floor;
     const head = brkTitle(a);
     kick.textContent = "Now";
-    heatEl.textContent = head;
-    sizeHeat(heatEl, head);
+    heatEl.classList.add("awards");
+    heatEl.innerHTML = esc(head) + (a.afterHeat != null ? `<span class="aw2">after Heat ${Number(a.afterHeat)}</span>` : "");
     danceEl.textContent = "";
-    noteEl.textContent = a.afterHeat != null ? "after Heat " + Number(a.afterHeat) : "";
-    noteEl.classList.toggle("hidden", !noteEl.textContent);
+    of.textContent = "";
     pairs.innerHTML = "";
   } else {
-    const n = floor.n || st.currentHeat;
-    const title = "Heat " + n;
+    const n = (floor && floor.n) || st.currentHeat;
     kick.textContent = "Now on the floor";
-    heatEl.textContent = title;
-    sizeHeat(heatEl, title);
-    danceEl.textContent = danceLine({ dance: floor.dance || (st.now && st.now.dance) || "", style: floor.style || (st.now && st.now.style) || "" });
-    noteEl.textContent = "";
-    noteEl.classList.add("hidden");
-    pairs.innerHTML = pairsHtml(floor.couples);
+    heatEl.classList.remove("awards");
+    heatEl.textContent = n != null ? String(n) : "–";
+    of.textContent = total ? "of " + total : "";
+    danceEl.textContent = danceLine({ dance: (floor && floor.dance) || (st.now && st.now.dance) || "", style: (floor && floor.style) || (st.now && st.now.style) || "" });
+    const couples = (floor && floor.couples) || (heatOf(n) && heatOf(n).couples) || [];
+    pairs.innerHTML = pairsHtml(couples);
   }
 }
-function renderPreview(st) {
-  const box = $("#preview"), p = previewOf(st);
-  if (!p) { box.classList.add("hidden"); return; }
-  box.classList.remove("hidden");
-  if (p.kind === "break") {
-    $("#preKick").textContent = "Up next";
-    $("#preHeat").textContent = brkTitle(p);
-    $("#preDance").textContent = p.afterHeat != null ? "after Heat " + Number(p.afterHeat) : "";
-    $("#prePairs").innerHTML = "";
-  } else {
-    $("#preKick").textContent = "Up next";
-    $("#preHeat").textContent = "Heat " + p.n;
-    $("#preDance").textContent = danceLine(p);
-    $("#prePairs").innerHTML = pairsHtml(p.couples);
-  }
+function renderList() {
+  const list = $("#heatList");
+  if (!list) return;
+  const heats = program.heats || [];
+  const st = live || {};
+  const cur = st.currentHeat;
+  const onAwards = !!st.awards;
+  const awAfter = st.awards && st.awards.afterHeat;
+  const keep = scrollAnchor();
+  const brkAt = new Map((program.breaks || []).map((b) => [Number(b.afterHeat), b]));
+  let dayLbl = null;
+  list.innerHTML = heats.map((h) => {
+    const dayHd = h.day && h.day !== dayLbl ? `<div class="lbl2 dayh">${esc(h.day)}</div>` : "";
+    if (h.day) dayLbl = h.day;
+    const people = pairsHtml(h.couples, "cp");
+    const on = !onAwards && h.n === cur;
+    const past = onAwards ? h.n <= awAfter : h.n < cur;
+    const showT = (st.times && st.times[h.n]) || h.time;
+    const bits = ["Heat " + h.n + (showT ? " · " + esc(String(showT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "")];
+    if (h.dance) bits.push(esc(h.dance));
+    if (h.style) bits.push(esc(h.style));
+    const bk = brkAt.get(h.n), bon = !!(bk && onAwards && awAfter === h.n);
+    const div = bk ? `<div class="brkdiv${bon ? " cur" : ""}" data-aw="${h.n}"><span>${esc(brkLine(bk, bon))}</span></div>` : "";
+    return dayHd + `<div class="heat${on ? " cur" : past ? " past" : ""}" data-n="${h.n}"><div class="hd"><div class="nm">${bits.join(" · ")}</div>${on ? '<span class="onfl">On floor</span>' : ""}</div><div class="cps">${people}</div></div>` + div;
+  }).join("") || `<p class="hint">No heats yet.</p>`;
+  restoreAnchor(keep);
 }
 function render() {
   if (!live) return;
   renderNow(live);
-  renderPreview(live);
+  renderList();
+  sizeActs();
+  maybeFollow();
+}
+function sizeActs() {
+  const acts = $("#acts");
+  if (acts) document.documentElement.style.setProperty("--actsH", Math.ceil(acts.getBoundingClientRect().height - (parseFloat(getComputedStyle(document.documentElement).paddingBottom) || 0)) + "px");
+  // height includes safe area padding already; use offsetHeight
+  if (acts) document.documentElement.style.setProperty("--actsH", acts.offsetHeight + "px");
 }
 function canTap() { return Date.now() >= busyUntil && !inFlight; }
 function lockBtns(on) {
   $("#next").disabled = on;
-  $("#back").disabled = on;
+  $("#prev").disabled = on;
+  $("#jumpGo").disabled = on;
 }
-async function move(action) {
+async function move(action, extra) {
   if (!canTap()) return;
   inFlight = true;
   busyUntil = Date.now() + DELAY;
   lockBtns(true);
+  followNext = true;
   try {
     const r = await fetch("/api/emcee", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Emcee-Token": tok },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, ...(extra || {}) }),
     });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.state) { live = j.state; render(); }
@@ -174,12 +238,124 @@ async function move(action) {
   const wait = Math.max(0, busyUntil - Date.now());
   setTimeout(() => { if (Date.now() >= busyUntil && !inFlight) lockBtns(false); }, wait);
 }
+let pendingJump = null;
+function askConfirm(msg, payload) {
+  pendingJump = payload;
+  $("#dlgMsg").textContent = msg;
+  $("#dlgBg").classList.remove("hidden");
+}
+function closeDlg() { pendingJump = null; $("#dlgBg").classList.add("hidden"); }
+function askJumpHeat(n) {
+  n = parseInt(n, 10);
+  if (!(n >= 1)) return;
+  const total = (live && live.total) || (program.heats || []).length;
+  if (total && n > total) return;
+  if (live && !live.awards && live.currentHeat === n) return; // already on this heat
+  askConfirm("Move floor to Heat " + n + "?", { action: "jump", heat: n });
+}
+function askJumpBreak(after) {
+  after = parseInt(after, 10);
+  const b = breakAfter(after);
+  if (!b) return;
+  if (live && live.awards && Number(live.awards.afterHeat) === after) return;
+  askConfirm("Move floor to " + brkLine(b) + "?", { action: "jump", breakAfter: after });
+}
+$("#dlgYes").onclick = () => { const p = pendingJump; closeDlg(); if (p) move(p.action, p); };
+$("#dlgNo").onclick = closeDlg;
+$("#dlgBg").onclick = (e) => { if (e.target === $("#dlgBg")) closeDlg(); };
 $("#next").onclick = () => move("next");
-$("#back").onclick = () => move("prev");
+$("#prev").onclick = () => move("prev");
+$("#jumpGo").onclick = () => askJumpHeat($("#jump").value);
+$("#jump").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); askJumpHeat($("#jump").value); } });
+$("#heatList").addEventListener("click", (e) => {
+  const br = e.target.closest("[data-aw]");
+  if (br) { askJumpBreak(br.getAttribute("data-aw")); return; }
+  const h = e.target.closest("[data-n]");
+  if (h) askJumpHeat(h.getAttribute("data-n"));
+});
+
+// Follow the floor unless the emcee has been scrolling the list recently.
+let lastFloorKey = null, followNext = false, followUntil = 0, lastUserScroll = 0, progScroll = false, away = false, pillRaf = 0;
+const IDLE = 4000;
+function curTarget() {
+  const st = live || {};
+  if (st.awards) return document.querySelector('#heatList .brkdiv[data-aw="' + st.awards.afterHeat + '"]') || document.querySelector('#heatList .heat[data-n="' + st.awards.afterHeat + '"]');
+  return document.querySelector('#heatList .heat[data-n="' + st.currentHeat + '"]');
+}
+const panelBottom = () => $("#pinTop").getBoundingClientRect().bottom;
+function sizeListSpace(el) {
+  const sp = $("#listSpace"); if (!sp) return;
+  el = el || curTarget();
+  if (!el) return;
+  const below = sp.getBoundingClientRect().top - el.getBoundingClientRect().top;
+  const actsH = $("#acts") ? $("#acts").offsetHeight : 80;
+  const h = Math.max(0, Math.ceil(window.innerHeight - panelBottom() - actsH - 10 - below));
+  if (sp.style.height !== h + "px") sp.style.height = h + "px";
+}
+function scrollToCur(smooth) {
+  const el = curTarget();
+  if (!el) return false;
+  sizeListSpace(el);
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const y = el.getBoundingClientRect().top + window.scrollY - panelBottom() - 10;
+  followUntil = Date.now() + 900;
+  progScroll = true;
+  $("#recenter").classList.add("hidden");
+  away = false;
+  const far = Math.abs(y - window.scrollY) > window.innerHeight * 2.5;
+  window.scrollTo({ top: Math.max(0, y), behavior: smooth && !reduce && !far ? "smooth" : "auto" });
+  setTimeout(() => { progScroll = false; }, 1000);
+  return true;
+}
+function maybeFollow() {
+  const key = floorKey(live);
+  const first = lastFloorKey == null;
+  const changed = key !== lastFloorKey;
+  lastFloorKey = key;
+  const idle = Date.now() - lastUserScroll > IDLE;
+  if (first || followNext || (changed && idle)) {
+    scrollToCur(!first);
+    followNext = false;
+  }
+  syncPill();
+}
+function syncPill() {
+  const btn = $("#recenter");
+  if (Date.now() < followUntil) { btn.classList.add("hidden"); return; }
+  const el = curTarget();
+  const actsH = $("#acts") ? $("#acts").offsetHeight : 80;
+  let out = true;
+  if (el) {
+    const r = el.getBoundingClientRect();
+    out = r.bottom < panelBottom() + 8 || r.top > window.innerHeight - actsH - 16;
+  }
+  away = out;
+  btn.classList.toggle("hidden", !out);
+}
+function scrollAnchor() {
+  if (window.scrollY <= 0) return null;
+  const pb = panelBottom();
+  const el = [...document.querySelectorAll("#heatList .heat")].find((x) => x.getBoundingClientRect().bottom > pb);
+  return el ? { n: el.dataset.n, top: el.getBoundingClientRect().top } : null;
+}
+function restoreAnchor(k) {
+  if (!k) return;
+  const el = document.querySelector('#heatList .heat[data-n="' + k.n + '"]');
+  if (el) { const d = el.getBoundingClientRect().top - k.top; if (Math.abs(d) > 0.5) window.scrollBy(0, d); }
+}
+addEventListener("scroll", () => {
+  if (!progScroll) lastUserScroll = Date.now();
+  if (!pillRaf) pillRaf = requestAnimationFrame(() => { pillRaf = 0; syncPill(); });
+}, { passive: true });
+$("#recenter").onclick = () => { followNext = true; scrollToCur(true); };
+addEventListener("resize", () => { sizeActs(); sizeListSpace(); });
+
 async function loadProgram() {
   try {
-    const d = await fetch("/api/data", { cache: "no-store" }).then((r) => r.json());
-    program = { breaks: d.breaks || d.awards || [], comp: d.comp };
+    const r = await fetch("/api/emcee", { cache: "no-store", headers: { "X-Emcee-Token": tok } });
+    if (!r.ok) return;
+    const d = await r.json();
+    program = { heats: d.heats || [], breaks: d.breaks || d.awards || [], comp: d.comp };
     if (typeof eventLabel === "function") $("#hdr").textContent = eventLabel(d);
   } catch (e) {}
 }
@@ -191,5 +367,6 @@ Live.onState((st) => {
   render();
 });
 Live.start();
+sizeActs();
 </script>
 </body></html>

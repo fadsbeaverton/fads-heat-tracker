@@ -31,8 +31,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const page = await get("/emcee/" + EMCEE);
   assert.strictEqual(page.s, 200, "emcee link should serve the page");
   assert.ok(/text\/html/.test(page.typ));
-  assert.ok(/Next heat/.test(page.text) && /id="back"/.test(page.text));
-  assert.ok(!/Scratch|Setup|Announcement|Jump/.test(page.text), "no edit/setup/announce controls on the page");
+  assert.ok(/id="next"/.test(page.text) && /id="prev"/.test(page.text) && /id="jump"/.test(page.text));
+  assert.ok(/id="heatList"/.test(page.text) && /id="pinTop"/.test(page.text));
+  assert.ok(!/Scratch|Setup|Announcement/.test(page.text), "no edit/setup/announce controls on the page");
   ok("page is only at /emcee/<token>; raw path and bad token 404");
 
   // Auth: everything mutating rejects staff token and no-auth; emcee token cannot edit or jump
@@ -41,6 +42,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ["emcee staff token", post("/api/emcee", { action: "next" }, { "X-Staff-Token": STAFF })],
     ["emcee wrong token", post("/api/emcee", { action: "next" }, { "X-Emcee-Token": "x".repeat(EMCEE.length) })],
     ["emcee pin as token", post("/api/emcee", { action: "next", pin: PIN })],
+    ["emcee jump no auth", post("/api/emcee", { action: "jump", heat: 3 })],
+    ["emcee jump staff token", post("/api/emcee", { action: "jump", heat: 3 }, { "X-Staff-Token": STAFF })],
     ["control no auth", post("/api/control", { action: "next" })],
     ["control staff token", post("/api/control", { action: "next" }, { "X-Staff-Token": STAFF })],
     ["control emcee token", post("/api/control", { action: "next" }, { "X-Emcee-Token": EMCEE })],
@@ -60,31 +63,60 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.deepStrictEqual(afterRej.awards, awards0);
   ok("staff token, emcee token and no-auth rejected on edits; floor unchanged");
 
-  // emcee cannot jump or announce on its own endpoint
-  const jump = await post("/api/emcee", { action: "jump", heat: 9 }, { "X-Emcee-Token": EMCEE });
-  assert.strictEqual(jump.s, 403);
+  // Program read is token-gated and has all heats with couples, no login codes
+  assert.strictEqual((await get("/api/emcee")).s, 401);
+  assert.strictEqual((await get("/api/emcee", { "X-Staff-Token": STAFF })).s, 401);
+  const prog = await get("/api/emcee", { "X-Emcee-Token": EMCEE });
+  assert.strictEqual(prog.s, 200, "emcee program");
+  assert.ok(Array.isArray(prog.j.heats) && prog.j.heats.length >= 1);
+  assert.ok(prog.j.heats.some((h) => Array.isArray(h.couples)));
+  const blob = JSON.stringify(prog.j);
+  assert.ok(!/"code"\s*:/.test(blob), "program must not include login codes");
+  ok("GET /api/emcee is token-gated and returns heats with couples, no codes");
+
+  // Jump is allowed with the emcee token; staff/no-auth already rejected above; invalid heat is 400
+  const badJump = await post("/api/emcee", { action: "jump", heat: 99999 }, { "X-Emcee-Token": EMCEE });
+  assert.strictEqual(badJump.s, 400);
   assert.strictEqual((await get("/api/state")).j.currentHeat, heat0);
   await wait(1100);
-  const sneak = await post("/api/emcee", { heat: 9, action: "prev" }, { "X-Emcee-Token": EMCEE });
-  assert.strictEqual(sneak.s, 200);
-  assert.strictEqual((await get("/api/state")).j.currentHeat, heat0, "prev on heat 1 stays on 1; heat:9 ignored");
+  const dest = Math.min(9, (prog.j.heats || []).length);
+  const jump = await post("/api/emcee", { action: "jump", heat: dest }, { "X-Emcee-Token": EMCEE });
+  assert.strictEqual(jump.s, 200, "emcee jump should work");
+  assert.strictEqual((await get("/api/state")).j.currentHeat, dest);
+  assert.ok(!(await get("/api/state")).j.awards, "jump to a heat clears a break");
+  ok("emcee can jump to a valid heat; out of range is 400");
+
+  // Jump to a scheduled break if the program has one
+  const br = (prog.j.breaks || []).find((b) => b.afterHeat != null);
+  if (br) {
+    await wait(1100);
+    const jb = await post("/api/emcee", { action: "jump", breakAfter: br.afterHeat }, { "X-Emcee-Token": EMCEE });
+    assert.strictEqual(jb.s, 200);
+    const stB = (await get("/api/state")).j;
+    assert.ok(stB.awards && Number(stB.awards.afterHeat) === Number(br.afterHeat), "jumped onto the break");
+    ok("emcee can jump to a scheduled break");
+  }
+
   await wait(1100);
-  const ann = await post("/api/emcee", { action: "next", announcement: "please don't", heat: 9 }, { "X-Emcee-Token": EMCEE });
-  // next is allowed but announcement must be ignored — we'll undo this move
+  await post("/api/control", { pin: PIN, heat: heat0 });
+  await wait(1100);
+  const sneak = await post("/api/emcee", { heat: dest, action: "prev" }, { "X-Emcee-Token": EMCEE });
+  assert.strictEqual(sneak.s, 200);
+  assert.strictEqual((await get("/api/state")).j.currentHeat, heat0, "prev on heat 1 stays on 1; heat in body is ignored");
+  await wait(1100);
+  const ann = await post("/api/emcee", { action: "next", announcement: "please don't", heat: dest }, { "X-Emcee-Token": EMCEE });
   assert.strictEqual(ann.s, 200);
   assert.ok(!((ann.j.state && ann.j.state.announcement) === "please don't"));
   const afterAnn = (await get("/api/state")).j;
   assert.ok(afterAnn.currentHeat !== heat0 || afterAnn.awards, "next should have moved");
-  // a sneak heat:9 in the same body must not jump
-  assert.ok(afterAnn.currentHeat <= heat0 + 1, "must not jump; only one next step");
+  assert.ok(afterAnn.currentHeat <= heat0 + 1, "sneak heat in a next body must not jump; only one next step");
   await wait(1100);
   const back = await post("/api/emcee", { action: "prev" }, { "X-Emcee-Token": EMCEE });
   assert.strictEqual(back.s, 200);
-  // prev may leave scheduleFrozen; jump via admin PIN back to start for a clean slate
   const reset = await post("/api/control", { pin: PIN, heat: heat0 });
   assert.strictEqual(reset.s, 200);
   assert.strictEqual((await get("/api/state")).j.currentHeat, heat0);
-  ok("emcee token cannot jump or announce; next/prev work");
+  ok("next/prev still work; announcement and a sneaked heat are ignored");
 
   // SSE broadcast
   const events = [];

@@ -610,15 +610,44 @@ http.createServer(async (req, res) => {
     commitFloorChange(before, beforeAt, beforeAwards, { heatRetap: b.heat != null });
     return json(res, 200, { ok: true, state: pub() });
   }
-  // Emcee: next/prev only. No jump, no announcements, no scratches or add-ins, no setup.
+  // Emcee read: all heats with couple names (no login codes). Token-gated like POST /api/emcee.
+  if (p === "/api/emcee" && req.method === "GET") {
+    if (!emceeLinkOk(req, url)) return json(res, 401, { error: "Not found" });
+    return json(res, 200, {
+      comp: DATA.comp,
+      heats: DATA.heats.map((h) => ({ n: h.n, dance: h.dance, style: h.style, time: h.time, day: h.day, level: h.level, couples: (h.entries || []).map(couplePub) })),
+      breaks: (DATA.breaks || []).map(breakPub)
+    });
+  }
+  // Emcee: next/prev or jump to a heat/break. No announcements, scratches, add-ins, or setup. 1s debounce.
   if (p === "/api/emcee" && req.method === "POST") {
     const b = await body(req);
     if (!emceeLinkOk(req, url, b)) return json(res, 401, { error: "Not found" });
-    if (b.action !== "next" && b.action !== "prev") return json(res, 403, { error: "Emcee can only go to the next or previous heat" });
+    const step = b.action === "next" || b.action === "prev";
+    const jump = b.action === "jump";
+    if (!step && !jump) return json(res, 403, { error: "Emcee can only go next, back, or jump to a heat" });
+    if (jump) {
+      const max = DATA.heats.length;
+      let toHeat = null, toBreak = null;
+      if (b.breakAfter != null) {
+        toBreak = parseInt(b.breakAfter, 10);
+        if (!awardAfter(toBreak)) return json(res, 400, { error: "No break after that heat" });
+      } else {
+        toHeat = parseInt(b.heat, 10);
+        if (!(toHeat >= 1 && toHeat <= max)) return json(res, 400, { error: "Heat out of range" });
+      }
+      if (Date.now() < emceeBusyUntil) return json(res, 429, { error: "Wait a moment", state: pub() });
+      emceeBusyUntil = Date.now() + 1000;
+      const before = state.currentHeat, beforeAt = state.updatedAt, beforeAwards = state.awardsAfter;
+      if (toBreak != null) { state.currentHeat = toBreak; state.awardsAfter = toBreak; }
+      else { state.currentHeat = toHeat; state.awardsAfter = null; }
+      commitFloorChange(before, beforeAt, beforeAwards, { heatRetap: toHeat != null });
+      return json(res, 200, { ok: true, state: pub() });
+    }
     if (Date.now() < emceeBusyUntil) return json(res, 429, { error: "Wait a moment", state: pub() });
     emceeBusyUntil = Date.now() + 1000;
     const before = state.currentHeat, beforeAt = state.updatedAt, beforeAwards = state.awardsAfter;
-    stepFloor(b.action);
+    stepFloor(b.action); // action is only next/prev; a sneaked heat/breakAfter is ignored
     commitFloorChange(before, beforeAt, beforeAwards);
     return json(res, 200, { ok: true, state: pub() });
   }
