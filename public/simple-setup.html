@@ -54,6 +54,13 @@ h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em
 .preview{border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0;white-space:pre-wrap;font-size:16px;line-height:1.5}
 .preview .bad{color:#e55}.preview .ok{color:#1e9e5a}
 .hint{color:var(--mut);font-size:15px;margin:0 0 12px}
+#scratchList .item{display:flex;align-items:flex-start;gap:12px}
+#scratchList input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:22px;height:22px;margin:4px 0 0;flex:0 0 22px;accent-color:var(--ink)}
+#scratchList .body{flex:1;min-width:0}
+#scratchList .item.scr .nm,#scratchList .item.scr .meta{color:var(--mut)}
+#scratchList .item.scr .nm s{text-decoration:line-through}
+#scratchList .st{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+#scratchActs{margin:0 0 14px;align-items:center}
 .back{margin:0 0 14px}
 #stuHeats .item{padding:10px 12px}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;font-weight:700}
@@ -68,6 +75,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
     <button data-t="students" class="act" type="button">Dancers</button>
     <button data-t="heats" type="button">Heats</button>
     <button data-t="conflicts" type="button">Conflicts</button>
+    <button data-t="scratches" type="button">Scratches</button>
     <button data-t="sched" type="button">Schedule</button>
     <button data-t="judges" type="button">Judges</button>
     <button data-t="multi" type="button">Multi-dance</button>
@@ -147,6 +155,26 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
       <span class="hint" style="margin:0">minutes apart</span>
     </div>
     <div id="conflictList"></div>
+  </div>
+
+  <div id="tab-scratches" class="hidden">
+    <h2>Scratches</h2>
+    <p class="hint">Scratch a dancer out of several heats at once, instead of opening each heat. Same as scratching from the heat list: the couple stays in the heat with a line through their names, and you can undo it.</p>
+    <div id="scratchPick">
+      <input class="filter" id="scratchQ" placeholder="Search dancers" autocomplete="off">
+      <div id="scratchPeople"></div>
+    </div>
+    <div id="scratchPicked" class="hidden">
+      <button class="link back" id="scratchBack" type="button">← All dancers</button>
+      <h2 id="scratchWho" style="margin-top:0;text-transform:none;letter-spacing:0;font-size:22px;color:var(--ink)"></h2>
+      <p class="hint" id="scratchSum"></p>
+      <div class="row" id="scratchActs">
+        <button class="btn ghost small" id="scratchSelRem" type="button">Select all remaining</button>
+        <button class="btn small" id="scratchGo" type="button">Scratch selected</button>
+        <button class="btn ghost small" id="scratchUndoSel" type="button">Undo selected</button>
+      </div>
+      <div id="scratchList"></div>
+    </div>
   </div>
 
   <div id="tab-sched" class="hidden">
@@ -252,7 +280,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const qp = new URLSearchParams(location.search).get("pin");
 let pin = qp || sessionStorage.getItem("pin") || "";
 if (qp) history.replaceState(null, "", location.pathname);
-let D = null, editing = null, lastFile = null, tab = "students";
+let D = null, editing = null, lastFile = null, tab = "students", live = null, scratchWho = null;
 
 function toast(msg) {
   const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
@@ -291,12 +319,14 @@ async function unlock() {
   Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting" : "Offline"; });
   let ver = null;
   Live.onState((st) => {
+    live = st;
     if (ver != null && st.dataVersion !== ver) {
       fetch("/api/data", { headers: { "X-Staff-Pin": pin }, cache: "no-store" }).then((x) => x.json()).then((d) => { D = d; const hdr = document.getElementById("hdr"); if (hdr) hdr.textContent = eventLabel(d); render(); });
-    }
+    } else if (tab === "scratches") renderScratches();
     ver = st.dataVersion;
   });
   Live.start();
+  fetch("/api/state", { cache: "no-store" }).then((r) => r.json()).then((st) => { live = st; if (tab === "scratches") renderScratches(); }).catch(() => {});
 }
 
 
@@ -431,12 +461,116 @@ function jumpConflict(item) {
   }, 50);
 }
 
+
+// ---- Day-of scratches from Setup (admin PIN only; same /api/admin actions as the heat sheet) ----
+const lcs = (s) => String(s == null ? "" : s).trim().toLowerCase();
+const entryKey = (e) => [(e && e.studentId) || "", (e && e.proId) || "", lcs(e && e.lead), lcs(e && e.follow)].join("|");
+function scratchDayOfSave() {
+  try {
+    const adds = [], scratches = [];
+    for (const h of (D && D.heats) || []) for (const e of h.entries || []) {
+      if (e.added) adds.push({ n: h.n, lead: e.lead || "", follow: e.follow || "", ...(e.scratched === true ? { scratched: true } : {}) });
+      else if (e.scratched === true) scratches.push({ n: h.n, ek: entryKey(e) });
+    }
+    const key = "dayofBackup:" + lcs(D && D.comp && D.comp.name) + ":" + lcs(D && D.comp && D.comp.date);
+    if (adds.length || scratches.length) localStorage.setItem(key, JSON.stringify({ adds, scratches }));
+    else localStorage.removeItem(key);
+  } catch {}
+}
+function allDancers() {
+  const seen = new Map();
+  const add = (id, name) => {
+    const k = lcs(name); if (!k) return;
+    const rec = seen.get(k);
+    if (!rec) seen.set(k, { id: id || "", name: String(name).trim() });
+    else if (id && !rec.id) rec.id = id;
+  };
+  for (const s of (D && D.students) || []) add(s.id, s.name);
+  for (const p of (D && D.pros) || []) add(p.id, p.name);
+  for (const h of (D && D.heats) || []) for (const e of h.entries || []) { add("", e.lead); add("", e.follow); }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+}
+function dancerMatchesEntry(who, e) {
+  if (!who || !e) return false;
+  const k = lcs(who.name);
+  if (k && (lcs(e.lead) === k || lcs(e.follow) === k)) return true;
+  if (who.id && (e.studentId === who.id || e.proId === who.id)) return true;
+  const ids = new Set();
+  if (k) {
+    for (const s of (D.students || [])) if (lcs(s.name) === k) ids.add(s.id);
+    for (const p of (D.pros || [])) if (lcs(p.name) === k) ids.add(p.id);
+  }
+  return !!(who.id && ids.size && (ids.has(e.studentId) || ids.has(e.proId)));
+}
+function heatStatus(n) {
+  if (!live) return "upcoming";
+  if (live.awards) return n <= Number(live.awards.afterHeat) ? "danced" : "upcoming";
+  const cur = live.currentHeat;
+  if (n < cur) return "danced";
+  if (n === cur) return "floor";
+  return "upcoming";
+}
+const STATUS_LBL = { danced: "Already danced", floor: "On the floor", upcoming: "Upcoming" };
+function coupleLine(e) {
+  const lead = String((e && e.lead) || "").trim(), follow = String((e && e.follow) || "").trim();
+  const num = (typeof Numbers !== "undefined" && Numbers.leadNumberForName) ? Numbers.leadNumberForName(lead, D) : "";
+  const names = [lead, follow].filter(Boolean).join(" & ");
+  return (num ? String(num).replace(/^#+/, "") + " - " : "") + (names || "No one yet");
+}
+function entriesFor(who) {
+  const out = [];
+  for (const h of (D && D.heats) || []) for (const e of h.entries || []) if (dancerMatchesEntry(who, e)) {
+    out.push({ heat: h.n, dance: h.dance || "", style: h.style || "", e, ek: entryKey(e), scratched: e.scratched === true, status: heatStatus(h.n) });
+  }
+  return out.sort((a, b) => a.heat - b.heat);
+}
+function scratchChecked() {
+  return $$("#scratchList input[type=checkbox]:checked").map((c) => ({ heat: +c.dataset.heat, ek: c.dataset.ek, scratched: c.dataset.scr === "1" }));
+}
+function renderScratches() {
+  const pick = $("#scratchPick"), picked = $("#scratchPicked");
+  if (!pick || !picked) return;
+  if (!scratchWho) {
+    pick.classList.remove("hidden");
+    picked.classList.add("hidden");
+    const q = lcs($("#scratchQ") && $("#scratchQ").value);
+    const people = allDancers().filter((p) => !q || lcs(p.name).includes(q));
+    $("#scratchPeople").innerHTML = people.map((p) => {
+      const n = entriesFor(p).length;
+      return `<div class="item" role="button" tabindex="0" data-id="${esc(p.id)}" data-name="${esc(p.name)}"><div class="nm">${esc(p.name)}</div><div class="meta">${n} heat${n === 1 ? "" : "s"}</div></div>`;
+    }).join("") || `<p class="hint">No dancers match.</p>`;
+    return;
+  }
+  pick.classList.add("hidden");
+  picked.classList.remove("hidden");
+  $("#scratchWho").textContent = scratchWho.name;
+  const rows = entriesFor(scratchWho);
+  const checked = new Set(scratchChecked().map((x) => x.heat + "|" + x.ek));
+  const nScr = rows.filter((r) => r.scratched).length, nRem = rows.filter((r) => !r.scratched && r.status !== "danced").length;
+  $("#scratchSum").textContent = rows.length
+    ? (rows.length + " heat" + (rows.length === 1 ? "" : "s") + " · " + nRem + " remaining" + (nScr ? " · " + nScr + " scratched" : ""))
+    : "No heats for this dancer.";
+  $("#scratchList").innerHTML = rows.map((r) => {
+    const title = "Heat " + r.heat + (r.dance || r.style ? " · " + [r.dance, r.style].filter(Boolean).join(" · ") : "");
+    const meta = title + (STATUS_LBL[r.status] ? " · " + STATUS_LBL[r.status] : "");
+    const who = coupleLine(r.e);
+    const on = checked.has(r.heat + "|" + r.ek);
+    const remain = !r.scratched && r.status !== "danced";
+    return `<div class="item${r.scratched ? " scr" : ""}">
+      <input type="checkbox" ${on ? "checked" : ""} data-heat="${r.heat}" data-ek="${esc(r.ek)}" data-scr="${r.scratched ? 1 : 0}" data-remain="${remain ? 1 : 0}" aria-label="${esc(title)}">
+      <div class="body"><div class="nm">${r.scratched ? "<s>" + esc(who) + "</s>" : esc(who)}</div>
+      <div class="meta">${esc(meta)}</div>
+      ${r.scratched ? `<div class="acts"><button type="button" class="btn ghost small" data-undo-heat="${r.heat}" data-undo-ek="${esc(r.ek)}">Undo</button></div>` : ""}</div>
+    </div>`;
+  }).join("") || `<p class="hint">No heats for this dancer.</p>`;
+}
+
 function showTab(t) {
 
   tab = t;
   $$(".tabs button").forEach((b) => b.classList.toggle("act", b.dataset.t === t));
   if (window.scrollY > 0) window.scrollTo(0, 0); // each tab opens at the top
-  ["students", "heats", "conflicts", "sched", "judges", "multi", "numbers", "studios", "staff", "import"].forEach((id) => $("#tab-" + id).classList.toggle("hidden", id !== t));
+  ["students", "heats", "conflicts", "scratches", "sched", "judges", "multi", "numbers", "studios", "staff", "import"].forEach((id) => $("#tab-" + id).classList.toggle("hidden", id !== t));
   if (t === "students") { editing = null; $("#stuEdit").classList.add("hidden"); $("#stuListWrap").classList.remove("hidden"); }
   if (t === "multi") loadSug();
 }
@@ -454,6 +588,7 @@ function render() {
   renderStudios();
   renderStaff();
   renderConflicts();
+  renderScratches();
 }
 const heatsTxt = (a) => { const out = []; let i = 0; a = (a || []).slice().sort((x, y) => x - y); while (i < a.length) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(j - i >= 2 ? a[i] + "-" + a[j] : a.slice(i, j + 1).join(", ")); i = j + 1; } return out.join(", "); };
 const dancesOf = (a) => (a || []).map((n) => { const h = (D.heats || []).find((x) => x.n === n); return h ? h.dance : "Heat " + n + " missing"; }).join(" · ");
@@ -572,6 +707,41 @@ function showPreview(p) {
 
 $("#gate").onsubmit = (e) => { e.preventDefault(); unlock(); return false; };
 $("#tabs").onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) showTab(b.dataset.t); };
+$("#scratchQ").addEventListener("input", () => renderScratches());
+$("#scratchPeople").onclick = (e) => {
+  const it = e.target.closest(".item[data-name]"); if (!it) return;
+  scratchWho = { id: it.dataset.id || "", name: it.dataset.name };
+  renderScratches();
+};
+$("#scratchPeople").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const it = e.target.closest(".item[data-name]"); if (!it) return;
+  e.preventDefault();
+  scratchWho = { id: it.dataset.id || "", name: it.dataset.name };
+  renderScratches();
+});
+$("#scratchBack").onclick = () => { scratchWho = null; if ($("#scratchQ")) $("#scratchQ").value = ""; renderScratches(); };
+$("#scratchSelRem").onclick = () => {
+  $$("#scratchList input[type=checkbox][data-remain='1']").forEach((c) => { c.checked = true; });
+};
+async function scratchBatch(undo) {
+  const sel = scratchChecked().filter((x) => undo ? x.scratched : !x.scratched);
+  if (!sel.length) { toast(undo ? "Select a scratched heat to undo" : "Select a heat to scratch"); return; }
+  let n = 0;
+  for (const x of sel) {
+    const j = await admin({ action: undo ? "unscratch-entry" : "scratch-entry", heat: x.heat, ek: x.ek });
+    if (j) n++;
+  }
+  if (n) { scratchDayOfSave(); toast(undo ? ("Undid " + n) : ("Scratched " + n)); renderScratches(); }
+}
+$("#scratchGo").onclick = () => scratchBatch(false);
+$("#scratchUndoSel").onclick = () => scratchBatch(true);
+$("#scratchList").onclick = async (e) => {
+  const btn = e.target.closest("[data-undo-ek]"); if (!btn) return;
+  if (await admin({ action: "unscratch-entry", heat: +btn.dataset.undoHeat, ek: btn.dataset.undoEk })) {
+    scratchDayOfSave(); toast("Scratch undone"); renderScratches();
+  }
+};
 $("#conflictList").onclick = (e) => { const item = e.target.closest(".item"); if (item) jumpConflict(item); };
 $("#conflictList").onkeydown = (e) => { if (e.key !== "Enter" && e.key !== " ") return; const item = e.target.closest(".item"); if (!item) return; e.preventDefault(); jumpConflict(item); };
 $("#conflictGap").oninput = () => renderConflicts();
