@@ -6,6 +6,7 @@ const A = require("./alerts");
 const PUSH = require("./push");
 const STUDIO = require("./studio");
 const STAFF = require("./staff");
+const NUMBERS = require("./numbers");
 let DATA = store.load();
 const PORT = Number(process.env.PORT || 8787);
 const PIN = String(process.env.STAFF_PIN || "2468");
@@ -233,8 +234,7 @@ function personByName(name) {
   return DATA.students.find((x) => x.name.trim().toLowerCase() === n) || (DATA.pros || []).find((x) => x.name.trim().toLowerCase() === n) || null;
 }
 function personNumber(name) {
-  const rec = personByName(name);
-  return (rec && rec.number != null && String(rec.number).trim()) || "";
+  return NUMBERS.leadNumberForName(name, DATA);
 }
 function couplePub(e) {
   const lead = String((e && e.lead) || "").trim();
@@ -703,6 +703,14 @@ http.createServer(async (req, res) => {
     try { tok = decodeURIComponent(p.slice("/staff".length).replace(/^\/+/, "").replace(/\/+$/, "")); } catch {}
     if (staffTokenOk(tok)) return sendPub(res, "simple-staff.html");
     res.writeHead(404); return res.end("Not found");
+  }
+  if (p === "/numbers.js") {
+    const file = path.join(__dirname, "numbers.js");
+    return fs.readFile(file, (err, buf) => {
+      if (err) { res.writeHead(404); return res.end("Not found"); }
+      res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" });
+      res.end(buf);
+    });
   }
   if (p === "/conflicts.js") {
     const file = path.join(__dirname, "conflicts.js");

@@ -2,6 +2,7 @@
 const fs = require("fs"), path = require("path");
 const STUDIO = require("./studio");
 const STAFF = require("./staff");
+const NUMBERS = require("./numbers");
 const FILE = path.join(__dirname, "comp.json");
 const CODES = path.join(__dirname, "codes.txt");
 const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L
@@ -121,7 +122,7 @@ function deleteBreak(d, body) {
   d.breaks = d.breaks.filter((x) => x !== b);
 }
 
-function load() { return migrateBreaks(loadRaw()); }
+function load() { return NUMBERS.applyDefaultLeadNumbers(migrateBreaks(loadRaw())); }
 function loadRaw() {
   try {
     const d = JSON.parse(fs.readFileSync(FILE, "utf8"));

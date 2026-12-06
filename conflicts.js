@@ -2,6 +2,15 @@
 // findConflicts(data, { minGapMin }) -> { items, hard, warnings, counts, minGapMin }
 
 const DEFAULT_MIN_GAP_MIN = 2;
+const NUMBERS = (typeof require === "function" && typeof module === "object" && module.exports)
+  ? require("./numbers")
+  : (typeof globalThis !== "undefined" ? globalThis.Numbers : null);
+
+function resolvedLeadNumber(p) {
+  if (NUMBERS && typeof NUMBERS.leadNumberOf === "function") return NUMBERS.leadNumberOf(p);
+  return p && p.number != null ? String(p.number).trim() : "";
+}
+
 
 function normName(s) {
   return String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -153,7 +162,7 @@ function findConflicts(data, opts) {
 
   const byNum = new Map();
   for (const p of [...(data.students || []), ...(data.pros || [])]) {
-    const num = normNumber(p && p.number);
+    const num = normNumber(resolvedLeadNumber(p));
     if (!num) continue;
     const key = index.link(p.id, p.name);
     if (!byNum.has(num)) byNum.set(num, new Map());

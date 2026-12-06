@@ -232,6 +232,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
 <datalist id="styles"><option>Closed</option><option>Open</option></datalist>
 </div>
 <script src="/live.js"></script>
+<script src="/numbers.js"></script>
 <script src="/conflicts.js"></script>
 <script>
 async function fetchRetry(url, opts) {
@@ -300,16 +301,18 @@ async function unlock() {
 
 
 function leadsOf() {
+  if (typeof Numbers !== "undefined" && Numbers.peopleWithLeadNumbers) {
+    return Numbers.peopleWithLeadNumbers(D).map((p) => ({ id: p.id, name: p.name, number: p.number || "" }));
+  }
   const seen = new Map();
+  const add = (name, rec) => {
+    const key = String(name || "").trim().toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.set(key, { id: rec ? rec.id : "", name: rec ? rec.name : name, number: rec && rec.number != null ? String(rec.number) : "" });
+  };
+  for (const p of (D && D.pros) || []) add(p.name, p);
   for (const h of (D && D.heats) || []) {
-    for (const e of h.entries || []) {
-      const name = String(e.lead || "").trim();
-      if (!name) continue;
-      const key = name.toLowerCase();
-      if (seen.has(key)) continue;
-      const rec = (D.students || []).find((x) => x.name.trim().toLowerCase() === key) || (D.pros || []).find((x) => x.name.trim().toLowerCase() === key);
-      seen.set(key, { id: rec ? rec.id : "", name: rec ? rec.name : name, number: rec && rec.number != null ? String(rec.number) : "" });
-    }
+    for (const e of h.entries || []) add(String(e.lead || "").trim());
   }
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 }
