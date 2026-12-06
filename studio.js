@@ -74,6 +74,7 @@ function buildStudioHeats(data, byStudent) {
         studentId: stu.id,
         studentName: stu.name,
         studio: stu.studio,
+        ...(e.scratched === true ? { scratched: true } : {}),
       });
     }
     if (!couples.length) continue;

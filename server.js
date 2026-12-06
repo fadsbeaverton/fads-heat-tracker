@@ -240,7 +240,7 @@ function couplePub(e) {
   const lead = String((e && e.lead) || "").trim();
   const follow = String((e && e.follow) || "").trim();
   const number = personNumber(lead) || store.leaderNumber(e && e.number);
-  return { lead, follow, ...(number ? { number } : {}) };
+  return { lead, follow, ...(number ? { number } : {}), ...(e && e.scratched === true ? { scratched: true } : {}) };
 }
 function heatFloor(h) {
   if (!h) return null;
@@ -322,7 +322,7 @@ function mePayload(s) {
     const past = onAwards ? h.n <= state.awardsAfter : h.n < cur;
     const ts = state.heatStartedAt && state.heatStartedAt[String(h.n)];
     const time = h.minute != null ? store.fmt(displayMin(h.minute, past, ts)) : h.time;
-    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
+    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(ents.every((x) => x.scratched === true) ? { scratched: true } : {}), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
   };
   const heats = DATA.heats.filter((h) => h.entries.some((e) => inIds(e, sIds, pIds) || also.some((a) => inIds(e, a.sIds, a.pIds)))).map((h) => {
     const own = h.entries.filter((x) => inIds(x, sIds, pIds));
@@ -349,7 +349,7 @@ const personById = (id) => DATA.students.find((x) => x.id === id) || (DATA.pros 
 function alertPlanFor(s) {
   const me = mePayload(s);
   if (!me) return [];
-  return A.alertHeats(me.heats.map((h) => { const r = heatN(h.n); return { n: h.n, minute: r && r.minute, day: r && r.day, maybe: !!h.maybe }; }));
+  return A.alertHeats(me.heats.filter((h) => !h.scratched).map((h) => { const r = heatN(h.n); return { n: h.n, minute: r && r.minute, day: r && r.day, maybe: !!h.maybe }; }));
 }
 let alertTicking = false;
 async function alertTick() {
@@ -404,7 +404,7 @@ function alertPlanAll() {
       seen.add(key);
       const heats = alertPlanFor(s).map((a) => { const h = heatN(a.n); return { n: a.n, time: h && h.time, dance: h && h.dance, first: a.first }; });
       const mine = mePayload(s);
-      out.push({ name: s.name, kind, heatCount: mine ? mine.heats.length : 0, alerts: heats });
+      out.push({ name: s.name, kind, heatCount: mine ? mine.heats.filter((h) => !h.scratched).length : 0, alerts: heats });
     }
   }
   return out.filter((x) => x.heatCount > 0);
@@ -418,7 +418,7 @@ function studioPayload() {
     ...h,
     couples: h.couples.map((c) => {
       const number = personNumber(c.lead);
-      return { lead: c.lead, follow: c.follow, studentId: c.studentId, studentName: c.studentName, studio: c.studio, ...(number ? { number } : {}) };
+      return { lead: c.lead, follow: c.follow, studentId: c.studentId, studentName: c.studentName, studio: c.studio, ...(number ? { number } : {}), ...(c.scratched ? { scratched: true } : {}) };
     }),
   }));
   return { defaultStudio: STUDIO.DEFAULT_STUDIO, studios: STUDIO.uniqueStudios(students), knownStudios: STUDIO.OREGON_STUDIOS, students, sessions: built.sessions, heats };
@@ -709,6 +709,10 @@ http.createServer(async (req, res) => {
     }
     res.writeHead(200, { "Content-Type": "application/json", "Content-Disposition": `attachment; filename=marks-${stamp}.json`, "Cache-Control": "no-store" });
     return res.end(JSON.stringify({ comp: DATA.comp && DATA.comp.name, exportedAt: Date.now(), judges: (DATA.judges || []).map((j) => ({ id: j.id, name: j.name })), marks: MARKS, multis: (DATA.multis || []).map((m) => ({ id: m.id, name: m.name, heats: m.heats })), overall: overall(), multiDanceHeats: multiHeats() }));
+  }
+  if (p === "/api/dayof" && req.method === "GET") { // day-of scratches and add-ins as a portable list (admin PIN only)
+    if (!isStaff(req, url)) return json(res, 401, { error: "Wrong PIN" });
+    return json(res, 200, { edits: store.dayOfEdits(DATA) });
   }
   if (p === "/api/export" && req.method === "GET") {
     if (!isStaff(req, url)) return json(res, 401, { error: "Wrong PIN" });

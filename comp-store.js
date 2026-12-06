@@ -284,6 +284,88 @@ function removeEntry(d, b) {
   if (h.entries.length === before) throw new Error("That student is not in heat " + n);
 }
 
+// ---- Day-of scratches and add-ins (admin only; reached through /api/admin, which needs the PIN) ----
+// A scratch is a flag on the heat entry (entry.scratched = true) so it can be undone; an add-in is a normal entry marked entry.added = true.
+// Scratched entries stay in the heat so every view can show them as scratched, but conflicts, notifications and judging ignore them.
+const lc = (s) => String(s == null ? "" : s).trim().toLowerCase();
+const entryKey = (e) => [(e && e.studentId) || "", (e && e.proId) || "", lc(e && e.lead), lc(e && e.follow)].join("|");
+const isScratched = (e) => !!e && e.scratched === true;
+function heatForEdit(d, n) {
+  const h = heatByN(d, parseInt(n, 10));
+  if (!h) throw new Error("Heat not found");
+  return h;
+}
+function setScratch(d, b, on) {
+  const h = heatForEdit(d, b.heat);
+  const key = String(b.ek || "");
+  const e = (h.entries || []).find((x) => entryKey(x) === key && isScratched(x) === !on);
+  if (!e) throw new Error(on ? "That couple is not in heat " + h.n + " or is already scratched" : "That couple is not scratched in heat " + h.n);
+  if (on) { e.scratched = true; e.scratchedAt = Date.now(); }
+  else { delete e.scratched; delete e.scratchedAt; }
+  return h;
+}
+// Resolve a chosen dancer (by id, else by name) to { rec, student, pro } where student / pro are the matching records by that name.
+function dancerOf(d, id, name) {
+  const sid = String(id || "").trim(), nm = lc(name);
+  const all = [...(d.students || []), ...(d.pros || [])];
+  const rec = sid ? all.find((x) => x.id === sid) : nm ? all.find((x) => lc(x.name) === nm) : null;
+  if (!rec) throw new Error("Choose a dancer from the list");
+  const low = lc(rec.name);
+  const student = (d.students || []).find((x) => lc(x.name) === low) || null;
+  const pro = (d.pros || []).find((x) => lc(x.name) === low) || null;
+  return { rec, name: rec.name, student, pro };
+}
+function addCouple(d, b) {
+  const h = heatForEdit(d, b.heat);
+  const L = dancerOf(d, b.leadId, b.lead), F = dancerOf(d, b.followId, b.follow);
+  if (lc(L.name) === lc(F.name)) throw new Error("Lead and follow must be two different dancers");
+  if ((h.entries || []).some((e) => !isScratched(e) && lc(e.lead) === lc(L.name) && lc(e.follow) === lc(F.name))) throw new Error("That couple is already in heat " + h.n);
+  // The program pairs a student with a partner. Student follow: lead is that partner. Else student lead: follow is the partner.
+  let studentId, proId;
+  if (F.student) {
+    studentId = F.student.id;
+    proId = (L.pro || (L.student ? findPro(d, L.name) : null) || {}).id || "";
+  } else if (L.student) {
+    studentId = L.student.id;
+    proId = (F.pro || {}).id || "";
+  } else throw new Error("At least one of the two dancers must be a student in this competition");
+  let couple = 100 + (Number(String(studentId).replace(/\D/g, "")) || d.students.length);
+  while ((h.entries || []).some((e) => e.couple === couple)) couple += 1000;
+  const entry = { studentId, proId, couple, lead: L.name, follow: F.name, added: true, addedAt: Date.now() };
+  h.entries = h.entries || [];
+  h.entries.push(entry);
+  return h;
+}
+// Day-of edits as a small portable list (what a backup holds and what restore replays).
+function dayOfEdits(d) {
+  const adds = [], scratches = [];
+  for (const h of d.heats || []) for (const e of h.entries || []) {
+    if (e.added) adds.push({ n: h.n, lead: e.lead || "", follow: e.follow || "", ...(isScratched(e) ? { scratched: true } : {}) });
+    else if (isScratched(e)) scratches.push({ n: h.n, ek: entryKey(e) });
+  }
+  return { adds, scratches };
+}
+// Re-apply a saved list after the server lost its edits (free-plan sleep / redeploy). Safe to run twice.
+function restoreDayOf(d, b) {
+  const ed = (b && b.edits) || {};
+  const out = { adds: 0, scratches: 0, skipped: 0 };
+  for (const a of Array.isArray(ed.adds) ? ed.adds.slice(0, 500) : []) {
+    try {
+      const h = heatByN(d, parseInt(a.n, 10));
+      if (!h) { out.skipped++; continue; }
+      let e = (h.entries || []).find((x) => lc(x.lead) === lc(a.lead) && lc(x.follow) === lc(a.follow));
+      if (!e) { addCouple(d, { heat: h.n, lead: a.lead, follow: a.follow }); e = h.entries[h.entries.length - 1]; out.adds++; }
+      if (a.scratched && !isScratched(e)) { e.scratched = true; e.scratchedAt = Date.now(); }
+    } catch { out.skipped++; }
+  }
+  for (const s of Array.isArray(ed.scratches) ? ed.scratches.slice(0, 2000) : []) {
+    const h = heatByN(d, parseInt(s.n, 10));
+    const e = h && (h.entries || []).find((x) => entryKey(x) === String(s.ek || "") && !isScratched(x));
+    if (e) { e.scratched = true; e.scratchedAt = Date.now(); out.scratches++; }
+  }
+  return out;
+}
+
 function updateHeat(d, b) {
   const h = heatByN(d, parseInt(b.n, 10));
   if (!h) throw new Error("Heat not found");
@@ -740,6 +822,10 @@ function apply(d, b) {
   else if (act === "delete-multi") { const before = (d.multis || []).length; d.multis = (d.multis || []).filter((x) => x.id !== b.id); if (d.multis.length === before) throw new Error("Event not found"); }
   else if (act === "add-entry") addEntry(d, b);
   else if (act === "remove-entry") removeEntry(d, b);
+  else if (act === "scratch-entry") setScratch(d, b, true);
+  else if (act === "unscratch-entry") setScratch(d, b, false);
+  else if (act === "add-couple") addCouple(d, b);
+  else if (act === "restore-dayof") { const r = restoreDayOf(d, b); return { ok: true, restored: r, data: d }; }
   else if (act === "update-heat") updateHeat(d, b);
   else if (act === "add-heat") addHeat(d, b);
   else if (act === "delete-heat") deleteHeat(d, b);
@@ -799,4 +885,4 @@ function setStaff(d, b) {
   return rec;
 }
 
-module.exports = { load, save, apply, exportCsv, toMin, fmt, ALPHA, FILE, migrateBreaks, breakLabel, breakIcon, breakTitle, breakHead, BREAK_ICONS, leaderNumber };
+module.exports = { load, save, apply, dayOfEdits, entryKey, exportCsv, toMin, fmt, ALPHA, FILE, migrateBreaks, breakLabel, breakIcon, breakTitle, breakHead, BREAK_ICONS, leaderNumber };

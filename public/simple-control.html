@@ -61,6 +61,9 @@ button{font:inherit;border:0;border-radius:18px;cursor:pointer;touch-action:mani
 .item .meta{font-size:14px;color:var(--mut);margin-top:2px}
 .item .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .hint{color:var(--mut);font-size:15px;margin:0}
+.scrtag,.addtag{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid var(--mut);border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:16px;color:var(--mut);vertical-align:1px}.addtag{color:var(--ink);border-color:var(--ink)}
+.cp.scr,.item.scr .nm,.item.scr .meta{color:var(--mut)}.cp.scr s,.item.scr s{text-decoration:line-through}
+.dayof{border:2px solid var(--ink);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:15px}.dayof .acts{display:flex;gap:8px;margin-top:8px}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 20px calc(24px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 .sheet-hd{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;margin:-18px 0 14px;padding:18px 0 12px;background:#fff}
@@ -150,6 +153,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
   </div>
   <div class="heats">
     <div class="lbl2">Heats</div>
+    <div id="dayofBar" class="dayof hidden"></div>
     <div id="heatList"></div><div id="listSpace" aria-hidden="true"></div>
   </div>
   </div>
@@ -207,6 +211,10 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
     <button type="button" class="btn" id="hSave">Save</button>
     <div class="lbl2">Dancing in this heat</div>
     <div id="hCouples"></div>
+    <div class="lbl2">Add a couple</div>
+    <select id="hLead" aria-label="Lead"><option value="">Lead</option></select>
+    <select id="hFollow" aria-label="Follow" style="margin-top:10px"><option value="">Follow</option></select>
+    <button type="button" class="btn" id="hAddCouple">Add couple</button>
     <div class="lbl2">Add a student</div>
     <select id="hStu" aria-label="Student"><option value="">Choose a student</option></select>
     <div class="row" style="margin-top:10px">
@@ -327,7 +335,7 @@ function renderList() {
     const dayHd = h.day && h.day !== dayLbl ? `<div class="lbl2 dayh">${esc(h.day)}</div>` : "";
     if (h.day) dayLbl = h.day;
     const ents = h.entries || [];
-    const people = ents.length ? ents.map((e) => { const c = coupleLine(e); return `<div class="cp">${esc(coupleWho(c))}</div>`; }).join("") : '<div class="cp">No one yet</div>';
+    const people = ents.length ? ents.map((e) => { const c = coupleLine(e); return e.scratched === true ? `<div class="cp scr"><s>${esc(coupleWho(c))}</s></div>` : `<div class="cp">${esc(coupleWho(c))}</div>`; }).join("") : '<div class="cp">No one yet</div>';
     const on = !onAwards && h.n === cur;
     const past = onAwards ? h.n <= awAfter : h.n < cur;
     const showT = (live && live.times && live.times[h.n]) || h.time;
@@ -341,6 +349,55 @@ function renderList() {
   }).join("") + moreBtn("after", hiddenAfter) || `<p class="hint">No heats yet.</p>`;
   restoreAnchor(keep);
 }
+// ---- Day-of scratches and add-ins (admin only: every change goes through /api/admin with the PIN) ----
+const lcs = (s) => String(s == null ? "" : s).trim().toLowerCase();
+const ek = (e) => [(e && e.studentId) || "", (e && e.proId) || "", lcs(e && e.lead), lcs(e && e.follow)].join("|");
+function dancerList() { // one row per name (student record preferred), lead number when there is one
+  const seen = new Map();
+  for (const x of [...((D && D.students) || []), ...((D && D.pros) || [])]) { const k = lcs(x.name); if (k && !seen.has(k)) seen.set(k, { id: x.id, name: x.name, num: personNumber(x.name) }); }
+  return [...seen.values()];
+}
+function fillCouplePickers() {
+  const lead = $("#hLead"), fol = $("#hFollow"); if (!lead || !fol || !D) return;
+  const lv = lead.value, fv = fol.value, all = dancerList();
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const numbered = all.filter((x) => x.num).sort((a, b) => (parseFloat(a.num) || 0) - (parseFloat(b.num) || 0) || byName(a, b));
+  const others = all.filter((x) => !x.num).sort(byName);
+  const opt = (x, withNum) => `<option value="${esc(x.id)}">${esc((withNum && x.num ? String(x.num).replace(/^#+/, "") + " - " : "") + x.name)}</option>`;
+  lead.innerHTML = `<option value="">Lead</option>` + numbered.map((x) => opt(x, true)).join("") + (others.length ? `<optgroup label="No lead number">${others.map((x) => opt(x, false)).join("")}</optgroup>` : "");
+  fol.innerHTML = `<option value="">Follow</option>` + all.slice().sort(byName).map((x) => opt(x, false)).join("");
+  lead.value = lv; fol.value = fv;
+}
+// The server keeps edits in comp.json, which a free Render instance loses when it sleeps or redeploys.
+// This browser keeps a copy so one tap can put them back.
+const dayOfKey = () => "dayofBackup:" + lcs(D && D.comp && D.comp.name) + ":" + lcs(D && D.comp && D.comp.date);
+function dayOfFromD() {
+  const adds = [], scratches = [];
+  for (const h of (D && D.heats) || []) for (const e of h.entries || []) {
+    if (e.added) adds.push({ n: h.n, lead: e.lead || "", follow: e.follow || "", ...(e.scratched === true ? { scratched: true } : {}) });
+    else if (e.scratched === true) scratches.push({ n: h.n, ek: ek(e) });
+  }
+  return { adds, scratches };
+}
+const dayOfCount = (x) => ((x && x.adds) || []).length + ((x && x.scratches) || []).length;
+function dayOfSave() { try { const x = dayOfFromD(); if (dayOfCount(x)) localStorage.setItem(dayOfKey(), JSON.stringify(x)); else localStorage.removeItem(dayOfKey()); } catch {} }
+function dayOfSaved() { try { return JSON.parse(localStorage.getItem(dayOfKey()) || "null"); } catch { return null; } }
+function dayOfMissing() { // saved edits the server no longer has
+  const saved = dayOfSaved(); if (!saved) return null;
+  const have = dayOfFromD(), ak = (a) => a.n + "|" + lcs(a.lead) + "|" + lcs(a.follow) + "|" + (a.scratched ? 1 : 0), sk = (s) => s.n + "|" + s.ek;
+  const hasA = new Set(have.adds.map(ak)), hasS = new Set(have.scratches.map(sk));
+  const adds = (saved.adds || []).filter((a) => !hasA.has(ak(a))), scratches = (saved.scratches || []).filter((s) => !hasS.has(sk(s)));
+  return adds.length || scratches.length ? saved : null;
+}
+function renderDayOfBar() {
+  const bar = $("#dayofBar"); if (!bar) return;
+  const miss = D ? dayOfMissing() : null;
+  if (!miss) { bar.classList.add("hidden"); bar.innerHTML = ""; return; }
+  const n = dayOfCount(miss);
+  bar.innerHTML = `<div>The server lost some day-of edits (scratches / add-ins), probably after a restart. This phone has a saved copy of ${n}.</div><div class="acts"><button type="button" class="btn small" id="dayofRestore">Restore ${n}</button><button type="button" class="btn ghost small" id="dayofDrop">Forget</button></div>`;
+  bar.classList.remove("hidden");
+}
+async function afterDayOfEdit() { dayOfSave(); renderList(); renderSheet(); renderDayOfBar(); }
 function sheetFocused() {
   const sh = $("#sheet");
   return sh && sh.contains(document.activeElement);
@@ -359,15 +416,16 @@ function renderSheet(keepFields) {
   const ents = h.entries || [];
   $("#hCouples").innerHTML = ents.map((e) => {
     const c = coupleLine(e);
-    const title = coupleWho(c);
-    return `<div class="item"><div class="nm">${esc(title)}</div>
+    const title = coupleWho(c), sc = e.scratched === true;
+    return `<div class="item${sc ? " scr" : ""}"><div class="nm">${sc ? `<s>${esc(title)}</s>` : esc(title)}${e.added ? '<span class="addtag">Added</span>' : ""}</div>
       <div class="meta">${esc(c.lvl || "")}</div>
-      <div class="acts"><button type="button" class="btn danger small" data-rm="${esc(e.studentId)}">Remove</button></div></div>`;
+      <div class="acts"><button type="button" class="btn ghost small" data-sc="${esc(ek(e))}" data-on="${sc ? 0 : 1}">${sc ? "Undo scratch" : "Scratch"}</button><button type="button" class="btn danger small" data-rm="${esc(e.studentId)}">Remove</button></div></div>`;
   }).join("") || `<p class="hint">No one in this heat yet.</p>`;
   const inHeat = new Set(ents.map((e) => e.studentId));
   const chosen = $("#hStu").value;
   const opts = (D.students || []).slice().sort((a, b) => a.name.localeCompare(b.name)).filter((s) => !inHeat.has(s.id));
   $("#hStu").innerHTML = `<option value="">Choose a student</option>` + opts.map((s) => `<option value="${esc(s.id)}"${s.id === chosen ? " selected" : ""}>${esc(s.name)}</option>`).join("");
+  fillCouplePickers();
 }
 function openSheet(n) {
   openHeat = n; $("#recenter").classList.add("hidden");
@@ -513,6 +571,8 @@ async function loadData() {
   if (d.heats) total = d.heats.length;
   renderList();
   if (openHeat != null) renderSheet(true);
+  if (!dayOfMissing()) dayOfSave(); // never overwrite the saved copy with a server that lost its edits
+  renderDayOfBar();
   autoScroll();
 }
 async function unlock() {
@@ -572,8 +632,25 @@ $("#hEntLevel").onkeydown = (e) => { if (e.key === "Enter") $("#hAdd").click(); 
 $("#hPartner").onkeydown = (e) => { if (e.key === "Enter") $("#hAdd").click(); };
 $("#hNumber").onkeydown = (e) => { if (e.key === "Enter") $("#hAdd").click(); };
 $("#hCouples").onclick = async (e) => {
+  const sc = e.target.closest("[data-sc]");
+  if (sc) {
+    const on = sc.dataset.on === "1";
+    if (await admin({ action: on ? "scratch-entry" : "unscratch-entry", heat: openHeat, ek: sc.dataset.sc })) { toast(on ? "Scratched" : "Scratch undone"); afterDayOfEdit(); }
+    return;
+  }
   const btn = e.target.closest("[data-rm]"); if (!btn) return;
   if (await admin({ action: "remove-entry", studentId: btn.dataset.rm, heat: openHeat })) { toast("Removed"); renderList(); renderSheet(); }
+};
+$("#hAddCouple").onclick = async () => {
+  const leadId = $("#hLead").value, followId = $("#hFollow").value;
+  if (!leadId || !followId) { alert("Choose a lead and a follow"); return; }
+  if (await admin({ action: "add-couple", heat: openHeat, leadId, followId })) { toast("Couple added"); $("#hLead").value = ""; $("#hFollow").value = ""; afterDayOfEdit(); }
+};
+$("#dayofBar").onclick = async (e) => {
+  if (e.target.closest("#dayofDrop")) { try { localStorage.removeItem(dayOfKey()); } catch {} renderDayOfBar(); return; }
+  if (!e.target.closest("#dayofRestore")) return;
+  const j = await admin({ action: "restore-dayof", edits: dayOfSaved() });
+  if (j) { const r = j.restored || {}; toast("Restored " + ((r.adds || 0) + (r.scratches || 0)) + (r.skipped ? " (" + r.skipped + " skipped)" : "")); dayOfSave(); renderList(); renderSheet(); renderDayOfBar(); }
 };
 $("#hJump").onclick = async () => {
   if (openHeat == null) return;

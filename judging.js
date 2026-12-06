@@ -34,6 +34,7 @@ function categories(d, h) {
   const stu = new Map((d.students || []).map((s) => [s.id, s]));
   const out = [], byKey = new Map();
   for (const e of h.entries || []) {
+    if (e.scratched === true) continue; // scratched couples are not judged
     const key = categoryOf(d, h, e);
     let c = byKey.get(key);
     if (!c) { c = { key, couples: [] }; byKey.set(key, c); out.push(c); }
@@ -158,7 +159,7 @@ const KNOWN_DANCES = /\b(viennese waltz|v\.? ?waltz|waltz|tango|foxtrot|fox ?tro
 const familyOf = (dance) => { const t = String(dance || "").trim(); for (const [f, re] of FAMILY) if (re.test(t)) return f; return ""; };
 const kindOf = (name) => /scholar/i.test(name) ? "Scholarship" : /champ/i.test(name) ? "Championship" : "Multi-dance";
 const heatMap = (d) => new Map((d.heats || []).map((h) => [h.n, h]));
-const coupleSet = (h) => (h.entries || []).map(coupleNum).sort().join(",");
+const coupleSet = (h) => (h.entries || []).filter((e) => e.scratched !== true).map(coupleNum).sort().join(",");
 
 // Suggest groupings staff can accept with one tap. Two signals, both "obvious":
 // 1) heat names that say Championship / Scholarship (e.g. "Open Smooth Championship – Waltz"): consecutive heats with the same name once the dance is removed;
@@ -178,7 +179,7 @@ function suggestMultis(d) {
   for (let i = 0; i < H.length; i++) {
     const h = H[i]; if (taken.has(h.n)) continue;
     const fam = familyOf(h.dance), cs = coupleSet(h);
-    if (!fam || (h.entries || []).length < 2) continue;
+    if (!fam || (h.entries || []).filter((e) => e.scratched !== true).length < 2) continue;
     const run = [h];
     for (let j = i + 1; j < H.length; j++) {
       const x = H[j], prev = run[run.length - 1];
