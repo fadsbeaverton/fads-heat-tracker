@@ -38,7 +38,7 @@ h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em
 #numList input.lnum{width:92px;flex:0 0 92px;text-align:center;padding:10px 8px;font-weight:700;letter-spacing:.02em}
 #stuStudioList .item{display:flex;align-items:center;gap:12px;margin:0 0 8px}
 #stuStudioList .nm{flex:1;min-width:0}
-#stuStudioList input.studio{flex:1 1 200px;text-align:left;padding:10px 8px;font-weight:600}
+#stuStudioList select.studio{flex:1 1 200px;text-align:left;padding:10px 8px;font-weight:600}
 #staffFlagList .item{display:flex;align-items:center;gap:12px;margin:0 0 8px}
 #staffFlagList .nm{flex:1;min-width:0}
 #staffFlagList button.stog{flex:0 0 auto;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;background:#fff;color:var(--ink);border:2px solid var(--line)}
@@ -184,7 +184,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
 
   <div id="tab-studios" class="hidden">
     <h2>Studios</h2>
-    <p class="hint">Optional studio for each student. Leave a box blank to use Fred Astaire Beaverton. Changes save as you go.</p>
+    <p class="hint">Studio for each student: Fred Astaire Beaverton or Fred Astaire Lake Oswego. Leave it on Beaverton (the default) unless they dance for Lake Oswego. Changes save as you go.</p>
     <div id="stuStudioList"></div>
   </div>
 
@@ -308,10 +308,17 @@ async function saveLeadNumber(row, inp) {
   if (r.person && r.person.number) inp.value = r.person.number; else inp.value = "";
   toast("Saved");
 }
+const OREGON_STUDIO_OPTIONS = ["Fred Astaire Beaverton", "Fred Astaire Lake Oswego"];
 function renderStudios() {
   const box = $("#stuStudioList"); if (!box) return;
   const rows = (D.students || []).slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-  box.innerHTML = rows.map((s) => `<div class="item" data-id="${esc(s.id)}" data-name="${esc(s.name)}"><div class="nm">${esc(s.name)}</div><input class="studio" maxlength="80" placeholder="Fred Astaire Beaverton" aria-label="Studio for ${esc(s.name)}" value="${esc(s.studio || "")}"></div>`).join("") || `<p class="hint">No students yet.</p>`;
+  box.innerHTML = rows.map((s) => {
+    const cur = (s.studio || "").trim() || "Fred Astaire Beaverton";
+    const opts = OREGON_STUDIO_OPTIONS.slice();
+    if (cur && !opts.includes(cur)) opts.push(cur);
+    const choices = opts.map((o) => `<option value="${esc(o)}"${o === cur ? " selected" : ""}>${esc(o)}</option>`).join("");
+    return `<div class="item" data-id="${esc(s.id)}" data-name="${esc(s.name)}"><div class="nm">${esc(s.name)}</div><select class="studio" aria-label="Studio for ${esc(s.name)}">${choices}</select></div>`;
+  }).join("") || `<p class="hint">No students yet.</p>`;
 }
 async function saveStudio(row, inp) {
   const studio = inp.value.trim().replace(/\s+/g, " ");
@@ -502,12 +509,12 @@ $("#numList").addEventListener("keydown", (e) => {
   e.preventDefault(); inp.blur();
 });
 $("#stuStudioList").addEventListener("change", (e) => {
-  const inp = e.target.closest("input.studio"); if (!inp) return;
+  const inp = e.target.closest("select.studio"); if (!inp) return;
   const row = inp.closest(".item"); if (row) saveStudio(row, inp);
 });
 $("#stuStudioList").addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
-  const inp = e.target.closest("input.studio"); if (!inp) return;
+  const inp = e.target.closest("select.studio"); if (!inp) return;
   e.preventDefault(); inp.blur();
 });
 $("#staffFlagList").addEventListener("click", (e) => {

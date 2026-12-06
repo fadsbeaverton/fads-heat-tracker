@@ -421,7 +421,7 @@ function studioPayload() {
       return { lead: c.lead, follow: c.follow, studentId: c.studentId, studentName: c.studentName, studio: c.studio, ...(number ? { number } : {}) };
     }),
   }));
-  return { defaultStudio: STUDIO.DEFAULT_STUDIO, studios: STUDIO.uniqueStudios(students), students, sessions: built.sessions, heats };
+  return { defaultStudio: STUDIO.DEFAULT_STUDIO, studios: STUDIO.uniqueStudios(students), knownStudios: STUDIO.OREGON_STUDIOS, students, sessions: built.sessions, heats };
 }
 
 http.createServer(async (req, res) => {

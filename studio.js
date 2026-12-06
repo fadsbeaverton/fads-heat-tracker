@@ -1,7 +1,28 @@
 // Studio master heat list helpers (pure). Blank dancer.studio defaults to Fred Astaire Beaverton
 // so Trophy Ball works before anyone fills in Setup → Studios, and NWDC can set real studios later.
 const DEFAULT_STUDIO = "Fred Astaire Beaverton";
+const STUDIO_LAKE_OSWEGO = "Fred Astaire Lake Oswego";
+const OREGON_STUDIOS = [
+  { id: "beaverton", name: DEFAULT_STUDIO, short: "Beaverton", tag: "" },
+  { id: "lo", name: STUDIO_LAKE_OSWEGO, short: "Lake Oswego", tag: "LO" },
+];
 const MAX_STUDIOS = 2;
+
+function studiosForView(view) {
+  const v = String(view || "beaverton").trim().toLowerCase();
+  if (v === "both") return OREGON_STUDIOS.map((s) => s.name);
+  if (v === "lo" || v === "lake oswego") return [STUDIO_LAKE_OSWEGO];
+  return [DEFAULT_STUDIO];
+}
+function coupleStudioTag(studio, view) {
+  if (String(view || "") !== "both") return "";
+  return studio === STUDIO_LAKE_OSWEGO ? "LO" : "";
+}
+function emptyStudioMessage(view, count) {
+  if (count) return "";
+  if (String(view || "") === "lo") return "No Lake Oswego heats yet.";
+  return "No heats match these filters.";
+}
 
 function studioName(v) {
   return String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, 80);
@@ -107,6 +128,7 @@ function toggleStudio(selected, name, max) {
 }
 
 module.exports = {
-  DEFAULT_STUDIO, MAX_STUDIOS, studioName, studioOf, uniqueStudios, sessionsOf,
+  DEFAULT_STUDIO, STUDIO_LAKE_OSWEGO, OREGON_STUDIOS, studiosForView, coupleStudioTag, emptyStudioMessage,
+  MAX_STUDIOS, studioName, studioOf, uniqueStudios, sessionsOf,
   heatSessionId, buildStudioHeats, filterStudioHeats, studentsInHeats, toggleStudio,
 };

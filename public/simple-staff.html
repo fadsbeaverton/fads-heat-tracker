@@ -90,14 +90,19 @@ body.has-brk #main{padding-bottom:calc(var(--brkH,40px) + 30px + env(safe-area-i
 #studio h2{font-size:22px;margin:4px 0 12px}
 .sfilters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
 .sfilters select{flex:1 1 150px;min-width:0;font:inherit;font-size:15px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-.schips{display:flex;flex-wrap:wrap;gap:6px;width:100%}
-.schips button{font:inherit;font-size:13px;font-weight:600;padding:6px 10px;border:1.5px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
-.schips button.on{background:var(--ink);color:#fff}
+#studioTog{display:flex;width:100%;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+#studioTog button{flex:1;font:inherit;font-size:13px;font-weight:600;padding:7px 8px;border:0;border-right:1.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+#studioTog button:last-child{border-right:0}
+#studioTog button.on{background:var(--ink);color:#fff}
+#studioList .stag{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--mut);margin-left:6px}
 #studioList .nowtag{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--ink);border-radius:999px;padding:1px 8px;margin-left:8px;white-space:nowrap}
 #studioList .row{display:block;padding:6px 0;gap:0;cursor:default}
 #studioList .row .hline{font-size:16px;font-weight:700;line-height:1.25}
 #studioList .row .hpairs{margin-top:1px;font-size:14px;line-height:1.25;font-weight:400;color:var(--ink)}
 #studioList .row.past .hpairs{color:var(--mut)}
+#studioList .row.card{margin:8px -2px;padding:8px 12px;border-bottom-width:2px}
+#studioList .row.card .tag{margin:0 0 2px}
+#studioList .row.card .hline,#studioList .row.card .hpairs{color:var(--ink)}
 
 
 .annstack{position:sticky;top:var(--topH);z-index:6;box-shadow:0 -40px 0 40px #fff;background:#fff;margin:0 0 8px;display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto}
@@ -154,7 +159,11 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
   <button class="link" id="backStudio">Back</button>
   <h2>Studio</h2>
   <div class="sfilters">
-    <div class="schips" id="studioChips"></div>
+    <div id="studioTog" role="radiogroup" aria-label="Studio">
+      <button type="button" role="radio" data-view="beaverton" aria-checked="true">Beaverton</button>
+      <button type="button" role="radio" data-view="lo" aria-checked="false">Lake Oswego</button>
+      <button type="button" role="radio" data-view="both" aria-checked="false">Both</button>
+    </div>
     <select id="studioStudent" aria-label="Student"></select>
     <select id="studioSession" aria-label="Session"></select>
   </div>
@@ -622,7 +631,7 @@ function openMap() {
   view = "map"; show();
 }
 function closeMap() { view = "home"; show(); }
-let studioData = null, studioSel = [], studioStudent = "", studioSession = "";
+let studioData = null, studioView = "beaverton", studioStudent = "", studioSession = "";
 async function loadStudio() {
   const r = await staffFetch("/api/staff/studio").catch(() => null);
   if (r && r.ok) studioData = await r.json();
@@ -630,15 +639,40 @@ async function loadStudio() {
 }
 async function openStudio() {
   if (!studioData) await loadStudio();
-  if (studioData && !(studioSel && studioSel.length) && studioData.studios && studioData.studios.length) {
-    studioSel = studioData.studios.length <= 2 ? studioData.studios.slice() : studioData.studios.slice(0, 1);
-  }
   view = "studio"; show();
 }
 function closeStudio() { view = "home"; show(); }
 function studioRows() {
   if (!studioData) return [];
-  return filterStudioHeats(studioData.heats, { studios: studioSel, studentId: studioStudent, sessionId: studioSession });
+  return filterStudioHeats(studioData.heats, { studios: studiosForView(studioView), studentId: studioStudent, sessionId: studioSession });
+}
+function studiosForView(view) {
+  const known = (studioData && studioData.knownStudios) || [
+    { id: "beaverton", name: "Fred Astaire Beaverton" },
+    { id: "lo", name: "Fred Astaire Lake Oswego" },
+  ];
+  const v = view || "beaverton";
+  if (v === "both") return known.map((s) => s.name);
+  const hit = known.find((s) => s.id === v);
+  return [hit ? hit.name : "Fred Astaire Beaverton"];
+}
+function coupleStudioTag(studio) {
+  if (studioView !== "both") return "";
+  const known = (studioData && studioData.knownStudios) || [];
+  const hit = known.find((s) => s.name === studio && s.tag);
+  return (hit && hit.tag) || (studio === "Fred Astaire Lake Oswego" ? "LO" : "");
+}
+function myStudioHighlight(rows) {
+  if (!me || !me.heats || !live || live.awards) return null;
+  const cur = live.currentHeat;
+  const nx = (me.heats || []).filter((h) => h.n >= cur)[0];
+  if (!nx || !(rows || []).some((h) => h.n === nx.n)) return null;
+  const k = nx.n - cur;
+  const cls = k === 0 ? "now" : k === 1 ? "next" : k <= 5 ? "deck" : "";
+  if (!cls) return null;
+  const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : "Dancing soon!";
+  return { n: nx.n, cls, tag };
+
 }
 function filterStudioHeats(heats, opts) {
   const studios = (opts && opts.studios) || [];
@@ -654,16 +688,9 @@ function filterStudioHeats(heats, opts) {
     return Object.assign({}, h, { couples: couples });
   }).filter(Boolean);
 }
-function toggleStudioChip(name) {
-  const i = studioSel.indexOf(name);
-  if (i >= 0) { if (studioSel.length > 1) studioSel = studioSel.filter((x) => x !== name); }
-  else {
-    if (studioSel.length >= 2) studioSel = studioSel.slice(1);
-    studioSel = studioSel.concat(name);
-  }
-  const still = new Set();
-  for (const h of studioRows()) for (const c of h.couples) still.add(c.studentId);
-  if (studioStudent && !still.has(studioStudent)) studioStudent = "";
+function setStudioView(view) {
+  if (view !== "beaverton" && view !== "lo" && view !== "both") return;
+  studioView = view;
   renderStudio();
 }
 function renderStudio() {
@@ -672,18 +699,23 @@ function renderStudio() {
     $("#studioList").innerHTML = `<p class="hint" style="color:var(--mut)">Couldn't load the studio list.</p>`;
     return;
   }
-  const chips = $("#studioChips");
-  chips.innerHTML = (studioData.studios || []).map((s) => `<button type="button" class="${studioSel.indexOf(s) >= 0 ? "on" : ""}" data-studio="${esc(s)}">${esc(s)}</button>`).join("");
+  document.querySelectorAll("#studioTog button").forEach((b) => {
+    const on = b.dataset.view === studioView;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-checked", on ? "true" : "false");
+  });
   const sessionOpts = [`<option value="">All sessions</option>`].concat((studioData.sessions || []).map((s) => `<option value="${esc(s.id)}"${s.id === studioSession ? " selected" : ""}>${esc(s.title)}</option>`));
   $("#studioSession").innerHTML = sessionOpts.join("");
   $("#studioSession").classList.toggle("hidden", !(studioData.sessions || []).length);
   const people = [];
   const seen = new Set();
-  const pre = filterStudioHeats(studioData.heats, { studios: studioSel, sessionId: studioSession });
+  const pre = filterStudioHeats(studioData.heats, { studios: studiosForView(studioView), sessionId: studioSession });
   for (const h of pre) for (const c of h.couples) if (!seen.has(c.studentId)) { seen.add(c.studentId); people.push({ id: c.studentId, name: c.studentName }); }
   people.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  if (studioStudent && !people.some((s) => s.id === studioStudent)) studioStudent = "";
   $("#studioStudent").innerHTML = [`<option value="">All students</option>`].concat(people.map((s) => `<option value="${esc(s.id)}"${s.id === studioStudent ? " selected" : ""}>${esc(s.name)}</option>`)).join("");
   const rows = studioRows();
+  const mine = myStudioHighlight(rows);
   const cur = live ? live.currentHeat : 0;
   const onAw = !!(live && live.awards);
   let dayLbl = null;
@@ -697,10 +729,12 @@ function renderStudio() {
     const bits = [`Heat ${h.n}`];
     if (h.dance) bits.push(esc(abbr(h.dance)));
     if (time) bits.push(esc(time));
-    const nowTag = now ? ' <span class="nowtag">Now</span>' : "";
-    const couples = `<div class="hpairs">${(h.couples || []).map((c) => `<div>${esc(coupleText(c))}</div>`).join("") || "<div>No one yet</div>"}</div>`;
-    return day + `<div class="row${past ? " past" : ""}" data-n="${h.n}"><div class="hline">${bits.join(" · ")}${nowTag}</div>${couples}</div>`;
-  }).join("") || `<p class="hint" style="color:var(--mut)">No heats match these filters.</p>`;
+    const hi = mine && mine.n === h.n ? mine : null;
+    const nowTag = now && !hi ? ' <span class="nowtag">Now</span>' : "";
+    const tag = hi ? `<div class="tag">${esc(hi.tag)}</div>` : "";
+    const couples = `<div class="hpairs">${(h.couples || []).map((c) => { const st = coupleStudioTag(c.studio); return `<div>${esc(coupleText(c))}${st ? `<span class="stag">${esc(st)}</span>` : ""}</div>`; }).join("") || "<div>No one yet</div>"}</div>`;
+    return day + `<div class="row${past && !hi ? " past" : ""}${hi ? " card " + hi.cls : ""}" data-n="${h.n}">${tag}<div class="hline">${bits.join(" · ")}${nowTag}</div>${couples}</div>`;
+  }).join("") || `<p class="hint" style="color:var(--mut)">${studioView === "lo" && !studioStudent && !studioSession ? "No Lake Oswego heats yet." : "No heats match these filters."}</p>`;
 }
 function placeMenu() {
   const btn = $("#menuBtn"), menu = $("#menuSheet");
@@ -955,8 +989,8 @@ const Alerts = (() => {
   $("#backMap").onclick = closeMap;
   $("#menuStudio").onclick = () => { closeMenu(); openStudio(); };
   $("#backStudio").onclick = closeStudio;
-  $("#studioChips").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-studio]"); if (b) toggleStudioChip(b.dataset.studio);
+  $("#studioTog").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-view]"); if (b) setStudioView(b.dataset.view);
   });
   $("#studioStudent").addEventListener("change", () => { studioStudent = $("#studioStudent").value; renderStudio(); });
   $("#studioSession").addEventListener("change", () => { studioSession = $("#studioSession").value; renderStudio(); });

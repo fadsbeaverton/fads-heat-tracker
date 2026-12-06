@@ -80,4 +80,28 @@ t("heats with no students are omitted from the master list", () => {
   assert.deepStrictEqual(empty.heats, []);
 });
 
+
+t("Oregon studio views: Beaverton default, LO, Both", () => {
+  assert.deepStrictEqual(S.studiosForView(), [S.DEFAULT_STUDIO]);
+  assert.deepStrictEqual(S.studiosForView("beaverton"), [S.DEFAULT_STUDIO]);
+  assert.deepStrictEqual(S.studiosForView("lo"), [S.STUDIO_LAKE_OSWEGO]);
+  assert.deepStrictEqual(S.studiosForView("both"), [S.DEFAULT_STUDIO, S.STUDIO_LAKE_OSWEGO]);
+});
+t("LO view of Trophy Ball is empty; Beaverton has all 24 heats", () => {
+  const lo = S.filterStudioHeats(built.heats, { studios: S.studiosForView("lo") });
+  const be = S.filterStudioHeats(built.heats, { studios: S.studiosForView("beaverton") });
+  const both = S.filterStudioHeats(built.heats, { studios: S.studiosForView("both") });
+  assert.strictEqual(lo.length, 0);
+  assert.strictEqual(be.length, 24);
+  assert.strictEqual(both.length, 24);
+  assert.strictEqual(S.emptyStudioMessage("lo", lo.length), "No Lake Oswego heats yet.");
+  assert.strictEqual(S.emptyStudioMessage("beaverton", be.length), "");
+});
+t("Both tags only Lake Oswego couples with LO", () => {
+  assert.strictEqual(S.coupleStudioTag(S.DEFAULT_STUDIO, "both"), "");
+  assert.strictEqual(S.coupleStudioTag(S.STUDIO_LAKE_OSWEGO, "both"), "LO");
+  assert.strictEqual(S.coupleStudioTag(S.STUDIO_LAKE_OSWEGO, "lo"), "");
+  assert.strictEqual(S.coupleStudioTag(S.STUDIO_LAKE_OSWEGO, "beaverton"), "");
+});
+
 console.log("ALL STUDIO RULE TESTS PASSED");
