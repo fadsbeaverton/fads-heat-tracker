@@ -28,7 +28,10 @@ function studioName(v) {
   return String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, 80);
 }
 function studioOf(person) {
-  return studioName(person && person.studio) || DEFAULT_STUDIO;
+  const own = studioName(person && person.studio);
+  if (own) return own;
+  const hit = DEFAULT_STUDIO_PEOPLE.find((r) => nameKey(r.name) === nameKey(person && person.name));
+  return (hit && studioName(hit.studio)) || DEFAULT_STUDIO;
 }
 
 function uniqueStudios(students) {
@@ -59,24 +62,106 @@ function heatSessionId(h, sessions) {
   return hit2 ? hit2.id : "";
 }
 
-// byStudent: Map of studentId -> { id, name, studio } (studio already resolved with studioOf)
+// ---- Per-person studio and role (configurable) ----
+// comp.studioPeople = [{ name, studio, role: "student" | "staff" }] overrides the built-in FADS Oregon list below.
+// A person's own `studio` field (Setup → Studios) wins over both. Blank and unlisted = Beaverton.
+// Entry rule (Kacey): if a roster staff member is in the entry, the entry takes that staff member's studio
+// (two staff from different studios: the entry is in both). With no staff (two students together), it takes the students' studios.
+const DEFAULT_STUDIO_PEOPLE = [
+  { name: "Larry Ludeking", studio: DEFAULT_STUDIO, role: "student" },
+  { name: "Lars Ludeking", studio: DEFAULT_STUDIO, role: "student" },
+  { name: "Brian McGahren", studio: DEFAULT_STUDIO, role: "student" },
+  { name: "Suzanne Kavet", studio: STUDIO_LAKE_OSWEGO, role: "student" },
+  { name: "Chelsea Blandford", studio: STUDIO_LAKE_OSWEGO, role: "student" },
+  { name: "Kacey Bicking", studio: DEFAULT_STUDIO, role: "staff" },
+  { name: "Megan Whetstone", studio: DEFAULT_STUDIO, role: "staff" },
+  { name: "Alex Aillon", studio: STUDIO_LAKE_OSWEGO, role: "staff" },
+  { name: "Jessi Aillon", studio: STUDIO_LAKE_OSWEGO, role: "staff" },
+  { name: "Christopher Gee", studio: STUDIO_LAKE_OSWEGO, role: "staff" },
+  { name: "Maile Crowder", studio: STUDIO_LAKE_OSWEGO, role: "staff" },
+];
+// Teacher credit: an entry where exactly these students dance together (no staff) is also on the teacher's own heat list.
+const DEFAULT_TEACHER_CREDITS = [
+  { students: ["Larry Ludeking", "Brian McGahren"], teacher: "Kacey Bicking" },
+];
+const nameKey = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+
+// Roster of the comp: id -> { id, name, studio, role }. Students default to role "student"; pros to "staff" only if flagged staff.
+function rosterOf(data) {
+  const cfg = new Map();
+  for (const r of DEFAULT_STUDIO_PEOPLE) cfg.set(nameKey(r.name), r);
+  for (const r of (data && Array.isArray(data.studioPeople) ? data.studioPeople : [])) if (r && r.name) cfg.set(nameKey(r.name), r);
+  const byId = new Map(), byName = new Map();
+  const add = (p, hint) => {
+    if (!p || !p.id) return;
+    const c = cfg.get(nameKey(p.name)) || {};
+    const role = c.role || hint;
+    const studio = studioName(p.studio) || studioName(c.studio) || DEFAULT_STUDIO;
+    const rec = { id: p.id, name: p.name, studio, role };
+    byId.set(p.id, rec);
+    if (!byName.has(nameKey(p.name))) byName.set(nameKey(p.name), rec);
+  };
+  for (const s of (data && data.students) || []) add(s, "student");
+  for (const p of (data && data.pros) || []) add(p, p.staff === true ? "staff" : "pro");
+  return { byId, byName };
+}
+
+function entryRoster(e, roster) {
+  const out = [], seen = new Set();
+  const push = (rec) => { if (rec && !seen.has(rec.id)) { seen.add(rec.id); out.push(rec); } };
+  for (const id of [e && e.studentId, e && e.proId, ...((e && Array.isArray(e.fads)) ? e.fads : [])]) if (id) push(roster.byId.get(id));
+  push(roster.byName.get(nameKey(e && e.lead)));
+  push(roster.byName.get(nameKey(e && e.follow)));
+  return out;
+}
+
+// Studios this entry belongs to (0, 1 or 2 names). Empty when no roster person is in the entry.
+function entryStudios(e, roster) {
+  const people = entryRoster(e, roster).filter((p) => p.role === "staff" || p.role === "student");
+  if (!people.length) return [];
+  const staff = people.filter((p) => p.role === "staff");
+  const src = staff.length ? staff : people;
+  return [...new Set(src.map((p) => p.studio))];
+}
+
+function teacherCredits(data) {
+  return data && Array.isArray(data.teacherCredits) ? data.teacherCredits : DEFAULT_TEACHER_CREDITS;
+}
+// True when this entry is the amateur couple named in a credit for this teacher (both students, nobody else from the roster).
+function entryCreditedTo(e, teacherName, data, roster) {
+  const t = nameKey(teacherName);
+  for (const c of teacherCredits(data)) {
+    if (!c || nameKey(c.teacher) !== t) continue;
+    const want = new Set((c.students || []).map(nameKey));
+    if (want.size < 2) continue;
+    const got = new Set(entryRoster(e, roster).map((p) => nameKey(p.name)));
+    if (got.size === want.size && [...want].every((n) => got.has(n))) return true;
+  }
+  return false;
+}
+
+// Studio view couples. Each couple gets `studios` (the studios its entry belongs to, by the entry rule) and `studio` (the first).
+// studentIds = the roster students in the couple (for the student filter); staff-only couples have none.
 function buildStudioHeats(data, byStudent) {
   const sessions = sessionsOf(data);
+  const roster = rosterOf(data);
   const heats = [];
   for (const h of data.heats || []) {
     const couples = [];
     for (const e of h.entries || []) {
-      // e.fads lists every roster person in the couple, so a couple of two students shows under both.
-      const ids = [...new Set([e.studentId, ...(Array.isArray(e.fads) ? e.fads : [])].filter(Boolean))].filter((id) => byStudent && byStudent.get(id));
-      const stu = ids.length ? byStudent.get(ids[0]) : null;
-      if (!stu) continue;
+      const people = entryRoster(e, roster).filter((p) => p.role === "staff" || p.role === "student");
+      if (!people.length) continue;
+      const studios = entryStudios(e, roster);
+      const stuIds = people.filter((p) => p.role === "student").map((p) => p.id);
+      const first = people.find((p) => p.role === "student") || people[0];
       couples.push({
         lead: e.lead || "",
         follow: e.follow || "",
-        studentId: stu.id,
-        ...(ids.length > 1 ? { studentIds: ids } : {}),
-        studentName: stu.name,
-        studio: stu.studio,
+        studentId: stuIds[0] || "",
+        ...(stuIds.length > 1 ? { studentIds: stuIds } : {}),
+        studentName: first.name,
+        studio: studios[0] || DEFAULT_STUDIO,
+        ...(studios.length > 1 ? { studios } : {}),
         ...(e.scratched === true ? { scratched: true } : {}),
       });
     }
@@ -105,7 +190,7 @@ function filterStudioHeats(heats, opts) {
   return (heats || []).map((h) => {
     if (sessionId && h.sessionId !== sessionId) return null;
     let couples = h.couples || [];
-    if (studioSet) couples = couples.filter((c) => studioSet.has(c.studio));
+    if (studioSet) couples = couples.filter((c) => (c.studios || [c.studio]).some((x) => studioSet.has(x)));
     if (studentId) couples = couples.filter((c) => c.studentId === studentId || (c.studentIds || []).includes(studentId));
     if (!couples.length) return null;
     return { ...h, couples };
@@ -137,4 +222,5 @@ module.exports = {
   DEFAULT_STUDIO, STUDIO_LAKE_OSWEGO, OREGON_STUDIOS, studiosForView, coupleStudioTag, emptyStudioMessage,
   MAX_STUDIOS, studioName, studioOf, uniqueStudios, sessionsOf,
   heatSessionId, buildStudioHeats, filterStudioHeats, studentsInHeats, toggleStudio,
+  DEFAULT_STUDIO_PEOPLE, DEFAULT_TEACHER_CREDITS, rosterOf, entryRoster, entryStudios, entryCreditedTo,
 };

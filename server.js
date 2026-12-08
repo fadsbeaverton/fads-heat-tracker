@@ -426,6 +426,11 @@ function partnersOf(ents, whoName, whoS, whoP) {
       if (lead.toLowerCase() === meLow) partner = follow;
       else if (follow.toLowerCase() === meLow) partner = lead;
     }
+    if (!partner && lead && follow && lead.toLowerCase() !== meLow && follow.toLowerCase() !== meLow) {
+      // Credited teacher (not dancing in this entry): show both dancers as the "partners".
+      for (const nm of [lead, follow]) { const k = nm.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(nm); } }
+      continue;
+    }
     if (!partner) partner = whoS.has(e.studentId) ? nameOf(e.proId) : whoP.has(e.proId) ? nameOf(e.studentId) : (lead || follow);
     const key = partner.trim().toLowerCase();
     if (partner && key && key !== meLow && !seen.has(key)) { seen.add(key); out.push(partner.trim()); }
@@ -450,8 +455,10 @@ function mePayload(s) {
     const time = h.minute != null ? store.fmt(displayMin(h.minute, past, ts)) : h.time;
     return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time, day: h.day, ...heatTag(h), partners: partnersOf(ents, whoName, whoS, whoP), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(ents.every((x) => x.scratched === true) ? { scratched: true } : {}), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
   };
-  const heats = DATA.heats.filter((h) => h.entries.some((e) => inIds(e, sIds, pIds) || also.some((a) => inIds(e, a.sIds, a.pIds)))).map((h) => {
-    const own = h.entries.filter((x) => inIds(x, sIds, pIds));
+  const roster = STUDIO.rosterOf(DATA);
+  const credited = (e) => STUDIO.entryCreditedTo(e, s.name, DATA, roster);
+  const heats = DATA.heats.filter((h) => h.entries.some((e) => inIds(e, sIds, pIds) || credited(e) || also.some((a) => inIds(e, a.sIds, a.pIds)))).map((h) => {
+    const own = h.entries.filter((x) => inIds(x, sIds, pIds) || credited(x));
     if (own.length) return heatPub(h, own, s.name, sIds, pIds);
     for (const a of also) {
       const ents = h.entries.filter((x) => inIds(x, a.sIds, a.pIds));
@@ -544,7 +551,7 @@ function studioPayload() {
     ...h,
     couples: h.couples.map((c) => {
       const number = personNumber(c.lead);
-      return { lead: c.lead, follow: c.follow, studentId: c.studentId, ...(c.studentIds ? { studentIds: c.studentIds } : {}), studentName: c.studentName, studio: c.studio, ...(number ? { number } : {}), ...(c.scratched ? { scratched: true } : {}) };
+      return { lead: c.lead, follow: c.follow, studentId: c.studentId, ...(c.studentIds ? { studentIds: c.studentIds } : {}), studentName: c.studentName, studio: c.studio, ...(c.studios ? { studios: c.studios } : {}), ...(number ? { number } : {}), ...(c.scratched ? { scratched: true } : {}) };
     }),
   }));
   return { defaultStudio: STUDIO.DEFAULT_STUDIO, studios: STUDIO.uniqueStudios(students), knownStudios: STUDIO.OREGON_STUDIOS, students, sessions: built.sessions, heats };

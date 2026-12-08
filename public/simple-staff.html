@@ -732,7 +732,7 @@ function filterStudioHeats(heats, opts) {
   return (heats || []).map((h) => {
     if (sessionId && h.sessionId !== sessionId) return null;
     let couples = h.couples || [];
-    if (studioSet) couples = couples.filter((c) => studioSet.has(c.studio));
+    if (studioSet) couples = couples.filter((c) => (c.studios || [c.studio]).some((x) => studioSet.has(x)));
     if (studentId) couples = couples.filter((c) => c.studentId === studentId || (c.studentIds || []).includes(studentId));
     if (!couples.length) return null;
     return Object.assign({}, h, { couples: couples });
@@ -760,7 +760,7 @@ function renderStudio() {
   const people = [];
   const seen = new Set();
   const pre = filterStudioHeats(studioData.heats, { studios: studiosForView(studioView), sessionId: studioSession });
-  for (const h of pre) for (const c of h.couples) for (const id of (c.studentIds || [c.studentId])) if (!seen.has(id)) { seen.add(id); const s0 = (studioData.students || []).find((x) => x.id === id); people.push({ id, name: (s0 && s0.name) || c.studentName }); }
+  for (const h of pre) for (const c of h.couples) for (const id of (c.studentIds || [c.studentId])) if (id && !seen.has(id)) { seen.add(id); const s0 = (studioData.students || []).find((x) => x.id === id); people.push({ id, name: (s0 && s0.name) || c.studentName }); }
   people.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   if (studioStudent && !people.some((s) => s.id === studioStudent)) studioStudent = "";
   $("#studioStudent").innerHTML = [`<option value="">All students</option>`].concat(people.map((s) => `<option value="${esc(s.id)}"${s.id === studioStudent ? " selected" : ""}>${esc(s.name)}</option>`)).join("");

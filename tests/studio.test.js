@@ -56,8 +56,9 @@ t("student filter: only that student's heats and couples", () => {
 });
 t("studio filter drops heats with no matching student", () => {
   const chris = DATA.students.find((s) => s.name === "Sample Student 03");
-  const mixed = students.map((s) => s.id === chris.id ? { ...s, studio: "Other" } : s);
-  const b2 = S.buildStudioHeats(DATA, by(mixed));
+  const d2 = JSON.parse(JSON.stringify(DATA));
+  d2.students.find((s) => s.id === chris.id).studio = "Other"; // a person's own studio field (Setup → Studios)
+  const b2 = S.buildStudioHeats(d2);
   const onlyOther = S.filterStudioHeats(b2.heats, { studios: ["Other"] });
   const onlyBeav = S.filterStudioHeats(b2.heats, { studios: ["Fred Astaire Beaverton"] });
   assert.ok(onlyOther.length >= 1);
@@ -99,4 +100,37 @@ t("Both tags only Lake Oswego couples with LO", () => {
   assert.strictEqual(S.coupleStudioTag(S.STUDIO_LAKE_OSWEGO, "beaverton"), "");
 });
 
+
+// Holiday rule: entry studio comes from the staff partner; two students together use their own studios.
+const HOL = {
+  students: [{ id: "s1", name: "Larry Ludeking" }, { id: "s2", name: "Brian McGahren" }, { id: "s3", name: "Suzanne Kavet" }],
+  pros: [{ id: "p1", name: "Maile Crowder", staff: true }, { id: "p3", name: "Megan Whetstone", staff: true }, { id: "p6", name: "Kacey Bicking", staff: true }],
+  heats: [
+    { n: 1, entries: [{ lead: "Maile Crowder", follow: "Brian McGahren", studentId: "s2", proId: "p1", fads: ["p1", "s2"] }] },
+    { n: 2, entries: [{ lead: "Larry Ludeking", follow: "Megan Whetstone", studentId: "s1", proId: "p3", fads: ["s1", "p3"] }] },
+    { n: 3, entries: [{ lead: "Larry Ludeking", follow: "Brian McGahren", studentId: "s1", proId: "", fads: ["s1", "s2"] }] },
+    { n: 4, entries: [{ lead: "Kacey Bicking", follow: "Maile Crowder", studentId: "", proId: "p6", fads: ["p6", "p1"] }] },
+  ],
+};
+t("entry studio: staff partner decides; two students together use their own studio; mixed staff = both", () => {
+  const r = S.rosterOf(HOL);
+  const st = (n) => S.entryStudios(HOL.heats[n - 1].entries[0], r);
+  assert.deepStrictEqual(st(1), [S.STUDIO_LAKE_OSWEGO]);
+  assert.deepStrictEqual(st(2), [S.DEFAULT_STUDIO]);
+  assert.deepStrictEqual(st(3), [S.DEFAULT_STUDIO]);
+  assert.deepStrictEqual(st(4).slice().sort(), [S.DEFAULT_STUDIO, S.STUDIO_LAKE_OSWEGO].sort());
+  const b = S.buildStudioHeats(HOL);
+  assert.strictEqual(b.heats.length, 4);
+});
+t("teacher credit: Larry + Brian amateur couple is credited to Kacey only", () => {
+  const r = S.rosterOf(HOL);
+  assert.strictEqual(S.entryCreditedTo(HOL.heats[2].entries[0], "Kacey Bicking", HOL, r), true);
+  assert.strictEqual(S.entryCreditedTo(HOL.heats[1].entries[0], "Kacey Bicking", HOL, r), false);
+  assert.strictEqual(S.entryCreditedTo(HOL.heats[2].entries[0], "Megan Whetstone", HOL, r), false);
+});
+t("comp.studioPeople overrides the built-in studio list", () => {
+  const d = JSON.parse(JSON.stringify(HOL));
+  d.studioPeople = [{ name: "Maile Crowder", studio: S.DEFAULT_STUDIO, role: "staff" }];
+  assert.deepStrictEqual(S.entryStudios(d.heats[0].entries[0], S.rosterOf(d)), [S.DEFAULT_STUDIO]);
+});
 console.log("ALL STUDIO RULE TESTS PASSED");
