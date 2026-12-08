@@ -27,21 +27,16 @@ t("toggleStudio keeps at least one and caps at two", () => {
   assert.deepStrictEqual(S.toggleStudio(["A", "B"], "C"), ["B", "C"]);
 });
 
-const compPath = [
-  "/workspace/dance-comp-app/comp.before-menu-dropdown-2026-12-05.json",
-  path.join(__dirname, "..", "comp.json"),
-].find((p) => fs.existsSync(p));
-assert(compPath, "need Trophy Ball comp data");
-const DATA = JSON.parse(fs.readFileSync(compPath, "utf8"));
+const DATA = require("./fixture").sampleComp();
 const students = (DATA.students || []).map((s) => ({ id: s.id, name: s.name, studio: S.studioOf(s) }));
 const built = S.buildStudioHeats(DATA, by(students));
 
-t("Trophy Ball: one default studio and every heat has a studio student", () => {
+t("Sample comp: one default studio and every heat has a studio student", () => {
   assert.deepStrictEqual(S.uniqueStudios(students), ["Fred Astaire Beaverton"]);
   assert.strictEqual(built.heats.length, DATA.heats.length);
   assert.ok(built.heats.every((h) => h.couples.length >= 1));
 });
-t("Trophy Ball sessions are Smooth (1-12) and Rhythm (13-24)", () => {
+t("Sample comp sessions are Smooth (1-12) and Rhythm (13-24)", () => {
   assert.deepStrictEqual(built.sessions.map((s) => [s.title, s.from, s.to]), [["Smooth", 1, 12], ["Rhythm", 13, 24]]);
   assert.ok(built.heats.filter((h) => h.n <= 12).every((h) => h.sessionId === "e-smooth"));
   assert.ok(built.heats.filter((h) => h.n >= 13).every((h) => h.sessionId === "e-rhythm"));
@@ -51,7 +46,7 @@ t("session filter: Smooth is heats 1-12", () => {
   assert.deepStrictEqual(rows.map((h) => h.n), DATA.heats.filter((h) => h.n >= 1 && h.n <= 12).map((h) => h.n));
 });
 t("student filter: only that student's heats and couples", () => {
-  const maile = students.find((s) => s.name === "Maile Crowder");
+  const maile = students.find((s) => s.name === "Sample Student 03");
   assert(maile);
   const rows = S.filterStudioHeats(built.heats, { studentId: maile.id });
   assert.ok(rows.length >= 1);
@@ -60,7 +55,7 @@ t("student filter: only that student's heats and couples", () => {
   assert.deepStrictEqual(rows.map((h) => h.n), all);
 });
 t("studio filter drops heats with no matching student", () => {
-  const chris = DATA.students.find((s) => s.name === "Maile Crowder");
+  const chris = DATA.students.find((s) => s.name === "Sample Student 03");
   const mixed = students.map((s) => s.id === chris.id ? { ...s, studio: "Other" } : s);
   const b2 = S.buildStudioHeats(DATA, by(mixed));
   const onlyOther = S.filterStudioHeats(b2.heats, { studios: ["Other"] });
@@ -87,7 +82,7 @@ t("Oregon studio views: Beaverton default, LO, Both", () => {
   assert.deepStrictEqual(S.studiosForView("lo"), [S.STUDIO_LAKE_OSWEGO]);
   assert.deepStrictEqual(S.studiosForView("both"), [S.DEFAULT_STUDIO, S.STUDIO_LAKE_OSWEGO]);
 });
-t("LO view of Trophy Ball is empty; Beaverton has all 24 heats", () => {
+t("LO view of Sample comp is empty; Beaverton has all 24 heats", () => {
   const lo = S.filterStudioHeats(built.heats, { studios: S.studiosForView("lo") });
   const be = S.filterStudioHeats(built.heats, { studios: S.studiosForView("beaverton") });
   const both = S.filterStudioHeats(built.heats, { studios: S.studiosForView("both") });

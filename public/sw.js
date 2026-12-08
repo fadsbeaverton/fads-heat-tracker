@@ -1,5 +1,5 @@
 // Network-first app shell cache (never caches any /api/ response, so private data is not stored).
-const C = "heat-v2";
+const C = "heat-v3";
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(C).then((c) => c.addAll(["/", "/style.css", "/live.js", "/manifest.webmanifest"]))); });
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {

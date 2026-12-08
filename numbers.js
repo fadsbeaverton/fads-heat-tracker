@@ -3,40 +3,10 @@
   if (typeof module === "object" && module.exports) module.exports = lib;
   if (root) root.Numbers = lib;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-// Default lead numbers for Trophy Ball, baked in so they survive free-plan
-// sleep and redeploy (the same idea as the staff default list). Setup → Numbers
-// can still override a person by saving a number on their record.
-// Sort is last name A→Z, then first name; numbers start at 100 with no gaps.
+// Lead numbers come from each comp's own entries (competitor numbers) or from a number saved on a person's record in Setup.
+// No names or numbers are baked in here.
 
-const DEFAULT_LEAD_NUMBERS = [
-  { name: "Alex Aillon", number: "100" },
-  { name: "Jr Aillon", number: "101" },
-  { name: "JT Aillon", number: "102" },
-  { name: "Wayne Allen", number: "103" },
-  { name: "Jenna Bayer", number: "104" },
-  { name: "Ray Bayer", number: "105" },
-  { name: "Mike Benowitz", number: "106" },
-  { name: "Kacey Bicking", number: "107" },
-  { name: "Chelsea Blandford", number: "108" },
-  { name: "Chris Gee", number: "109" },
-  { name: "Fred Geshwill", number: "110" },
-  { name: "Ron Grossmann", number: "111" },
-  { name: "Jonathan Hunter", number: "112" },
-  { name: "Robert Keith", number: "113" },
-  { name: "Tim King", number: "114" },
-  { name: "David Kochenderfer", number: "115" },
-  { name: "Robert Krause", number: "116" },
-  { name: "Lars Ludeking", number: "117" },
-  { name: "Bob Lundberg", number: "118" },
-  { name: "Daniel Malriat", number: "119" },
-  { name: "Brian McGahren", number: "120" },
-  { name: "Nes Polizos", number: "121" },
-  { name: "Mike Richmond", number: "122" },
-  { name: "Werner Walter", number: "123" },
-  { name: "Seth Wendelschafer", number: "124" },
-  { name: "Megan Whetstone", number: "125" },
-  { name: "Kyle Woock", number: "126" },
-];
+const DEFAULT_LEAD_NUMBERS = [];
 
 const DEFAULT_BY_NAME = new Map(
   DEFAULT_LEAD_NUMBERS.map((x) => [String(x.name).trim().toLowerCase(), String(x.number)])

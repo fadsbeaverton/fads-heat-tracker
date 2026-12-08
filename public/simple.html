@@ -324,24 +324,25 @@ let rowDay = null;
 const dayHdr = (h) => { if (!h.day || h.day === rowDay) return ""; rowDay = h.day; return `<div class="dayh">${esc(h.day)}</div>`; };
 const partnerJoin = (h) => ((h && h.partners) || []).join(" & ");
 const heatWho = (h) => (h && String(h.forShort || "").trim()) || "";
+const cardLine = (h) => [abbr(h.dance), h.level, heatRoom(h), heatNote(h)].filter(Boolean).map(esc).join(" · ");
 const heatHead = (h) => {
   const p = partnerJoin(h), who = heatWho(h);
-  if (who && p) return "Heat " + h.n + " - " + who + " w/" + p;
-  if (who) return "Heat " + h.n + " - " + who;
-  return "Heat " + h.n + (p ? " - w/" + p : "");
+  if (who && p) return heatName(h) + " - " + who + " w/" + p;
+  if (who) return heatName(h) + " - " + who;
+  return heatName(h) + (p ? " - w/" + p : "");
 };
 const heatHeadHtml = (h) => {
   const p = partnerJoin(h), who = heatWho(h);
-  if (who && p) return "Heat " + h.n + `<span class="wpart"> - ${esc(who)} w/${esc(p)}</span>`;
-  if (who) return "Heat " + h.n + `<span class="wpart"> - ${esc(who)}</span>`;
-  return "Heat " + h.n + (p ? `<span class="wpart"> - w/${esc(p)}</span>` : "");
+  if (who && p) return heatName(h) + `<span class="wpart"> - ${esc(who)} w/${esc(p)}</span>`;
+  if (who) return heatName(h) + `<span class="wpart"> - ${esc(who)}</span>`;
+  return heatName(h) + (p ? `<span class="wpart"> - w/${esc(p)}</span>` : "");
 };
 function heatRow(h, past) {
   const rawT = displayTime(h, past);
   const t = rawT ? esc(String(rawT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
-  const dance = [h.dance ? esc(abbr(h.dance)) : "", t].filter(Boolean).join(" · ");
+  const dance = [h.dance ? esc(abbr(h.dance)) : "", t, heatRoom(h) ? esc(heatRoom(h)) : ""].filter(Boolean).join(" · ");
   const open = !past && heatOpen.has(h.n);
-  return `<div class="row${past ? " past" : " openable"}${open ? " open" : ""}${h.scratched ? " scr" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${dance ? `<span class="dline">${dance}</span>` : ""}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
+  return `<div class="row${past ? " past" : " openable"}${open ? " open" : ""}${h.scratched ? " scr" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${dance ? `<span class="dline">${dance}</span>` : ""}${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
 }
 const heatOpen = new Set();
 function couplesBlock(h) {
@@ -464,7 +465,7 @@ function updateCardInPlace(nx, cur) {
   card.setAttribute("tabindex", "0");
   const t = card.querySelector(".tag"); if (t) t.textContent = tag;
   const h = card.querySelector(".h"); if (h) h.innerHTML = heatHeadHtml(nx);
-  const d = card.querySelector(".d"); if (d) d.innerHTML = esc(abbr(nx.dance)) + (nx.level ? " · " + esc(nx.level) : "") + (nx.maybe ? '<span class="maybe">Maybe</span>' : "");
+  const d = card.querySelector(".d"); if (d) d.innerHTML = cardLine(nx) + (nx.maybe ? '<span class="maybe">Maybe</span>' : "");
   const a = card.querySelector(".a"); if (a) a.textContent = k === 0 ? "On the floor now" : k === 1 ? "You're next!" : "";
   let badge = card.querySelector(".s");
   if (k > 0 && nx.time && sameDay(nx)) {
@@ -513,9 +514,9 @@ function render() {
       $("#nowNote").classList.remove("hidden");
       { const L = head.length; $("#nowNum").classList.toggle("long", L > 11 && L <= 16); $("#nowNum").classList.toggle("xlong", L > 16); }
     } else {
-      $("#nowNote").classList.add("hidden");
       const dance = live.now && live.now.dance ? abbr(live.now.dance) : "";
-      $("#nowNum").textContent = "Heat " + cur + (dance ? " - " + dance : "");
+      $("#nowNum").textContent = (live.now && live.now.label) || "Heat " + cur;
+      { const rm = live.now && live.now.ballroom; const note = [dance, rm].filter(Boolean).join(" · "); $("#nowNote").textContent = note; $("#nowNote").classList.toggle("hidden", !note); }
       { const L = $("#nowNum").textContent.length; $("#nowNum").classList.toggle("long", L > 18 && L <= 24); $("#nowNum").classList.toggle("xlong", L > 24); }
     }
   }
@@ -539,7 +540,7 @@ function render() {
     const k = nx.n - cur, cls = k === 0 ? "now" : k === 1 ? "next" : k <= 5 ? "deck" : "";
     const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
     const open = heatOpen.has(nx.n);
-    nextHtml += `<div class="card ${cls}${open ? " open" : ""}" id="card" data-n="${nx.n}" role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"><div class="tag">${tag}</div><div class="h">${heatHeadHtml(nx)}</div><div class="d">${esc(abbr(nx.dance))}${nx.level ? " · " + esc(nx.level) : ""}${nx.maybe ? '<span class="maybe">Maybe</span>' : ""}</div><div class="bot"><div class="a">${k === 0 ? "On the floor now" : k === 1 ? "You're next!" : ""}</div>${k > 0 && nx.time && sameDay(nx) ? `<div class="s ${schedCls()}">${sched()}</div>` : ""}</div>${couplesBlock(nx)}</div>`;
+    nextHtml += `<div class="card ${cls}${open ? " open" : ""}" id="card" data-n="${nx.n}" role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"><div class="tag">${tag}</div><div class="h">${heatHeadHtml(nx)}</div><div class="d">${cardLine(nx)}${nx.maybe ? '<span class="maybe">Maybe</span>' : ""}</div><div class="bot"><div class="a">${k === 0 ? "On the floor now" : k === 1 ? "You're next!" : ""}</div>${k > 0 && nx.time && sameDay(nx) ? `<div class="s ${schedCls()}">${sched()}</div>` : ""}</div>${couplesBlock(nx)}</div>`;
   }
   const focus = nx ? "h-" + nx.n : "done";
   const sig = listSignature(pastHeats, nx, restHeats, before, later);

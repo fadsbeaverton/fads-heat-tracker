@@ -1,5 +1,5 @@
 // Studio master heat list helpers (pure). Blank dancer.studio defaults to Fred Astaire Beaverton
-// so Trophy Ball works before anyone fills in Setup → Studios, and NWDC can set real studios later.
+// so a comp works before anyone fills in Setup → Studios, and NWDC can set real studios later.
 const DEFAULT_STUDIO = "Fred Astaire Beaverton";
 const STUDIO_LAKE_OSWEGO = "Fred Astaire Lake Oswego";
 const OREGON_STUDIOS = [
@@ -66,12 +66,15 @@ function buildStudioHeats(data, byStudent) {
   for (const h of data.heats || []) {
     const couples = [];
     for (const e of h.entries || []) {
-      const stu = byStudent && byStudent.get(e.studentId);
+      // e.fads lists every roster person in the couple, so a couple of two students shows under both.
+      const ids = [...new Set([e.studentId, ...(Array.isArray(e.fads) ? e.fads : [])].filter(Boolean))].filter((id) => byStudent && byStudent.get(id));
+      const stu = ids.length ? byStudent.get(ids[0]) : null;
       if (!stu) continue;
       couples.push({
         lead: e.lead || "",
         follow: e.follow || "",
         studentId: stu.id,
+        ...(ids.length > 1 ? { studentIds: ids } : {}),
         studentName: stu.name,
         studio: stu.studio,
         ...(e.scratched === true ? { scratched: true } : {}),
@@ -86,6 +89,7 @@ function buildStudioHeats(data, byStudent) {
       time: h.time,
       minute: h.minute,
       day: h.day,
+      ...(h.label ? { label: h.label } : {}), ...(h.ballroom ? { ballroom: h.ballroom } : {}), ...(Array.isArray(h.later) && h.later.length ? { later: h.later } : {}),
       sessionId: heatSessionId(h, sessions),
       couples,
     });
@@ -102,7 +106,7 @@ function filterStudioHeats(heats, opts) {
     if (sessionId && h.sessionId !== sessionId) return null;
     let couples = h.couples || [];
     if (studioSet) couples = couples.filter((c) => studioSet.has(c.studio));
-    if (studentId) couples = couples.filter((c) => c.studentId === studentId);
+    if (studentId) couples = couples.filter((c) => c.studentId === studentId || (c.studentIds || []).includes(studentId));
     if (!couples.length) return null;
     return { ...h, couples };
   }).filter(Boolean);
@@ -113,6 +117,7 @@ function studentsInHeats(heats) {
   for (const h of heats || []) {
     for (const c of h.couples || []) {
       if (c.studentId && !seen.has(c.studentId)) seen.set(c.studentId, { id: c.studentId, name: c.studentName, studio: c.studio });
+      // (a couple of two roster students lists only its first student here; the staff page reads studentIds)
     }
   }
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));

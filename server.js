@@ -1,5 +1,5 @@
 // Ballroom live-heat server: zero dependencies, Server-Sent Events for live push.
-const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
+const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto"), zlib = require("zlib");
 const store = require("./comp-store");
 const judging = require("./judging");
 const A = require("./alerts");
@@ -87,7 +87,7 @@ function publicData() {
   const breaks = (DATA.breaks || []).map(breakPub);
   return { comp: DATA.comp, heatMinutes: DATA.heatMinutes, schedule: DATA.schedule,
     events: eventsWithBreaks(), breaks, awards: breaks.filter((b) => b.type === "awards"),
-    heats: DATA.heats.map(({ n, style, dance, level, age, time, session, day }) => ({ n, style, dance, level, age, time, session, day })) };
+    heats: DATA.heats.map((h) => ({ n: h.n, style: h.style, dance: h.dance, level: h.level, age: h.age, time: h.time, session: h.session, day: h.day, ...heatTag(h) })) };
 }
 let PUBLIC_DATA = publicData();
 function normCode(c) {
@@ -204,11 +204,17 @@ function displayMin(scheduledMin, past, startedTs) {
 function pubTimes() {
   const cur = state.currentHeat, onAwards = state.awardsAfter != null;
   const times = {}, breakTimes = {};
+  // Big comps: send adjusted times only for heats near the floor, and only when they differ from the printed time.
+  // Clients fall back to the printed time (plus the schedule offset) for the rest, so this keeps each live message small.
+  const big = DATA.heats.length > 300, lo = cur - 40, hi = cur + 250;
   for (const h of DATA.heats) {
     if (h.minute == null) continue;
+    if (big && (h.n < lo || h.n > hi)) continue;
     const past = onAwards ? h.n <= state.awardsAfter : h.n < cur;
     const ts = state.heatStartedAt && state.heatStartedAt[String(h.n)];
-    times[h.n] = store.fmt(displayMin(h.minute, past, ts));
+    const t = store.fmt(displayMin(h.minute, past, ts));
+    if (big && t === h.time) continue;
+    times[h.n] = t;
   }
   for (const b of DATA.breaks || []) {
     if (b.minute == null) continue;
@@ -224,7 +230,7 @@ const pub = () => { const h = DATA.heats[state.currentHeat - 1] || {};
   const deck = [heatFloor(DATA.heats[state.currentHeat])].filter(Boolean); // next heat only; empty on the last heat
   const off = scheduleOffset();
   const when = pubTimes();
-  return { currentHeat: state.currentHeat, total: DATA.heats.length, now: { dance: h.dance, style: h.style, level: h.level, day: h.day },
+  return { currentHeat: state.currentHeat, total: DATA.heats.length, now: { dance: h.dance, style: h.style, level: h.level, day: h.day, ...heatTag(h) },
     floor, deck,
     marksVersion: state.marksVersion || 0, awards, scheduleOffsetMin: off, scheduleHint: scheduleHint(off), times: when.times, breakTimes: when.breakTimes, clockMin: Math.round(nowMin()), paceSec: Math.round(pace()), paceLive: (state.intervals || []).length >= 3, announcement: state.announcement, announcedAt: state.announcedAt, announcements: state.announcements || [], updatedAt: state.updatedAt, version: state.version, dataVersion: state.dataVersion || 1, viewers: clients.size }; };
 // Simple brute-force guard for code lookups: max 20 bad codes per IP per 10 minutes.
@@ -245,9 +251,13 @@ function couplePub(e) {
   const number = personNumber(lead) || store.leaderNumber(e && e.number);
   return { lead, follow, ...(number ? { number } : {}), ...(e && e.scratched === true ? { scratched: true } : {}) };
 }
+// Display fields for comps whose printed heat names differ from the floor order: "Heat 146", Ballroom A/B, later rounds.
+function heatTag(h) {
+  return { ...(h.label ? { label: h.label } : {}), ...(h.ballroom ? { ballroom: h.ballroom } : {}), ...(Array.isArray(h.later) && h.later.length ? { later: h.later } : {}) };
+}
 function heatFloor(h) {
   if (!h) return null;
-  return { n: h.n, dance: h.dance, style: h.style, time: h.time, day: h.day, couples: (h.entries || []).map(couplePub) };
+  return { n: h.n, dance: h.dance, style: h.style, time: h.time, day: h.day, ...heatTag(h), couples: (h.entries || []).map(couplePub) };
 }
 
 
@@ -262,7 +272,14 @@ setInterval(() => { for (const res of clients) res.write(`: ping ${Date.now()}\n
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".csv": "text/csv; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml" };
 
-function json(res, code, obj) { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); }
+function json(res, code, obj) {
+  const text = JSON.stringify(obj), h = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+  const ae = String((res.req && res.req.headers["accept-encoding"]) || "");
+  if (text.length > 20000 && /\bgzip\b/.test(ae)) { // big comps: the heat program / full data is MBs of repetitive JSON; gzip keeps phones fast
+    return zlib.gzip(text, { level: 6 }, (err, buf) => { if (err) { res.writeHead(code, h); return res.end(text); } res.writeHead(code, { ...h, "Content-Encoding": "gzip", "Vary": "Accept-Encoding" }); res.end(buf); });
+  }
+  res.writeHead(code, h); res.end(text);
+}
 function staffTokenOk(got) {
   const tok = STAFF_TOKEN;
   if (!tok || tok.length < 20) return false;
@@ -390,15 +407,15 @@ function sendPub(res, name) {
 function body(req) { return new Promise((ok) => { let b = ""; req.on("data", (c) => (b += c).length > 5e6 && req.destroy()); req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch { ok({}); } }); }); }
 
 // Competitor payload for a dancer (used by code login and staff name login). Never includes codes.
-// Trophy Ball: Ron also sees Jo's heats on his list.
-const ALSO_SEE = { "ron grossmann": ["jo grossmann"] };
+const ALSO_SEE = {}; // optional per-comp "also sees" lists (lowercase name -> [names]); none for this comp
 function nameOf(id) { const p = DATA.students.find((x) => x.id === id) || (DATA.pros || []).find((x) => x.id === id); return (p && p.name) || ""; }
 function idsForName(name) {
   const n = String(name || "").trim().toLowerCase();
   const rec = DATA.students.find((x) => x.name.trim().toLowerCase() === n) || (DATA.pros || []).find((x) => x.name.trim().toLowerCase() === n);
   return { name: (rec && rec.name) || name, sIds: new Set(DATA.students.filter((x) => x.name.trim().toLowerCase() === n).map((x) => x.id)), pIds: new Set((DATA.pros || []).filter((x) => x.name.trim().toLowerCase() === n).map((x) => x.id)) };
 }
-const inIds = (e, sSet, pSet) => sSet.has(e.studentId) || pSet.has(e.proId);
+// An entry belongs to a person by studentId / proId, or through e.fads (every roster person in the couple; lets two roster people in one couple both find it).
+const inIds = (e, sSet, pSet) => sSet.has(e.studentId) || pSet.has(e.proId) || (Array.isArray(e.fads) && e.fads.some((id) => sSet.has(id) || pSet.has(id)));
 function partnersOf(ents, whoName, whoS, whoP) {
   const meLow = String(whoName || "").trim().toLowerCase();
   const out = [], seen = new Set();
@@ -431,7 +448,7 @@ function mePayload(s) {
     const past = onAwards ? h.n <= state.awardsAfter : h.n < cur;
     const ts = state.heatStartedAt && state.heatStartedAt[String(h.n)];
     const time = h.minute != null ? store.fmt(displayMin(h.minute, past, ts)) : h.time;
-    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time, day: h.day, partners: partnersOf(ents, whoName, whoS, whoP), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(ents.every((x) => x.scratched === true) ? { scratched: true } : {}), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
+    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time, day: h.day, ...heatTag(h), partners: partnersOf(ents, whoName, whoS, whoP), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(ents.every((x) => x.scratched === true) ? { scratched: true } : {}), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
   };
   const heats = DATA.heats.filter((h) => h.entries.some((e) => inIds(e, sIds, pIds) || also.some((a) => inIds(e, a.sIds, a.pIds)))).map((h) => {
     const own = h.entries.filter((x) => inIds(x, sIds, pIds));
@@ -527,7 +544,7 @@ function studioPayload() {
     ...h,
     couples: h.couples.map((c) => {
       const number = personNumber(c.lead);
-      return { lead: c.lead, follow: c.follow, studentId: c.studentId, studentName: c.studentName, studio: c.studio, ...(number ? { number } : {}), ...(c.scratched ? { scratched: true } : {}) };
+      return { lead: c.lead, follow: c.follow, studentId: c.studentId, ...(c.studentIds ? { studentIds: c.studentIds } : {}), studentName: c.studentName, studio: c.studio, ...(number ? { number } : {}), ...(c.scratched ? { scratched: true } : {}) };
     }),
   }));
   return { defaultStudio: STUDIO.DEFAULT_STUDIO, studios: STUDIO.uniqueStudios(students), knownStudios: STUDIO.OREGON_STUDIOS, students, sessions: built.sessions, heats };
@@ -662,7 +679,7 @@ http.createServer(async (req, res) => {
     if (!emceeLinkOk(req, url)) return json(res, 401, { error: "Not found" });
     return json(res, 200, {
       comp: DATA.comp,
-      heats: DATA.heats.map((h) => ({ n: h.n, dance: h.dance, style: h.style, time: h.time, day: h.day, level: h.level, couples: (h.entries || []).map(couplePub) })),
+      heats: DATA.heats.map((h) => ({ n: h.n, dance: h.dance, style: h.style, time: h.time, day: h.day, level: h.level, ...heatTag(h), couples: (h.entries || []).map(couplePub) })),
       breaks: (DATA.breaks || []).map(breakPub)
     });
   }

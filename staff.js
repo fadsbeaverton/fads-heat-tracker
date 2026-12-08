@@ -1,11 +1,10 @@
-// Who can sign in on the staff name picker. Kacey named these six for Trophy Ball;
-// a per-person staff flag in Setup overrides the default. Names are matched
-// case-insensitively; the stored spelling is left alone.
+// Who can sign in on the staff name picker (no code). Kacey named these six for the Holiday Dance Classic;
+// a per-person staff flag in Setup overrides the default. Names are matched case-insensitively; the stored spelling is left alone.
 const DEFAULT_STAFF_NAMES = [
   "Alex Aillon",
   "Jessi Aillon",
   "Maile Crowder",
-  "Chris Gee",
+  "Christopher Gee",
   "Kacey Bicking",
   "Megan Whetstone",
 ];

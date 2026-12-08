@@ -3,8 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const C = require("../conflicts");
 
-const COMP = path.resolve("/workspace/dance-comp-app/comp.before-studio-list-2026-12-05.json");
-const trophy = JSON.parse(fs.readFileSync(COMP, "utf8"));
+const sample = require("./fixture").sampleComp();
 
 function ok(name, cond, extra) {
   assert(cond, name + (extra != null ? " — " + extra : ""));
@@ -166,13 +165,13 @@ function base() {
   ok("maybe entry still counts", r.hard.some((x) => x.rule === "same-person"), JSON.stringify(r));
 }
 
-// --- Trophy Ball ---
+// --- Sample comp ---
 {
-  const r = C.findConflicts(trophy);
-  console.log("TROPHY_BALL", JSON.stringify(r.counts), r.items.map((x) => x.severity + " " + x.text).join("\n") || "(none)");
-  ok("Trophy Ball has no hard conflicts", r.counts.hard === 0, JSON.stringify(r.hard));
-  ok("Trophy Ball has no warnings at the default 2-minute gap", r.counts.warnings === 0, JSON.stringify(r.warnings));
-  ok("Trophy Ball is clean", r.counts.total === 0);
+  const r = C.findConflicts(sample);
+  console.log("SAMPLE_COMP", JSON.stringify(r.counts), r.items.map((x) => x.severity + " " + x.text).join("\n") || "(none)");
+  ok("Sample comp has no hard conflicts", r.counts.hard === 0, JSON.stringify(r.hard));
+  ok("Sample comp has no warnings at the default 2-minute gap", r.counts.warnings === 0, JSON.stringify(r.warnings));
+  ok("Sample comp is clean", r.counts.total === 0);
 }
 
 ok("default gap is 2", C.DEFAULT_MIN_GAP_MIN === 2);

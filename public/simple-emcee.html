@@ -54,6 +54,8 @@
 .heat .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .heat .cps{font-size:14px;color:var(--ink);margin-top:4px}
 .heat .cp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
+.heat .hsub{font-size:13px;font-weight:500;color:var(--mut);margin-top:2px;line-height:1.3}
+.heat .cp.more{color:var(--mut)}
 .heat .cp.scr{color:var(--mut)}.heat .cp.scr s{text-decoration:line-through}
 .heat .onfl{color:var(--ink);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em;flex-shrink:0;padding-top:2px}
 .brkdiv{display:flex;align-items:center;gap:10px;margin:2px 4px 12px;font-size:12px;font-weight:600;color:var(--mut);white-space:normal;text-align:center;cursor:pointer}
@@ -188,10 +190,22 @@ function renderNow(st) {
     heatEl.innerHTML = esc(head) + (a.afterHeat != null ? `<span class="aw2">after Heat ${Number(a.afterHeat)}</span>` : "");
   } else {
     const n = (floor && floor.n) || st.currentHeat;
-    heatEl.classList.remove("awards");
-    heatEl.innerHTML = Number(total) && n != null ? Number(n) + `<span class="tot">/${Number(total)}</span>` : "–";
+    const lab = floor && floor.label, m = lab && String(lab).match(/^Heat (\d+[A-Za-z]?)$/);
+    if (lab && !m) { // Solo / Pro heat / Formation: show the printed name
+      heatEl.classList.add("awards");
+      heatEl.innerHTML = esc(lab) + (floor.ballroom ? `<span class="aw2">${esc(floor.ballroom)}</span>` : "");
+    } else if (m) { // printed heat number, with the ballroom letter where the old "/total" sat
+      heatEl.classList.remove("awards");
+      heatEl.innerHTML = esc(m[1]) + (floor.ballroom ? `<span class="tot">${esc(String(floor.ballroom).replace(/^Ballroom\s+/i, ""))}</span>` : "");
+    } else {
+      heatEl.classList.remove("awards");
+      heatEl.innerHTML = Number(total) && n != null ? Number(n) + `<span class="tot">/${Number(total)}</span>` : "–";
+    }
   }
 }
+let listKey = null;
+// Big comps: couples are listed for the heats around the floor; the rest show a header and a couple count (a tap still jumps there).
+const COUPLES_BEFORE = 5, COUPLES_AFTER = 60, BIG_LIST = 150;
 function renderList() {
   const list = $("#heatList");
   if (!list) return;
@@ -200,22 +214,30 @@ function renderList() {
   const cur = st.currentHeat;
   const onAwards = !!st.awards;
   const awAfter = st.awards && st.awards.afterHeat;
+  const key = [heats.length, cur, onAwards, awAfter, st.scheduleOffsetMin, JSON.stringify(st.times || {})].join("|");
+  if (listKey && listKey.p === program.heats && listKey.k === key) return; // nothing changed (live pings, viewer counts)
+  listKey = { p: program.heats, k: key };
   const keep = scrollAnchor();
+  const big = heats.length > BIG_LIST;
   const brkAt = new Map((program.breaks || []).map((b) => [Number(b.afterHeat), b]));
   let dayLbl = null;
   list.innerHTML = heats.map((h) => {
     const dayHd = h.day && h.day !== dayLbl ? `<div class="lbl2 dayh">${esc(h.day)}</div>` : "";
     if (h.day) dayLbl = h.day;
-    const people = pairsHtml(h.couples, "cp");
+    const near = !big || (h.n >= cur - COUPLES_BEFORE && h.n <= cur + COUPLES_AFTER);
+    const cs = realCouples(h.couples);
+    const people = near ? pairsHtml(h.couples, "cp") : `<div class="cp more">${cs.length ? cs.length + (cs.length === 1 ? " couple" : " couples") : "No one yet"}</div>`;
     const on = !onAwards && h.n === cur;
     const past = onAwards ? h.n <= awAfter : h.n < cur;
     const showT = (st.times && st.times[h.n]) || h.time;
-    const bits = ["Heat " + h.n + (showT ? " · " + esc(String(showT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "")];
+    const bits = [esc(heatName(h)) + (showT ? " · " + esc(String(showT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "")];
     if (h.dance) bits.push(esc(h.dance));
-    if (h.style) bits.push(esc(h.style));
+    if (h.style && !/round/i.test(h.style)) bits.push(esc(h.style));
+    const subBits = [heatRoom(h), heatNote(h)].filter(Boolean);
+    const sub = subBits.length ? `<div class="hsub">${esc(subBits.join(" · "))}</div>` : "";
     const bk = brkAt.get(h.n), bon = !!(bk && onAwards && awAfter === h.n);
     const div = bk ? `<div class="brkdiv${bon ? " cur" : ""}" data-aw="${h.n}"><span>${esc(brkLine(bk, bon))}</span></div>` : "";
-    return dayHd + `<div class="heat${on ? " cur" : past ? " past" : ""}" data-n="${h.n}"><div class="hd"><div class="nm">${bits.join(" · ")}</div>${on ? '<span class="onfl">On floor</span>' : ""}</div><div class="cps">${people}</div></div>` + div;
+    return dayHd + `<div class="heat${on ? " cur" : past ? " past" : ""}" data-n="${h.n}"><div class="hd"><div class="nm">${bits.join(" · ")}</div>${on ? '<span class="onfl">On floor</span>' : ""}</div>${sub}<div class="cps">${people}</div></div>` + div;
   }).join("") || `<p class="hint">No heats yet.</p>`;
   restoreAnchor(keep);
 }
@@ -347,8 +369,11 @@ function askJumpHeat(n) {
   const total = (live && live.total) || (program.heats || []).length;
   if (total && n > total) return;
   if (live && !live.awards && live.currentHeat === n) return; // already on this heat
-  askConfirm("Move floor to Heat " + n + "?", { action: "jump", heat: n });
+  const h = heatOf(n);
+  askConfirm("Move floor to " + (h ? heatName(h) + (h.ballroom ? " · " + h.ballroom : "") : "Heat " + n) + "?", { action: "jump", heat: n });
 }
+// Typed number = the printed heat number (first match, e.g. Ballroom A); a tap on a card already knows its floor-order number.
+function askJumpTyped(v) { const h = heatByTyped(program.heats, v); if (h) askJumpHeat(h.n); }
 function askJumpBreak(after) {
   after = parseInt(after, 10);
   const b = breakAfter(after);
@@ -361,8 +386,8 @@ $("#dlgNo").onclick = closeDlg;
 $("#dlgBg").onclick = (e) => { if (e.target === $("#dlgBg")) closeDlg(); };
 $("#next").onclick = () => move("next");
 $("#prev").onclick = () => move("prev");
-$("#jumpGo").onclick = () => askJumpHeat($("#jump").value);
-$("#jump").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); askJumpHeat($("#jump").value); } });
+$("#jumpGo").onclick = () => askJumpTyped($("#jump").value);
+$("#jump").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); askJumpTyped($("#jump").value); } });
 $("#annOpen").onclick = (e) => { e.stopPropagation(); if (annIsOpen()) closeAnn(); else openAnn(); };
 $("#annBg").addEventListener("click", (e) => { if (e.target === $("#annBg")) closeAnn(); });
 $("#annPost").onclick = () => {
@@ -418,6 +443,7 @@ function scrollToCur(smooth) {
 function maybeFollow() {
   const key = floorKey(live);
   const first = lastFloorKey == null;
+  if (!curTarget()) { syncPill(); return; } // list not drawn yet (program still loading): try again on the next render
   const changed = key !== lastFloorKey;
   lastFloorKey = key;
   const idle = Date.now() - lastUserScroll > IDLE;

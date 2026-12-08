@@ -18,8 +18,27 @@ window.Live = (function () {
   return { start() { connect(); poll(); }, onState(f) { handlers.push(f); }, onStatus(f) { statusFns.push(f); }, get state() { return last; } };
 })();
 function setLiveBadge(el, st) { el.className = "live " + st; el.querySelector("span").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting…" : "Offline"; }
+// Printed heat name ("Heat 146", "Solo 3", "Pro heat 1") when the comp's floor order differs from its printed heat numbers; else "Heat N".
+function heatName(h) { return (h && h.label) || "Heat " + (h && h.n); }
+// "Ballroom A" / "Ballroom B" and round / later-round notes for a heat (empty strings when the heat has none).
+function heatRoom(h) { return (h && h.ballroom) || ""; }
+function heatNote(h) {
+  const bits = [];
+  if (h && h.style && /round/i.test(h.style)) bits.push(h.style);
+  if (h && Array.isArray(h.later) && h.later.length) bits.push("Later rounds: " + h.later.join(", "));
+  return bits.join(" · ");
+}
+// Which floor-order heat does a typed number mean? Comps with printed heat names ("Heat 146") match on the name (first match, e.g. Ballroom A);
+// otherwise it is the heat number itself. Returns the heat object or null.
+function heatByTyped(heats, typed) {
+  const n = parseInt(typed, 10);
+  if (!(n >= 1)) return null;
+  const list = heats || [];
+  if (list.some((h) => h && h.label)) return list.find((h) => h.label === "Heat " + n) || null;
+  return list.find((h) => h.n === n) || null;
+}
 // Sticky header: optional comp.header, otherwise the part after the last " - " in the event name
-// (so "Fred Astaire Oregon - Trophy Ball" reads "Trophy Ball"), otherwise the name.
+// (so "Fred Astaire Oregon - Spring Ball" reads "Spring Ball"), otherwise the name.
 function eventLabel(d) {
   const c = (d && d.comp) || {};
   const custom = String(c.header || "").trim();

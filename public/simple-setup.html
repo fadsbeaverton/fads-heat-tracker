@@ -651,7 +651,7 @@ function renderStuEdit() {
     const partner = proName(e && e.proId);
     const who = e && (e.lead || e.follow) ? [e.lead, e.follow].filter(Boolean).join(" & ") : (partner ? s.name + " & " + partner : "");
     const num = e && e.number != null ? String(e.number).trim() : "";
-    return `<div class="item"><div class="nm">${num ? esc(num) + " · " : ""}Heat ${h.n} · ${esc(h.dance || "—")}${h.style ? " · " + esc(h.style) : ""}</div>
+    return `<div class="item"><div class="nm">${num ? esc(num) + " · " : ""}${esc(heatName(h))} · ${esc(h.dance || "—")}${h.style ? " · " + esc(h.style) : ""}</div>
       <div class="meta">${esc(lvl)}${who ? " · " + esc(who) : (partner ? " · " + esc(partner) : "")}${h.time ? " · " + esc(h.time) : ""}</div>
       <div class="acts"><button class="btn danger small" data-rm="${h.n}">Remove</button></div></div>`;
   }).join("") || `<p class="hint">No heats yet.</p>`;
@@ -664,7 +664,7 @@ function renderHeats() {
   const list = (D.heats || []).filter((h) => !q || String(h.n) === q || (h.dance || "").toLowerCase().includes(q) || (h.style || "").toLowerCase().includes(q) || (h.time || "").toLowerCase().includes(q) || who(h).includes(q));
   $("#heatList").innerHTML = list.map((h) => {
     const n = (h.entries || []).length;
-    return `<div class="item" data-n="${h.n}"><div class="nm">Heat ${h.n} · ${esc(h.dance || "—")}${h.style ? " · " + esc(h.style) : ""}</div>
+    return `<div class="item" data-n="${h.n}"><div class="nm">${esc(heatName(h))} · ${esc(h.dance || "—")}${h.style ? " · " + esc(h.style) : ""}</div>
       <div class="meta">${esc(h.time || "no time")} · ${n} entr${n === 1 ? "y" : "ies"}</div>
       <div class="row" style="margin-top:10px">
         <input data-f="time" value="${esc(h.time || "")}" placeholder="Time">

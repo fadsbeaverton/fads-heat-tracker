@@ -131,7 +131,10 @@ function loadRaw() {
   // Hosted copy: heat list and private codes come from the COMP_DATA_GZ env var (gzip+base64 of comp.json), never the repo.
   if (process.env.COMP_DATA_GZ) {
     try {
-      const d = JSON.parse(require("zlib").gunzipSync(Buffer.from(process.env.COMP_DATA_GZ, "base64")).toString("utf8"));
+      // gzip+base64 (small comps) or "br:" + brotli+base64 (big comps: a single env var value must stay under ~128 KB).
+      const raw = String(process.env.COMP_DATA_GZ).trim(), z = require("zlib");
+      const buf = raw.startsWith("br:") ? z.brotliDecompressSync(Buffer.from(raw.slice(3), "base64")) : z.gunzipSync(Buffer.from(raw, "base64"));
+      const d = JSON.parse(buf.toString("utf8"));
       if (d && Array.isArray(d.heats) && Array.isArray(d.students)) { save(d); return d; }
     } catch (e) { console.error("COMP_DATA_GZ invalid", e.message); }
   }

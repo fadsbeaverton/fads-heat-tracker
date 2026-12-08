@@ -5,8 +5,8 @@ const mk = (arr) => arr.map(([n, minute, extra]) => ({ n, minute, ...(extra || {
 const ns = (arr) => alertHeats(mk(arr)).map((a) => a.n);
 const t = (name, fn) => { fn(); console.log("ok", name); };
 
-// Trophy Ball, Chris Gee: 5 @ 7:38, 17 @ 8:11, 20 @ 8:20, 23 @ 8:30
-t("Chris Gee: only Heat 5", () => assert.deepStrictEqual(ns([[5, 1178], [17, 1211], [20, 1220], [23, 1230]]), [5]));
+// Example dancer: 5 @ 7:38, 17 @ 8:11, 20 @ 8:20, 23 @ 8:30
+t("Example dancer: only Heat 5", () => assert.deepStrictEqual(ns([[5, 1178], [17, 1211], [20, 1220], [23, 1230]]), [5]));
 t("first heat always alerts", () => assert.deepStrictEqual(ns([[1, 1170]]), [1]));
 t("exactly 60 min gap does NOT alert", () => assert.deepStrictEqual(ns([[5, 1178], [17, 1238]]), [5]));
 t("61 min gap alerts", () => assert.deepStrictEqual(ns([[5, 1178], [17, 1239]]), [5, 17]));
