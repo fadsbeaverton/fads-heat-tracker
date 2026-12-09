@@ -20,7 +20,7 @@ button{font:inherit;border:0;border-radius:18px;cursor:pointer;touch-action:mani
 #app{flex:1;display:flex;flex-direction:column}.pin{position:sticky;top:calc(var(--topH) + var(--tabsH,40px));z-index:5;background:#fff;margin:0 -24px;padding:2px 24px 10px;box-shadow:0 10px 12px -10px rgba(0,0,0,.12)}
 .lbl{text-align:center;margin-top:8px;font-size:12px;line-height:16px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .num{text-align:center;font-size:72px;font-weight:800;height:76px;line-height:76px;letter-spacing:-.03em;margin:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.num.awards{font-size:30px;line-height:36px;letter-spacing:-.02em;padding-top:4px}.num .aw2{display:block;font-size:15px;line-height:22px;font-weight:600;color:var(--mut);letter-spacing:0}
-.of{text-align:center;color:var(--mut);font-size:17px}.of:empty{display:none}.num .tot{font-size:26px;font-weight:600;color:var(--mut);letter-spacing:-.01em;margin-left:4px}
+.of{text-align:center;color:var(--mut);font-size:17px}.of:empty{display:none}.num .tot{font-size:26px;font-weight:600;color:var(--mut);letter-spacing:-.01em;margin-left:4px}.num .oftot{font-size:28px;margin-left:2px}.num.awards.withtot{font-size:34px;letter-spacing:-.02em}.num.awards.withtot .aw2{display:inline;font-size:18px;margin-left:2px}
 .tabs{display:flex;gap:0;margin:0;border-bottom:2px solid var(--line);position:sticky;top:var(--topH);z-index:6;background:#fff}
 .tabs button,.tabs a.tab-link{touch-action:manipulation;flex:1 1 auto;background:none;border:0;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-2px;padding:8px 4px;font-size:14px;line-height:20px;font-weight:700;color:var(--mut);text-align:center;text-decoration:none;display:block;cursor:pointer;white-space:nowrap;font-family:inherit}
 .tabs button.act{color:var(--ink);border-bottom-color:var(--ink)}
@@ -661,16 +661,18 @@ let ver = null;
 Live.onState((st) => {
   live = st;
   if (st.awards) {
-    $("#num").innerHTML = `${esc(st.awards.head || brkTitle(st.awards))}<span class="aw2">after Heat ${Number(st.awards.afterHeat)}</span>`; $("#num").classList.add("awards");
+    $("#num").innerHTML = `${esc(st.awards.head || brkTitle(st.awards))}<span class="aw2">after Heat ${Number(st.awards.afterHeat)}</span>`; $("#num").classList.add("awards"); $("#num").classList.remove("withtot");
     $("#of").textContent = "after Heat " + st.awards.afterHeat;
     onAwards = true; awAfter = Number(st.awards.afterHeat);
   } else {
     if (st.total) total = st.total;
     cur = st.currentHeat;
     const fl = st.floor || {}, lab = fl.label, lm = lab && String(lab).match(/^Heat (\d+[A-Za-z]?)$/);
-    if (lab && !lm) { $("#num").innerHTML = esc(lab) + (fl.ballroom ? `<span class="aw2">${esc(fl.ballroom)}</span>` : ""); $("#num").classList.add("awards"); } // Solo / Pro heat / Formation
-    else if (lm) { $("#num").innerHTML = esc(lm[1]) + (fl.ballroom ? `<span class="tot">${esc(String(fl.ballroom).replace(/^Ballroom\s+/i, ""))}</span>` : ""); $("#num").classList.remove("awards"); }
-    else { $("#num").innerHTML = Number(total) ? Number(st.currentHeat) + `<span class="tot">/${Number(total)}</span>` : "–"; $("#num").classList.remove("awards"); } // no heats loaded yet: just a dash
+    // Big floor display: the printed heat (e.g. "Solo 1", "146" + ballroom letter) followed by " / <total heats in the comp>".
+    const ofTotal = Number(total) ? `<span class="tot oftot"> / ${Number(total)}</span>` : "";
+    if (lab && !lm) { $("#num").innerHTML = esc(lab) + (fl.ballroom ? ` <span class="aw2">${esc(fl.ballroom)}</span>` : "") + ofTotal; $("#num").classList.add("awards"); $("#num").classList.add("withtot"); } // Solo / Pro heat / Formation
+    else if (lm) { $("#num").innerHTML = esc(lm[1]) + (fl.ballroom ? `<span class="tot">${esc(String(fl.ballroom).replace(/^Ballroom\s+/i, ""))}</span>` : "") + ofTotal; $("#num").classList.remove("awards"); $("#num").classList.remove("withtot"); }
+    else { $("#num").innerHTML = Number(total) ? Number(st.currentHeat) + `<span class="tot oftot"> / ${Number(total)}</span>` : "–"; $("#num").classList.remove("awards"); $("#num").classList.remove("withtot"); } // no heats loaded yet: just a dash
     $("#of").textContent = "";
     onAwards = false;
   }
