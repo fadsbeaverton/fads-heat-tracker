@@ -120,6 +120,10 @@ body.has-brk #main{padding-bottom:calc(var(--brkH,40px) + 30px + env(safe-area-i
 body{background:transparent!important}body::before{content:"";position:fixed;top:calc(var(--wmTop,0px) + 16px);bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;margin:0 auto;width:min(86vw,520px);z-index:-1;pointer-events:none;background:url(/logo-bg.png) center/contain no-repeat;opacity:.1}
 .recenter{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;letter-spacing:.01em;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.2);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.recenter{transition:none}}
+
+
+/* "Your next heat" label above the next-heat row: same small gray style as "Your upcoming heats". */
+h2.nextH{font-size:13px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 2px}
 </style></head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
 <div class="wrap">
@@ -354,11 +358,11 @@ const heatHeadHtml = (h, detail) => {
   const top = `<span class="htop"><span class="hname">${esc(heatName(h))}</span>${detail ? `<span class="hdet">${detail}</span>` : ""}</span>`;
   return top + (line2 ? `<span class="wpart">${line2}</span>` : "");
 };
-function heatRow(h, past) {
+function heatRow(h, past, id) {
   const rawT = displayTime(h, past);
   const dance = headDetail(h, rawT);
   const open = !past && heatOpen.has(h.n);
-  return `<div class="row${past ? " past" : " openable"}${open ? " open" : ""}${h.scratched ? " scr" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h, dance)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
+  return `<div${id ? ` id="${id}"` : ""} class="row${past ? " past" : " openable"}${open ? " open" : ""}${h.scratched ? " scr" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h, dance)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
 }
 const heatOpen = new Set();
 function couplesBlock(h) {
@@ -473,21 +477,18 @@ function listSignature(pastHeats, nx, restHeats, before, later) {
 function updateCardInPlace(nx, cur) {
   const card = $("#card");
   if (!card) return;
-  const k = nx.n - cur, cls = k === 0 ? "now" : k === 1 ? "next" : k <= 5 ? "deck" : "";
+  const k = nx.n - cur;
   const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
-  card.className = "card " + cls + (heatOpen.has(nx.n) ? " open" : "");
-  card.dataset.n = nx.n;
-  card.setAttribute("role", "button");
-  card.setAttribute("tabindex", "0");
-  const t = card.querySelector(".tag"); if (t) t.textContent = tag;
-  const h = card.querySelector(".h"); if (h) h.innerHTML = heatHeadHtml(nx, headDetail(nx, cardTime(nx)) + (nx.maybe ? '<span class="maybe">Maybe</span>' : ""));
-  const a = card.querySelector(".a"); if (a) a.textContent = k === 0 ? "On the floor now" : k === 1 ? "You're next!" : "";
-  let badge = card.querySelector(".s");
-  if (k > 0 && nx.time && sameDay(nx)) {
-    if (!badge) { const bot = card.querySelector(".bot"); if (bot) bot.insertAdjacentHTML("beforeend", `<div class="s ${schedCls()}">${sched()}</div>`); }
-    else { badge.className = "s " + schedCls(); badge.textContent = sched(); }
-  } else if (badge) badge.remove();
-  syncCouples(card, nx);
+  const lbl = card.previousElementSibling;
+  if (lbl && lbl.classList.contains("nextH")) lbl.textContent = tag;
+  const tmp = document.createElement("div");
+  tmp.innerHTML = heatRow(nx, false, "card");
+  const fresh = tmp.firstElementChild;
+  if (fresh) {
+    for (const at of [...card.attributes]) if (!fresh.hasAttribute(at.name)) card.removeAttribute(at.name);
+    for (const at of [...fresh.attributes]) card.setAttribute(at.name, at.value);
+    card.innerHTML = fresh.innerHTML;
+  }
 }
 
 let floorOpen = false;
@@ -552,10 +553,10 @@ function render() {
   if (nx) nextHtml += dayHdr(nx);
   if (!nx) nextHtml += `<div class="celebrate"><div class="cemoji">🎉</div><div class="ctitle">You're all done for today!</div><div class="csub">Great dancing 💃🕺</div></div>`;
   else {
-    const k = nx.n - cur, cls = k === 0 ? "now" : k === 1 ? "next" : k <= 5 ? "deck" : "";
+    const k = nx.n - cur;
     const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
-    const open = heatOpen.has(nx.n);
-    nextHtml += `<div class="card ${cls}${open ? " open" : ""}" id="card" data-n="${nx.n}" role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"><div class="tag">${tag}</div><div class="h">${heatHeadHtml(nx, headDetail(nx, cardTime(nx)) + (nx.maybe ? '<span class="maybe">Maybe</span>' : ""))}</div>${heatNote(nx) ? `<div class="d">${esc(heatNote(nx))}</div>` : ""}<div class="bot"><div class="a">${k === 0 ? "On the floor now" : k === 1 ? "You're next!" : ""}</div>${k > 0 && nx.time && sameDay(nx) ? `<div class="s ${schedCls()}">${sched()}</div>` : ""}</div>${couplesBlock(nx)}</div>`;
+    // Next heat: a plain row identical to the upcoming rows (no box/border/background), under a small gray label like "Your upcoming heats".
+    nextHtml += `<h2 class="nextH">${tag}</h2>` + heatRow(nx, false, "card");
   }
   const focus = nx ? "h-" + nx.n : "done";
   const sig = listSignature(pastHeats, nx, restHeats, before, later);
