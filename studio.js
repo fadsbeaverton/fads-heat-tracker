@@ -166,7 +166,7 @@ function buildStudioHeats(data, byStudent) {
         ...(e.scratched === true ? { scratched: true } : {}),
       });
     }
-    if (!couples.length) continue;
+    if (!couples.length && !h.recall) continue; // recall spots have no couples yet but stay in the order
     heats.push({
       n: h.n,
       dance: h.dance,
@@ -175,7 +175,7 @@ function buildStudioHeats(data, byStudent) {
       time: h.time,
       minute: h.minute,
       day: h.day,
-      ...(h.label ? { label: h.label } : {}), ...(h.ballroom ? { ballroom: h.ballroom } : {}), ...(Array.isArray(h.later) && h.later.length ? { later: h.later } : {}),
+      ...(h.label ? { label: h.label } : {}), ...(h.ballroom ? { ballroom: h.ballroom } : {}), ...(h.recall ? { recall: true, of: h.of } : {}), ...(Array.isArray(h.later) && h.later.length ? { later: h.later } : {}),
       sessionId: heatSessionId(h, sessions),
       couples,
     });

@@ -435,11 +435,21 @@ const heatHeadHtml = (h, detail) => {
 // Heats away from the floor, counting a split heat (its Ballroom A and B items) once. gi / groupIdx come from the server.
 const heatsAway = (h, cur) => (h && h.gi != null && live && live.groupIdx != null) ? h.gi - live.groupIdx : h.n - cur;
 const nextStateCls = (nx, cur) => { const k = heatsAway(nx, cur); return k === 0 ? "hl-now" : k === 1 ? "hl-next" : k <= 5 ? "hl-deck" : ""; };
+// Gray "if called back" line for a viewer's own heat: its recall spots still ahead, time shifted by the schedule offset. Never a next heat.
+const recallLine = (h, past) => {
+  if (past || !h || !Array.isArray(h.recalls) || !h.recalls.length) return "";
+  const bits = h.recalls.filter((r) => !live || r.n >= live.currentHeat).map((r) => {
+    const t = String(displayTime({ n: r.n, time: r.time }, false) || r.time || "").replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase());
+    const nm = String(r.label || "").split(" · ").pop() || "Recall";
+    return nm + (t ? " ~" + t : "");
+  });
+  return bits.length ? `<span class="dline recall">${esc(bits.join(" · "))} (if called back)</span>` : "";
+};
 function heatRow(h, past, id, extraCls) {
   const rawT = displayTime(h, past);
   const dance = headDetail(h, rawT);
   const open = !past && heatOpen.has(h.n);
-  return `<div${id ? ` id="${id}"` : ""} class="row${extraCls ? " " + extraCls : ""}${past ? " past" : " openable"}${open ? " open" : ""}${h.scratched ? " scr" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h, dance)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
+  return `<div${id ? ` id="${id}"` : ""} class="row${extraCls ? " " + extraCls : ""}${past ? " past" : " openable"}${open ? " open" : ""}${h.scratched ? " scr" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h, dance)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}${recallLine(h, past)}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
 }
 const heatOpen = new Set();
 function couplesBlock(h) {
@@ -786,7 +796,8 @@ function filterStudioHeats(heats, opts) {
   const studentId = opts && opts.studentId;
   const sessionId = opts && opts.sessionId;
   const studioSet = studios.length ? new Set(studios) : null;
-  return (heats || []).map((h) => {
+  const out = (heats || []).map((h) => {
+    if (h.recall) return null; // recall spots follow their heat, below
     if (sessionId && h.sessionId !== sessionId) return null;
     let couples = h.couples || [];
     if (studioSet) couples = couples.filter((c) => (c.studios || [c.studio]).some((x) => studioSet.has(x)));
@@ -794,6 +805,9 @@ function filterStudioHeats(heats, opts) {
     if (!couples.length) return null;
     return Object.assign({}, h, { couples: couples });
   }).filter(Boolean);
+  // A recall spot shows when the heat it belongs to shows (same studio / student / session filters), at its place in the order.
+  const keep = new Set(out.map((h) => h.n));
+  return (heats || []).filter((h) => h.recall ? keep.has(h.of) : keep.has(h.n)).map((h) => h.recall ? Object.assign({}, h) : out.find((x) => x.n === h.n));
 }
 function setStudioView(view) {
   if (view !== "beaverton" && view !== "lo" && view !== "both") return;
@@ -837,7 +851,7 @@ function renderStudio() {
     const hi = mine && mine.n === h.n ? mine : null;
     const ownLater = hi && !isFloor && hi.cls;
     const tag = hi ? `<div class="tag">${esc(hi.tag)}</div>` : "";
-    const couples = `<div class="hpairs">${(h.couples || []).map((c) => { const st = coupleStudioTag(c.studio); return coupleDiv(c, st ? `<span class="stag">${esc(st)}</span>` : ""); }).join("") || "<div>No one yet</div>"}</div>`;
+    const couples = h.recall ? `<div class="hpairs"><div>Callbacks announced on the floor</div></div>` : `<div class="hpairs">${(h.couples || []).map((c) => { const st = coupleStudioTag(c.studio); return coupleDiv(c, st ? `<span class="stag">${esc(st)}</span>` : ""); }).join("") || "<div>No one yet</div>"}</div>`;
     const cls = `row${past && !isFloor && !ownLater ? " past" : ""}${isFloor ? " onfloor" : ""}${ownLater ? " card " + hi.cls : ""}`;
     return day + `<div class="${cls}" data-n="${h.n}">${tag}<span class="main"><span class="hline">${esc(heatName(h))}</span>${dance ? `<span class="dline">${dance}</span>` : ""}${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span>${couples}</div>`;
   }).join("") || `<p class="hint" style="color:var(--mut)">${studioView === "lo" && !studioStudent && !studioSession ? "No Lake Oswego heats yet." : "No heats match these filters."}</p>`;

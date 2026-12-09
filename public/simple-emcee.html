@@ -243,7 +243,7 @@ function renderList() {
     const dayHd = h.day && h.day !== dayLbl ? `<div class="lbl2 dayh">${esc(h.day)}</div>` : "";
     if (h.day) dayLbl = h.day;
     const near = !big || (h.n >= cur - COUPLES_BEFORE && h.n <= cur + COUPLES_AFTER);
-    const roomPeople = (x) => { const cs = realCouples(x.couples); return near ? pairsHtml(x.couples, "cp") : `<div class="cp more">${cs.length ? cs.length + (cs.length === 1 ? " couple" : " couples") : "No one yet"}</div>`; };
+    const roomPeople = (x) => { if (x.recall) return `<div class="cp more">Callbacks announced on the floor</div>`; const cs = realCouples(x.couples); return near ? pairsHtml(x.couples, "cp") : `<div class="cp more">${cs.length ? cs.length + (cs.length === 1 ? " couple" : " couples") : "No one yet"}</div>`; };
     const people = split ? items.map((x) => `<div class="rmh">${esc(heatRoom(x))}</div>` + roomPeople(x)).join("") : roomPeople(h);
     const on = !onAwards && h.n === cur;
     const past = onAwards ? last.n <= awAfter : h.n < cur;

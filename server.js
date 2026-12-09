@@ -30,6 +30,15 @@ const save = () => fs.writeFile(STATE_FILE, JSON.stringify(state), () => {});
 const MARKS_FILE = path.join(__dirname, "marks.json");
 let MARKS = {};
 try { MARKS = JSON.parse(fs.readFileSync(MARKS_FILE, "utf8")) || {}; } catch {}
+if (store.lastRecallMap) { // recall spots were just inserted: move the saved floor, timestamps and judge marks to the new heat numbers
+  const M = store.lastRecallMap, mp = (n) => (M[n] != null ? M[n] : n), keyed = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [String(mp(Number(k))), v]));
+  if (state.currentHeat) state.currentHeat = mp(state.currentHeat);
+  if (state.awardsAfter != null) state.awardsAfter = mp(state.awardsAfter);
+  if (state.heatStartedAt) state.heatStartedAt = keyed(state.heatStartedAt);
+  if (state.breakStartedAt) state.breakStartedAt = keyed(state.breakStartedAt);
+  MARKS = Object.fromEntries(Object.entries(MARKS).map(([k, v]) => { const [n, ...r] = k.split(":"); const nn = mp(Number(n)); if (v && v.n != null) v.n = nn; return [[nn, ...r].join(":"), v]; }));
+  fs.writeFileSync(MARKS_FILE, JSON.stringify(MARKS)); fs.writeFileSync(STATE_FILE, JSON.stringify(state));
+}
 const overall = () => (DATA.multis || []).map((m) => judging.multiResult(DATA, m, (h) => MARKS[judging.roundKey(h)]));
 const multiHeats = () => DATA.heats.filter((h) => judging.dancesOf(h)).map((h) => judging.heatResult(DATA, h, MARKS[judging.roundKey(h)]));
 const saveMarks = () => { state.marksVersion = (state.marksVersion || 0) + 1; fs.writeFile(MARKS_FILE, JSON.stringify(MARKS), () => {}); };
@@ -259,7 +268,7 @@ function couplePub(e) {
 }
 // Display fields for comps whose printed heat names differ from the floor order: "Heat 146", Ballroom A/B, later rounds.
 function heatTag(h, noRoom) {
-  return { ...(h.label ? { label: h.label } : {}), ...(h.ballroom && !noRoom ? { ballroom: h.ballroom } : {}), ...(Array.isArray(h.later) && h.later.length ? { later: h.later } : {}) };
+  return { ...(h.label ? { label: h.label } : {}), ...(h.ballroom && !noRoom ? { ballroom: h.ballroom } : {}), ...(Array.isArray(h.later) && h.later.length ? { later: h.later } : {}), ...(h.recall ? { recall: true, of: h.of } : {}) };
 }
 // The heat on the floor / on deck. A split heat (Ballroom A + B) is one heat: no ballroom letter, all couples, plus rooms[] with each ballroom's couples.
 function heatFloor(h) {
@@ -470,6 +479,15 @@ function mePayload(s) {
     }
     return null;
   }).filter(Boolean);
+  // Later rounds (recall spots) of the viewer's own heats: a gray "if called back" line, never a next heat. Shifted by the schedule offset like other times.
+  const recalls = DATA.heats.filter((x) => x.recall);
+  if (recalls.length) {
+    const cur = state.currentHeat, onAw = state.awardsAfter != null;
+    for (const h of heats) {
+      const rs = recalls.filter((x) => x.of === h.n && (onAw ? x.n > state.awardsAfter : x.n >= cur));
+      if (rs.length) h.recalls = rs.map((x) => ({ n: x.n, label: x.label, day: x.day, time: x.minute != null ? store.fmt(displayMin(x.minute, false, null)) : x.time }));
+    }
+  }
   return { name: s.name, heats, total: DATA.heats.length };
 }
 function staffList() {

@@ -345,7 +345,7 @@ function renderList() {
     const dayHd = h.day && h.day !== dayLbl ? `<div class="lbl2 dayh">${esc(h.day)}</div>` : "";
     if (h.day) dayLbl = h.day;
     const ents = h.entries || [];
-    const people = ents.length ? ents.map((e) => { const c = coupleLine(e); return e.scratched === true ? `<div class="cp scr"><s>${esc(coupleWho(c))}</s></div>` : `<div class="cp">${esc(coupleWho(c))}</div>`; }).join("") : '<div class="cp">No one yet</div>';
+    const people = h.recall ? '<div class="cp more">Callbacks announced on the floor</div>' : ents.length ? ents.map((e) => { const c = coupleLine(e); return e.scratched === true ? `<div class="cp scr"><s>${esc(coupleWho(c))}</s></div>` : `<div class="cp">${esc(coupleWho(c))}</div>`; }).join("") : '<div class="cp">No one yet</div>';
     const on = !onAwards && h.n >= cur && h.n <= curEnd;
     const past = onAwards ? h.n <= awAfter : h.n < cur;
     const showT = (live && live.times && live.times[h.n]) || h.time;

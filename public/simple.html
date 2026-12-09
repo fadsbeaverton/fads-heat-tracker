@@ -394,11 +394,21 @@ const heatHeadHtml = (h, detail) => {
 // Heats away from the floor, counting a split heat (its Ballroom A and B items) once. gi / groupIdx come from the server.
 const heatsAway = (h, cur) => (h && h.gi != null && live && live.groupIdx != null) ? h.gi - live.groupIdx : h.n - cur;
 const nextStateCls = (nx, cur) => { const k = heatsAway(nx, cur); return k === 0 ? "hl-now" : k === 1 ? "hl-next" : k <= 5 ? "hl-deck" : ""; };
+// Gray "if called back" line for a viewer's own heat: its recall spots still ahead, time shifted by the schedule offset. Never a next heat.
+const recallLine = (h, past) => {
+  if (past || !h || !Array.isArray(h.recalls) || !h.recalls.length) return "";
+  const bits = h.recalls.filter((r) => !live || r.n >= live.currentHeat).map((r) => {
+    const t = String(displayTime({ n: r.n, time: r.time }, false) || r.time || "").replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase());
+    const nm = String(r.label || "").split(" · ").pop() || "Recall";
+    return nm + (t ? " ~" + t : "");
+  });
+  return bits.length ? `<span class="dline recall">${esc(bits.join(" · "))} (if called back)</span>` : "";
+};
 function heatRow(h, past, id, extraCls) {
   const rawT = displayTime(h, past);
   const dance = headDetail(h, rawT);
   const open = !past && heatOpen.has(h.n);
-  return `<div${id ? ` id="${id}"` : ""} class="row${extraCls ? " " + extraCls : ""}${past ? " past" : " openable"}${open ? " open" : ""}${h.scratched ? " scr" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h, dance)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
+  return `<div${id ? ` id="${id}"` : ""} class="row${extraCls ? " " + extraCls : ""}${past ? " past" : " openable"}${open ? " open" : ""}${h.scratched ? " scr" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h, dance)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}${recallLine(h, past)}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
 }
 const heatOpen = new Set();
 function couplesBlock(h) {

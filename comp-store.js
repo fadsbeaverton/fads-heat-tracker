@@ -122,7 +122,14 @@ function deleteBreak(d, body) {
   d.breaks = d.breaks.filter((x) => x !== b);
 }
 
-function load() { return NUMBERS.applyDefaultLeadNumbers(migrateBreaks(loadRaw())); }
+const RECALLS = require("./recalls");
+let lastRecallMap = null; // old n -> new n, set only on the boot that inserted the recalls (server remaps its saved floor with it)
+function load() {
+  const d = migrateBreaks(loadRaw());
+  const r = RECALLS.insertRecalls(d);
+  if (r) { lastRecallMap = r.map; placeBreaks(d); save(d); }
+  return NUMBERS.applyDefaultLeadNumbers(d);
+}
 function loadRaw() {
   try {
     const d = JSON.parse(fs.readFileSync(FILE, "utf8"));
@@ -343,18 +350,25 @@ function addCouple(d, b) {
 function dayOfEdits(d) {
   const adds = [], scratches = [];
   for (const h of d.heats || []) for (const e of h.entries || []) {
-    if (e.added) adds.push({ n: h.n, lead: e.lead || "", follow: e.follow || "", ...(isScratched(e) ? { scratched: true } : {}) });
-    else if (isScratched(e)) scratches.push({ n: h.n, ek: entryKey(e) });
+    if (e.added) adds.push({ n: h.n, src: h.src != null ? h.src : h.n, lead: e.lead || "", follow: e.follow || "", ...(isScratched(e) ? { scratched: true } : {}) });
+    else if (isScratched(e)) scratches.push({ n: h.n, src: h.src != null ? h.src : h.n, ek: entryKey(e) });
   }
   return { adds, scratches };
 }
 // Re-apply a saved list after the server lost its edits (free-plan sleep / redeploy). Safe to run twice.
+function heatByEdit(d, e, legacy) {
+  const n = parseInt(e.src != null ? e.src : e.n, 10);
+  if ((e.src != null || legacy) && (d.heats || []).some((h) => h.src != null)) return (d.heats || []).find((h) => h.src === n) || (e.src == null ? undefined : heatByN(d, parseInt(e.n, 10)));
+  return heatByN(d, n);
+}
 function restoreDayOf(d, b) {
   const ed = (b && b.edits) || {};
   const out = { adds: 0, scratches: 0, skipped: 0 };
+  // A backup made before the recall items were inserted has no `src` on its edits and uses the old heat numbers.
+  const legacy = !(ed.adds || []).concat(ed.scratches || []).some((x) => x && x.src != null) && (d.heats || []).some((h) => h.src != null) && !(ed.numbering === "current");
   for (const a of Array.isArray(ed.adds) ? ed.adds.slice(0, 500) : []) {
     try {
-      const h = heatByN(d, parseInt(a.n, 10));
+      const h = heatByEdit(d, a, legacy);
       if (!h) { out.skipped++; continue; }
       let e = (h.entries || []).find((x) => lc(x.lead) === lc(a.lead) && lc(x.follow) === lc(a.follow));
       if (!e) { addCouple(d, { heat: h.n, lead: a.lead, follow: a.follow }); e = h.entries[h.entries.length - 1]; out.adds++; }
@@ -362,7 +376,7 @@ function restoreDayOf(d, b) {
     } catch { out.skipped++; }
   }
   for (const s of Array.isArray(ed.scratches) ? ed.scratches.slice(0, 2000) : []) {
-    const h = heatByN(d, parseInt(s.n, 10));
+    const h = heatByEdit(d, s, legacy);
     const e = h && (h.entries || []).find((x) => entryKey(x) === String(s.ek || "") && !isScratched(x));
     if (e) { e.scratched = true; e.scratchedAt = Date.now(); out.scratches++; }
   }
@@ -888,4 +902,4 @@ function setStaff(d, b) {
   return rec;
 }
 
-module.exports = { load, save, apply, dayOfEdits, entryKey, exportCsv, toMin, fmt, ALPHA, FILE, migrateBreaks, breakLabel, breakIcon, breakTitle, breakHead, BREAK_ICONS, leaderNumber };
+module.exports = { get lastRecallMap() { return lastRecallMap; }, load, save, apply, dayOfEdits, entryKey, exportCsv, toMin, fmt, ALPHA, FILE, migrateBreaks, breakLabel, breakIcon, breakTitle, breakHead, BREAK_ICONS, leaderNumber };
