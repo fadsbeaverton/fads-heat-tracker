@@ -365,7 +365,8 @@ let rowDay = null;
 const dayHdr = (h) => { if (!h.day || h.day === rowDay) return ""; rowDay = h.day; return `<div class="dayh">${esc(h.day)}</div>`; };
 const partnerJoin = (h) => ((h && h.partners) || []).join(" & ");
 const heatWho = (h) => (h && String(h.forShort || "").trim()) || "";
-const cardLine = (h) => [abbr(h.dance), h.level, heatRoom(h), heatNote(h)].filter(Boolean).map(esc).join(" · ");
+const cardTime = (h) => { const raw = typeof displayTime === "function" ? displayTime(h, false) : (h && h.time) || ""; return raw ? String(raw).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase()) : ""; };
+const cardLine = (h) => [abbr(h.dance), cardTime(h), h.level, heatRoom(h), heatNote(h)].filter(Boolean).map(esc).join(" · ");
 const heatHead = (h) => {
   const p = partnerJoin(h), who = heatWho(h);
   if (who && p) return heatName(h) + " - " + who + " w/" + p;
