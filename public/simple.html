@@ -124,6 +124,14 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 
 /* "Your next heat" label above the next-heat row: same small gray style as "Your upcoming heats". */
 h2.nextH{font-size:13px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 2px}
+
+/* Next-heat row highlight: colored background, rounded corners and a little side padding only while highlighted; plain row otherwise.
+   Side padding is offset by negative margins so the text stays aligned with the upcoming rows. */
+#next #card.hl-now,#next #card.hl-next,#next #card.hl-deck{border-radius:14px;padding:8px 12px;margin-left:-12px;margin-right:-12px;border-bottom-color:transparent}
+#next #card.hl-now{background:var(--now)}
+#next #card.hl-deck{background:var(--deck)}
+#next #card.hl-next{background:var(--next);animation:pulse 1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#next #card.hl-next{animation:none}}
 </style></head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
 <div class="wrap">
@@ -358,11 +366,13 @@ const heatHeadHtml = (h, detail) => {
   const top = `<span class="htop"><span class="hname">${esc(heatName(h))}</span>${detail ? `<span class="hdet">${detail}</span>` : ""}</span>`;
   return top + (line2 ? `<span class="wpart">${line2}</span>` : "");
 };
-function heatRow(h, past, id) {
+// Next-heat highlight, same states as the old card: on the floor now = green; on deck (1 away) = orange + pulse; dancing soon (2-5 away) = yellow.
+const nextStateCls = (nx, cur) => { const k = nx.n - cur; return k === 0 ? "hl-now" : k === 1 ? "hl-next" : k <= 5 ? "hl-deck" : ""; };
+function heatRow(h, past, id, extraCls) {
   const rawT = displayTime(h, past);
   const dance = headDetail(h, rawT);
   const open = !past && heatOpen.has(h.n);
-  return `<div${id ? ` id="${id}"` : ""} class="row${past ? " past" : " openable"}${open ? " open" : ""}${h.scratched ? " scr" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h, dance)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
+  return `<div${id ? ` id="${id}"` : ""} class="row${extraCls ? " " + extraCls : ""}${past ? " past" : " openable"}${open ? " open" : ""}${h.scratched ? " scr" : ""}" data-n="${h.n}"${past ? "" : ` role="button" tabindex="0" aria-expanded="${open ? "true" : "false"}"`}><span class="main"><span class="hline">${heatHeadHtml(h, dance)}${h.maybe ? '<span class="maybe">Maybe</span>' : ""}</span>${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span><span></span>${!past ? couplesBlock(h) : ""}</div>`;
 }
 const heatOpen = new Set();
 function couplesBlock(h) {
@@ -482,7 +492,7 @@ function updateCardInPlace(nx, cur) {
   const lbl = card.previousElementSibling;
   if (lbl && lbl.classList.contains("nextH")) lbl.textContent = tag;
   const tmp = document.createElement("div");
-  tmp.innerHTML = heatRow(nx, false, "card");
+  tmp.innerHTML = heatRow(nx, false, "card", nextStateCls(nx, cur));
   const fresh = tmp.firstElementChild;
   if (fresh) {
     for (const at of [...card.attributes]) if (!fresh.hasAttribute(at.name)) card.removeAttribute(at.name);
@@ -556,7 +566,7 @@ function render() {
     const k = nx.n - cur;
     const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
     // Next heat: a plain row identical to the upcoming rows (no box/border/background), under a small gray label like "Your upcoming heats".
-    nextHtml += `<h2 class="nextH">${tag}</h2>` + heatRow(nx, false, "card");
+    nextHtml += `<h2 class="nextH">${tag}</h2>` + heatRow(nx, false, "card", nextStateCls(nx, cur));
   }
   const focus = nx ? "h-" + nx.n : "done";
   const sig = listSignature(pastHeats, nx, restHeats, before, later);
