@@ -39,6 +39,8 @@
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--now)}.dot.off{background:#e55}.dot.re{background:#f5a623}
 .pin{position:sticky;top:var(--topH);z-index:5;background:#fff;margin:0 -24px;padding:2px 24px 10px;box-shadow:0 10px 12px -10px rgba(0,0,0,.12)}
+.lblrow{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:8px}.lblrow .lbl{margin-top:0}
+.spill{display:inline-flex;align-items:center;font-size:12px;font-weight:700;line-height:16px;height:16px;padding:0 8px;border-radius:99px;background:#fff;color:var(--ink);border:1px solid #cfcfcf;white-space:nowrap;box-sizing:content-box}.spill.ahead{background:#1e9e5a;color:#fff;border-color:#1e9e5a}.spill.behind{background:#e0393e;color:#fff;border-color:#e0393e}
 .lbl{text-align:center;margin-top:8px;font-size:12px;line-height:16px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .num{text-align:center;font-size:72px;font-weight:800;height:76px;line-height:76px;letter-spacing:-.03em;margin:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
 .num.awards{font-size:30px;line-height:36px;letter-spacing:-.02em;padding-top:4px}
@@ -94,7 +96,7 @@ input:focus{border-color:var(--ink)}
 <div class="top"><span id="hdr">Heat Tracker</span><span class="top-r"><button type="button" id="annOpen" class="annbtn" aria-expanded="false" aria-haspopup="dialog"><svg class="ann-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3.6 3.6 0 0 0-3.6 3.6v6.2a3.6 3.6 0 1 0 7.2 0V5.6A3.6 3.6 0 0 0 12 2z"/><path d="M6.2 11.2a5.8 5.8 0 0 0 11.6 0h-1.7a4.1 4.1 0 0 1-8.2 0H6.2z"/><path d="M11.15 17.1V20H8.4v1.8h7.2V20h-2.75v-2.9h-1.7z"/></svg>Announcement<i class="adot" id="annDot"></i></button><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></span></div>
 <div class="wrap">
   <div class="pin" id="pinTop">
-    <div class="lbl" id="nowKick">Now on the floor</div>
+    <div class="lblrow"><div class="lbl" id="nowKick">Now on the floor</div><span class="spill hidden" id="floorSched"></span></div>
     <div class="num" id="nowHeat">–</div>
   </div>
   <div class="heats">
@@ -179,7 +181,16 @@ function heatOf(n) {
 function breakAfter(n) {
   return (program.breaks || []).find((b) => Number(b.afterHeat) === Number(n)) || null;
 }
+// Schedule pill beside "NOW ON THE FLOOR": same text, colors and thresholds as the staff/student floor box (updates on every SSE state).
+function renderSchedPill(st) {
+  const fp = $("#floorSched"); if (!fp) return;
+  const o = Number(st && st.scheduleOffsetMin) || 0, a = Math.abs(o);
+  const t = a >= 60 ? Math.floor(a / 60) + " hr " + (a % 60) + " min" : a + " min";
+  fp.textContent = a <= 2 ? "On time" : o > 0 ? t + " behind" : t + " ahead";
+  fp.className = "spill " + (a <= 2 ? "ontime" : o > 0 ? "behind" : "ahead");
+}
 function renderNow(st) {
+  renderSchedPill(st);
   const floor = st.floor || {}, awards = st.awards;
   const heatEl = $("#nowHeat");
   const total = st.total || (program.heats || []).length;

@@ -5,11 +5,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Heat Tracker">
 <link rel="apple-touch-icon" href="/icon-192.png"><link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/style.css">
+<style>
+.spill{display:inline-flex;align-items:center;font-size:12px;font-weight:700;line-height:16px;height:16px;padding:0 8px;border-radius:99px;background:#fff;color:#111;border:1px solid #cfcfcf;white-space:nowrap;box-sizing:content-box;text-transform:none;letter-spacing:0;vertical-align:middle}.spill.ahead{background:#1e9e5a;color:#fff;border-color:#1e9e5a}.spill.behind{background:#e0393e;color:#fff;border-color:#e0393e}
+</style>
 </head><body><div class="wrap">
 <header class="top"><div class="brand"><div class="logo">💃</div><div><h1 id="compName">Heat Tracker</h1><small id="compSub"></small></div>
 <div class="badges"><span class="ex">Example data</span><div class="live re" id="live"><i class="dot"></i><span>Connecting…</span></div></div></div></header>
 
-<section class="now" id="now"><div class="lbl">Now on the floor</div><div class="big" id="nowNum">Heat –</div><div class="sub" id="nowDesc"></div><div class="next" id="nowNext"></div></section>
+<section class="now" id="now"><div class="lbl">Now on the floor <span class="spill hidden" id="floorSched"></span></div><div class="big" id="nowNum">Heat –</div><div class="sub" id="nowDesc"></div><div class="next" id="nowNext"></div></section>
 <div class="ann" id="ann"></div>
 
 <nav class="tabs"><button data-t="mine" class="act">My Heats</button><button data-t="sched">Schedule</button><button data-t="all">All Heats</button></nav>
@@ -25,6 +28,14 @@
 </div>
 <script src="/live.js"></script>
 <script>
+// Schedule pill (same text, colors and thresholds as the staff/student floor box); runs on every live SSE state.
+function renderSchedPill(st) {
+  const fp = document.getElementById("floorSched"); if (!fp) return;
+  const o = Number(st && st.scheduleOffsetMin) || 0, a = Math.abs(o);
+  const t = a >= 60 ? Math.floor(a / 60) + " hr " + (a % 60) + " min" : a + " min";
+  fp.textContent = a <= 2 ? "On time" : o > 0 ? t + " behind" : t + " ahead";
+  fp.className = "spill " + (a <= 2 ? "ontime" : o > 0 ? "behind" : "ahead");
+}
 const $ = (s) => document.querySelector(s);
 let D, cur = 1, awards = null, me = localStorage.getItem("dancer") || new URLSearchParams(location.search).get("dancer");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -114,6 +125,7 @@ fetch("/api/data", { headers: { "X-Staff-Pin": staffPin } }).then((r) => r.json(
   let dataVer = null;
   Live.onStatus((st) => setLiveBadge($("#live"), st));
   Live.onState((st) => {
+  renderSchedPill(st);
     const changed = st.currentHeat !== cur || (st.awards && st.awards.afterHeat) !== (awards && awards.afterHeat); cur = st.currentHeat; awards = st.awards || null; $("#ann").textContent = st.announcement ? "📣 " + st.announcement : "";
     if (dataVer != null && st.dataVersion != null && st.dataVersion !== dataVer) {
       fetch("/api/data", { headers: { "X-Staff-Pin": staffPin }, cache: "no-store" }).then((r) => r.json()).then((d) => { if (d.students) { D = d; render(); } });
@@ -121,7 +133,7 @@ fetch("/api/data", { headers: { "X-Staff-Pin": staffPin } }).then((r) => r.json(
     dataVer = st.dataVersion;
     if (changed) { $("#now").classList.remove("flash"); void $("#now").offsetWidth; $("#now").classList.add("flash"); }
   });
-  render(); Live.start();
+  Live.start(); render();
 });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script></body></html>

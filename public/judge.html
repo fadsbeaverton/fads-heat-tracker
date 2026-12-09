@@ -53,6 +53,7 @@
 .hidden{display:none!important}
 .toast{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;z-index:30;white-space:nowrap}
 body{background:transparent!important}body::before{content:"";position:fixed;top:calc(var(--topH) + 120px);bottom:90px;left:0;right:0;margin:0 auto;width:min(80vw,460px);z-index:-1;pointer-events:none;background:url(/logo-bg.png) center/contain no-repeat;opacity:.07}
+.spill{display:inline-flex;align-items:center;font-size:12px;font-weight:700;line-height:16px;height:16px;padding:0 8px;border-radius:99px;background:#fff;color:#111;border:1px solid #cfcfcf;white-space:nowrap;box-sizing:content-box;text-transform:none;letter-spacing:0;vertical-align:middle}.spill.ahead{background:#1e9e5a;color:#fff;border-color:#1e9e5a}.spill.behind{background:#e0393e;color:#fff;border-color:#e0393e}
 </style></head><body><div class="wrap">
 <div class="top"><span id="who">Judge</span><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span><button class="link hidden" id="out" type="button">Sign out</button></span></div>
 
@@ -67,7 +68,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
     <div class="nav"><button class="arr" id="prev" type="button" aria-label="Previous heat">◀</button>
       <div class="hinfo"><div class="hnum" id="hnum">Heat –</div><div class="hsub" id="hsub"></div></div>
       <button class="arr" id="nextH" type="button" aria-label="Next heat">▶</button></div>
-    <div class="floorrow" id="floorrow"></div>
+    <div class="floorrow"><span id="floorrow" style="display:contents"></span><span class="spill hidden" id="floorSched"></span></div>
     <div class="dtabs hidden" id="dtabs"></div>
   </div>
   <div class="status" id="status"></div>
@@ -77,6 +78,14 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 <div class="bar hidden" id="bar"><div class="in"><button id="clearAll" type="button">Clear</button><button id="submit" type="button">Submit</button></div></div>
 <script src="/live.js"></script>
 <script>
+// Schedule pill (same text, colors and thresholds as the staff/student floor box); runs on every live SSE state.
+function renderSchedPill(st) {
+  const fp = document.getElementById("floorSched"); if (!fp) return;
+  const o = Number(st && st.scheduleOffsetMin) || 0, a = Math.abs(o);
+  const t = a >= 60 ? Math.floor(a / 60) + " hr " + (a % 60) + " min" : a + " min";
+  fp.textContent = a <= 2 ? "On time" : o > 0 ? t + " behind" : t + " ahead";
+  fp.className = "spill " + (a <= 2 ? "ontime" : o > 0 ? "behind" : "ahead");
+}
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ord = (i) => { const s = ["th", "st", "nd", "rd"], v = i % 100; return i + (s[(v - 20) % 10] || s[v] || s[0]); };
@@ -219,7 +228,7 @@ $("#submit").onclick = async () => {
 $("#dtabs").onclick = (e) => { const b = e.target.closest("[data-d]"); if (b) { di = +b.dataset.d; render(); window.scrollTo(0, 0); } };
 $("#prev").onclick = () => { if (H && H.n > 1) { follow = false; loadHeat(H.n - 1); } };
 $("#nextH").onclick = () => { if (H && H.n < total) { follow = H.n + 1 === floor; loadHeat(H.n + 1); } };
-$("#floorrow").onclick = (e) => { if (e.target.id === "toFloor") { follow = true; loadHeat(floor); } };
+document.querySelector(".floorrow").onclick = (e) => { if (e.target.id === "toFloor") { follow = true; loadHeat(floor); } };
 async function syncSubmitted() {
   const items = Object.values(readJ(sKey(), {}));
   if (!items.length) return;
@@ -236,6 +245,7 @@ async function signIn(c) {
 }
 Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting" : "Offline"; if (st === "on" && code) syncSubmitted(); });
 Live.onState((st) => {
+  renderSchedPill(st);
   floor = st.currentHeat; total = st.total || total;
   if (!code || !H) return;
   const mv = st.marksVersion;
@@ -248,6 +258,6 @@ $("#go").onclick = () => signIn($("#code").value);
 $("#code").onkeydown = (e) => { if (e.key === "Enter") $("#go").click(); };
 $("#out").onclick = () => { if (!confirm("Sign out of judging on this phone?")) return; localStorage.removeItem("judgeCode"); code = null; H = null; show(); };
 const saved = urlCode || localStorage.getItem("judgeCode");
-if (saved) signIn(saved); else show();
+if (saved) signIn(saved); else { show(); Live.start(); } // the floor row (and its schedule pill) shows before sign-in too
 </script>
 </body></html>

@@ -4,7 +4,8 @@
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/style.css">
 <style>.ctl .heat{grid-template-columns:52px 1fr auto;cursor:pointer}.ctl .heat.cur{border-color:var(--ok);background:rgba(61,220,151,.14)}
 .gate{margin-top:30vh;text-align:center}.gate input{text-align:center;font-size:28px;letter-spacing:10px;max-width:220px;margin:12px auto;display:block}
-.err{color:var(--bad);min-height:20px}.mini{font-size:13px;color:var(--mut);margin:10px 0}.sticky{position:sticky;top:64px;z-index:4;background:var(--bg);padding-bottom:8px}</style>
+.err{color:var(--bad);min-height:20px}.mini{font-size:13px;color:var(--mut);margin:10px 0}.sticky{position:sticky;top:64px;z-index:4;background:var(--bg);padding-bottom:8px}.spill{display:inline-flex;align-items:center;font-size:12px;font-weight:700;line-height:16px;height:16px;padding:0 8px;border-radius:99px;background:#fff;color:#111;border:1px solid #cfcfcf;white-space:nowrap;box-sizing:content-box;text-transform:none;letter-spacing:0;vertical-align:middle}.spill.ahead{background:#1e9e5a;color:#fff;border-color:#1e9e5a}.spill.behind{background:#e0393e;color:#fff;border-color:#e0393e}
+</style>
 </head><body><div class="wrap">
 <header class="top"><div class="brand"><div class="logo">🎛️</div><div><h1>Ballroom Control</h1><small id="compName">Staff only</small></div>
 <div class="badges"><span class="ex">Example data</span><div class="live re" id="live"><i class="dot"></i><span>Connecting…</span></div></div></div></header>
@@ -13,7 +14,7 @@
 
 <div id="app" class="hidden">
   <div class="sticky">
-  <section class="now" id="now"><div class="lbl">Now on the floor</div><div class="big" id="nowNum"></div><div class="sub" id="nowDesc"></div><div class="next" id="nowNext"></div></section>
+  <section class="now" id="now"><div class="lbl">Now on the floor <span class="spill hidden" id="floorSched"></span></div><div class="big" id="nowNum"></div><div class="sub" id="nowDesc"></div><div class="next" id="nowNext"></div></section>
   <div class="row" style="margin-top:10px"><button class="btn" id="prev">◀ Previous</button><button class="btn pri" id="next" style="flex:2">Next heat ▶</button></div>
   </div>
   <div class="row" style="margin-top:4px"><input id="jump" type="number" inputmode="numeric" placeholder="Jump to heat #"><button class="btn" id="jumpGo" style="flex:0 0 90px;padding:12px">Go</button></div>
@@ -25,6 +26,14 @@
 </div></div>
 <script src="/live.js"></script>
 <script>
+// Schedule pill (same text, colors and thresholds as the staff/student floor box); runs on every live SSE state.
+function renderSchedPill(st) {
+  const fp = document.getElementById("floorSched"); if (!fp) return;
+  const o = Number(st && st.scheduleOffsetMin) || 0, a = Math.abs(o);
+  const t = a >= 60 ? Math.floor(a / 60) + " hr " + (a % 60) + " min" : a + " min";
+  fp.textContent = a <= 2 ? "On time" : o > 0 ? t + " behind" : t + " ahead";
+  fp.className = "spill " + (a <= 2 ? "ontime" : o > 0 ? "behind" : "ahead");
+}
 const $ = (s) => document.querySelector(s);
 let D, cur = 1, pin = sessionStorage.getItem("pin") || "";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -72,13 +81,14 @@ function boot() { fetch("/api/data", { headers: { "X-Staff-Pin": pin } }).then((
   let dataVer = null;
   Live.onStatus((s) => setLiveBadge($("#live"), s));
   Live.onState((st) => {
+  renderSchedPill(st);
     cur = st.currentHeat; $("#annIn").value = $("#annIn").value || st.announcement || "";
     if (dataVer != null && st.dataVersion != null && st.dataVersion !== dataVer) {
       fetch("/api/data", { headers: { "X-Staff-Pin": pin }, cache: "no-store" }).then((r) => r.json()).then((d) => { D = d; renderCodes(); render(st); });
     } else render(st);
     dataVer = st.dataVersion;
   });
-  render(); Live.start();
+  Live.start(); render();
 }); }
 function renderCodes() {
   const base = location.origin + "/competitor?code=";
