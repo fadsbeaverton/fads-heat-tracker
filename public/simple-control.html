@@ -668,10 +668,10 @@ Live.onState((st) => {
     if (st.total) total = st.total;
     cur = st.currentHeat;
     const fl = st.floor || {}, lab = fl.label, lm = lab && String(lab).match(/^Heat (\d+[A-Za-z]?)$/);
-    // Big floor display: the printed heat (e.g. "Solo 1", "146" + ballroom letter) followed by " / <total heats in the comp>".
+    // Big floor display: the printed heat (e.g. "Solo 1", "146"; no ballroom letter) followed by " / <total heats in the comp>".
     const ofTotal = Number(total) ? `<span class="tot oftot"> / ${Number(total)}</span>` : "";
-    if (lab && !lm) { $("#num").innerHTML = esc(lab) + (fl.ballroom ? ` <span class="aw2">${esc(fl.ballroom)}</span>` : "") + ofTotal; $("#num").classList.add("awards"); $("#num").classList.add("withtot"); } // Solo / Pro heat / Formation
-    else if (lm) { $("#num").innerHTML = esc(lm[1]) + (fl.ballroom ? `<span class="tot">${esc(String(fl.ballroom).replace(/^Ballroom\s+/i, ""))}</span>` : "") + ofTotal; $("#num").classList.remove("awards"); $("#num").classList.remove("withtot"); }
+    if (lab && !lm) { $("#num").innerHTML = esc(lab) + ofTotal; $("#num").classList.add("awards"); $("#num").classList.add("withtot"); } // Solo / Pro heat / Formation
+    else if (lm) { $("#num").innerHTML = esc(lm[1]) + ofTotal; $("#num").classList.remove("awards"); $("#num").classList.remove("withtot"); }
     else { $("#num").innerHTML = Number(total) ? Number(st.currentHeat) + `<span class="tot oftot"> / ${Number(total)}</span>` : "–"; $("#num").classList.remove("awards"); $("#num").classList.remove("withtot"); } // no heats loaded yet: just a dash
     $("#of").textContent = "";
     onAwards = false;
