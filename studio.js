@@ -82,7 +82,8 @@ const DEFAULT_STUDIO_PEOPLE = [
 ];
 // Teacher credit: an entry where exactly these students dance together (no staff) is also on the teacher's own heat list.
 const DEFAULT_TEACHER_CREDITS = [
-  { students: ["Larry Ludeking", "Brian McGahren"], teacher: "Kacey Bicking" },
+  { students: ["Lars Ludeking", "Brian McGahren"], teacher: "Kacey Bicking" },
+  { students: ["Larry Ludeking", "Brian McGahren"], teacher: "Kacey Bicking" }, // older spelling of Lars in earlier comp data
 ];
 const nameKey = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
 

@@ -73,7 +73,7 @@ input:focus{border-color:var(--ink)}input::placeholder{letter-spacing:.05em;font
 .signin .link{display:block;margin:18px auto 0;font-size:16px}
 .card{border:2px solid var(--line);border-radius:18px;padding:12px 18px 14px;transition:background .3s,border-color .3s}
 .card .tag{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
-.card .h{font-size:28px;font-weight:800;line-height:1.2;margin-top:2px;white-space:normal;overflow-wrap:break-word}.card .h .wpart{font-size:20px;font-weight:700}.card .d{font-size:19px;margin-top:2px}
+.card .h{font-size:28px;font-weight:800;line-height:1.2;margin-top:2px;white-space:normal;overflow-wrap:break-word}.card .h .wpart{font-size:20px;font-weight:700}body .card .h .wpart{font-size:clamp(14px,4.3vw,20px)}.card .d{font-size:19px;margin-top:2px}
 .card .bot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}.card .a{font-size:18px;font-weight:700;line-height:20px;margin:0;padding:0}.card .s{display:inline-flex;align-items:center;font-size:14px;font-weight:700;line-height:20px;padding:0 10px;height:20px;border-radius:99px;background:#fff;color:var(--ink);border:1px solid #d0d0d0;flex-shrink:0;white-space:nowrap;margin:0 0 0 auto;box-sizing:content-box}.card .s.ahead{background:#1e9e5a;color:#fff;border-color:#1e9e5a}.card .s.behind{background:#e0393e;color:#fff;border-color:#e0393e}
 .card.deck{background:var(--deck);border-color:var(--deck)}.card.deck .tag{color:var(--ink)}
 .card.next{background:var(--next);border-color:var(--next);animation:pulse 1s ease-in-out infinite}@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,159,67,.7)}50%{transform:scale(1.03);box-shadow:0 0 0 14px rgba(255,159,67,0)}}@media (prefers-reduced-motion:reduce){.card.next{animation:none}}.card.next .tag{color:var(--ink)}
@@ -90,7 +90,7 @@ h2{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em
 .row.scr .scrtag{text-decoration:none}
 #card .hpairs{margin-top:8px}
 .row .hline{display:block;font-weight:700;line-height:1.3;overflow-wrap:break-word}
-.row .hline .wpart{font-weight:600}
+.row .hline .wpart{font-weight:600}.row .hline .hname,.card .h .hname{display:block;white-space:nowrap}.row .hline .wpart,.card .h .wpart{display:block}
 .row .dline{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:1px;line-height:1.3}
 .award{display:flex;justify-content:center;align-items:center;width:fit-content;margin:6px auto 10px;padding:6px 36px;border:1.5px solid #e2e2e2;border-radius:999px;background:#f2f2f2;font-size:13px;font-weight:600;color:#444;white-space:nowrap}.award.now{background:#fff;border-color:var(--ink);color:var(--ink)}
 .award.brkfix{white-space:normal;text-align:center;border-radius:20px;line-height:17px;position:fixed;left:12px;right:12px;width:fit-content;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:10;margin:0 auto;padding:8px 22px;box-shadow:0 2px 10px rgba(0,0,0,.12)}.award.brkfix span{overflow:hidden;text-overflow:ellipsis}
@@ -333,10 +333,15 @@ const heatHead = (h) => {
   return heatName(h) + (p ? " - w/" + p : "");
 };
 const heatHeadHtml = (h) => {
+  // Line 1: the heat name ("Heat 172"), never wrapped. Line 2: the lead's bib number, then the existing "w/…" partner text.
   const p = partnerJoin(h), who = heatWho(h);
-  if (who && p) return heatName(h) + `<span class="wpart"> - ${esc(who)} w/${esc(p)}</span>`;
-  if (who) return heatName(h) + `<span class="wpart"> - ${esc(who)}</span>`;
-  return heatName(h) + (p ? `<span class="wpart"> - w/${esc(p)}</span>` : "");
+  let sub = "";
+  if (who && p) sub = `${esc(who)} w/${esc(p)}`;
+  else if (who) sub = esc(who);
+  else if (p) sub = (h && h.notDancing ? "" : "w/") + esc(p); // credited teacher (not dancing): names only, no "w/"
+  const bib = h && h.leadNumber != null ? esc(String(h.leadNumber).replace(/^#+/, "").trim()) : "";
+  const line2 = bib && sub ? `${bib} - ${sub}` : (bib || sub);
+  return `<span class="hname">${esc(heatName(h))}</span>` + (line2 ? `<span class="wpart">${line2}</span>` : "");
 };
 function heatRow(h, past) {
   const rawT = displayTime(h, past);

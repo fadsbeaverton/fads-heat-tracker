@@ -453,7 +453,10 @@ function mePayload(s) {
     const past = onAwards ? h.n <= state.awardsAfter : h.n < cur;
     const ts = state.heatStartedAt && state.heatStartedAt[String(h.n)];
     const time = h.minute != null ? store.fmt(displayMin(h.minute, past, ts)) : h.time;
-    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time, day: h.day, ...heatTag(h), partners: partnersOf(ents, whoName, whoS, whoP), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(ents.every((x) => x.scratched === true) ? { scratched: true } : {}), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
+    // Viewer is in the couple (dances in this entry) vs only credited as the teacher: decides whether the page writes "w/".
+    const who = String(whoName || "").trim().toLowerCase();
+    const viewerDances = ents.some((x) => inIds(x, whoS, whoP) && [x.lead, x.follow].some((nm) => String(nm || "").trim().toLowerCase() === who));
+    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time, day: h.day, ...heatTag(h), partners: partnersOf(ents, whoName, whoS, whoP), ...(viewerDances ? {} : { notDancing: true }), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(ents.every((x) => x.scratched === true) ? { scratched: true } : {}), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
   };
   const roster = STUDIO.rosterOf(DATA);
   const credited = (e) => STUDIO.entryCreditedTo(e, s.name, DATA, roster);
