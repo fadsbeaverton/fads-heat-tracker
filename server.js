@@ -204,16 +204,11 @@ function minOfStamp(ts) {
   return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
 }
 function displayMin(scheduledMin, past, startedTs) {
+  // Heat times always show the printed (heat list) time; the schedule pill alone says how far ahead/behind the floor is.
   if (scheduledMin == null || scheduledMin === "") return null;
   const m = Number(scheduledMin);
   if (!Number.isFinite(m)) return null;
-  if (past) {
-    const actual = minOfStamp(startedTs);
-    return actual != null ? Math.round(actual) : m;
-  }
-  const off = scheduleOffset();
-  if (!off) return m;
-  return Math.max(m + off, Math.round(nowMin()));
+  return m;
 }
 function pubTimes() {
   const cur = state.currentHeat, onAwards = state.awardsAfter != null;

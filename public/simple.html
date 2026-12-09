@@ -317,7 +317,7 @@ function displayTime(h, past) {
   if (live && live.times && live.times[h.n]) return live.times[h.n];
   const scheduled = h.time || "";
   if (past || !scheduled) return scheduled;
-  const off = (live && live.scheduleOffsetMin) || 0;
+  const off = 0; // printed times stay fixed; the pill shows ahead/behind
   if (!off) return scheduled;
   const min = h.minute != null ? h.minute : toMin(scheduled);
   if (min == null) return scheduled;
@@ -329,7 +329,7 @@ function displayEvTime(ev, st) {
   if (!ev) return "";
   if (ev.afterHeat != null && live && live.breakTimes && live.breakTimes[ev.afterHeat]) return live.breakTimes[ev.afterHeat];
   if (st === "done") return ev.time || "";
-  const off = (live && live.scheduleOffsetMin) || 0;
+  const off = 0; // printed times stay fixed; the pill shows ahead/behind
   if (!off || ev.minute == null) return ev.time || "";
   let adj = ev.minute + off;
   if (live && live.clockMin != null && adj < live.clockMin) adj = live.clockMin;
