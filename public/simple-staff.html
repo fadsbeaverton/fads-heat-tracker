@@ -388,9 +388,24 @@ const heatHead = (h) => {
 // Gray part of line 1, in Kacey's format: " - 9:58am - Rumba - A" (time, dance, then the bare ballroom letter).
 // The ballroom letter is left out when the heat isn't split between ballrooms. Leading " - " joins it to the heat name.
 const roomLetter = (h) => { const r = String(heatRoom(h) || "").trim(); if (!r) return ""; const m = r.match(/(?:^|\s)([A-Za-z])$/); return m ? m[1].toUpperCase() : r; };
+// Combined multi-dance heats: the heat name lists every dance in the heat, but a viewer's own entry can have a shorter
+// dance list in its level, e.g. heat "American Rhythm Championships (C/R/SW/M) +1" vs entry "… American Rhythm (C/R/SW)".
+// On the viewer's own rows, show the entry's list (same tight format) and drop the heat's "+N". Same list = unchanged.
+const ownDance = (h) => {
+  const d = (h && h.dance) || "";
+  const D = window.Dances;
+  if (!D || !h || !h.level) return d;
+  const hp = D.parse(d), ep = D.parse(h.level);
+  if (!hp || !ep) return d;
+  const key = (p) => p.dances.map((x) => x.abbr).join("/");
+  if (key(hp) === key(ep)) return d;
+  const base = hp.base.replace(/\s*\+\d+\b/g, "").replace(/\s+/g, " ").trim();
+  return (base ? base + " " : "") + "(" + key(ep) + ")";
+};
 const headDetail = (h, rawT) => {
   const t = rawT ? esc(String(rawT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
-  const bits = [t, h && h.dance ? esc(abbr(h.dance)) : "", esc(roomLetter(h))].filter(Boolean);
+  const od = ownDance(h);
+  const bits = [t, od ? esc(abbr(od)) : "", esc(roomLetter(h))].filter(Boolean);
   return bits.length ? " - " + bits.join(" - ") : "";
 };
 const heatHeadHtml = (h, detail) => {
