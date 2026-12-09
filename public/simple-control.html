@@ -26,11 +26,9 @@ button{font:inherit;border:0;border-radius:18px;cursor:pointer;touch-action:mani
 .tabs button.act{color:var(--ink);border-bottom-color:var(--ink)}
 .tabdot{display:none;width:7px;height:7px;border-radius:50%;background:var(--ink);margin-left:6px;vertical-align:2px}
 .tabdot.on{display:inline-block}
-.controls{margin-top:6px;display:flex;gap:8px;align-items:stretch}.btns{display:flex;gap:8px;flex:1;min-width:0}
-.btns button{flex:1;min-width:0;height:54px;padding:0 6px;font-size:19px;font-weight:800;border-radius:16px;white-space:nowrap}
-#prev{background:var(--line);color:var(--ink)}#next{flex:1.45;background:var(--now);color:var(--ink)}
-.jump{display:flex;flex-direction:column;gap:4px;flex:0 0 72px}
-.jump input{width:100%;height:25px;font-size:16px;padding:0 4px;border-width:1.5px;border-radius:8px;text-align:center}.jump button{height:25px;background:none;border:1.5px solid var(--line);border-radius:8px;padding:0;font-size:13px;font-weight:600;flex:0 0 auto}
+.controls{margin-top:6px;display:flex;gap:8px;align-items:stretch}.jump{display:flex;gap:6px;align-items:center;justify-content:flex-end;width:100%}
+.jump label{font-size:13px;font-weight:600;color:var(--mut);margin-right:2px}
+.jump input{width:72px;height:32px;font-size:16px;padding:0 4px;border-width:1.5px;border-radius:8px;text-align:center}.jump button{height:32px;background:none;border:1.5px solid var(--ink);border-radius:8px;padding:0 12px;font-size:13px;font-weight:600;color:var(--ink)}
 .ann{margin-top:20px}
 .ann .lbl2{font-size:15px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
 .ann textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;outline:none;resize:vertical;min-height:60px;text-align:left;line-height:1.35}
@@ -150,8 +148,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
   <div class="lbl">Now on the floor</div>
   <div class="num" id="num">–</div><div class="of hidden" id="of"></div>
   <div class="controls">
-  <div class="btns"><button id="prev">◀ Prev</button><button id="next">Next ▶</button></div>
-  <div class="jump"><input id="jump" type="number" inputmode="numeric" placeholder="Heat #"><button id="jumpGo">Jump</button></div>
+  <div class="jump"><label for="jump">Jump to heat</label><input id="jump" type="number" inputmode="numeric" placeholder="Heat #" aria-label="Heat number"><button id="jumpGo">Jump</button></div>
   </div>
   </div>
   <div class="heats">
@@ -591,8 +588,6 @@ async function unlock() {
   lastKey = null; requestAnimationFrame(autoScroll); // now laid out: jump to the floor
 }
 $("#gate").onsubmit = (e) => { e.preventDefault(); unlock(); return false; };
-$("#prev").onclick = () => send({ action: "prev" });
-$("#next").onclick = () => send({ action: "next" });
 $("#jumpGo").onclick = () => { const v = $("#jump").value; if (!v) return; const h = heatByTyped(D && D.heats, v); if (!h) { toast("No heat " + v); return; } send({ heat: h.n }).then((ok) => ok && ($("#jump").value = "")); };
 $("#jump").onkeydown = (e) => { if (e.key === "Enter") $("#jumpGo").click(); };
 $("#annSend").onclick = () => { const t = $("#ann").value.trim(); if (t) send({ announcement: t }).then((ok) => ok && ($("#ann").value = "")); };
