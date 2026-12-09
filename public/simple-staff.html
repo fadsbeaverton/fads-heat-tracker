@@ -375,10 +375,7 @@ function displayEvTime(ev, st) {
   return fmtMin(adj);
 }
 function renderSchedHint() {
-  const el = $("#schedHint"); if (!el) return;
-  const t = (live && live.scheduleHint) || "";
-  el.textContent = t;
-  el.classList.toggle("hidden", !t);
+  // Old gray "running X min late" line under the box retired: the pill in the floor box shows it.
   // Schedule pill inside the "Now on the floor" box, right side of the dance line.
   const fp = $("#floorSched");
   if (fp) { fp.textContent = sched(); fp.className = "spill " + schedCls(); }
