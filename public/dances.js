@@ -42,8 +42,8 @@
     }
     return null;
   }
-  // "Smooth Championship (W, T, F)" -> "Smooth Championship · W, T, F"
-  function label(text) { const p = parse(text); return p ? [p.base || "Multi-dance", p.dances.map((d) => d.abbr).join(", ")].join(" · ") : String(text || ""); }
+  // Multi-dance heats keep the tight source style: "American Rhythm Championships (C/R/SW/B/M)" (no spaces around slashes).
+  function label(text) { const p = parse(text); return p ? (p.base ? p.base + " " : "") + "(" + p.dances.map((d) => d.abbr).join("/") + ")" : String(text || ""); }
   const api = { parse, label, list: D.map(([name, abbr]) => ({ name, abbr })) };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Dances = api;
 })(typeof window !== "undefined" ? window : globalThis);
