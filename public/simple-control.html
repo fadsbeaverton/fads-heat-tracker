@@ -18,7 +18,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink)}
 button{font:inherit;border:0;border-radius:18px;cursor:pointer;touch-action:manipulation}
 .go{display:block;margin:14px auto 0;width:200px;padding:16px;background:var(--ink);color:#fff;font-size:19px;font-weight:700}
 #app{flex:1;display:flex;flex-direction:column}.pin{position:sticky;top:calc(var(--topH) + var(--tabsH,40px));z-index:5;background:#fff;margin:0 -24px;padding:2px 24px 10px;box-shadow:0 10px 12px -10px rgba(0,0,0,.12)}
-.lblrow{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:8px}.lblrow .lbl{margin-top:0}
 .lbl{text-align:center;margin-top:8px;font-size:12px;line-height:16px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .num{text-align:center;font-size:72px;font-weight:800;height:76px;line-height:76px;letter-spacing:-.03em;margin:0;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.num.awards{font-size:30px;line-height:36px;letter-spacing:-.02em;padding-top:4px}.num .aw2{display:block;font-size:15px;line-height:22px;font-weight:600;color:var(--mut);letter-spacing:0}
 .of{text-align:center;color:var(--mut);font-size:17px}.of:empty{display:none}.num .tot{font-size:26px;font-weight:600;color:var(--mut);letter-spacing:-.01em;margin-left:4px}.num .oftot{font-size:28px;margin-left:2px}.num.awards.withtot{font-size:34px;letter-spacing:-.02em}.num.awards.withtot .aw2{display:inline;font-size:18px;margin-left:2px}
@@ -116,6 +115,7 @@ details.jm{margin-top:10px}details.jm summary{font-size:14px;font-weight:700;cur
 body.sheet-open{overflow:hidden}
 body{background:transparent!important}body::before{content:"";position:fixed;top:calc(var(--wmTop,0px) + 16px);bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;margin:0 auto;width:min(86vw,520px);z-index:-1;pointer-events:none;background:url(/logo-bg.png) center/contain no-repeat;opacity:.1}
 .spill{display:inline-flex;align-items:center;font-size:12px;font-weight:700;line-height:16px;height:16px;padding:0 8px;border-radius:99px;background:#fff;color:#111;border:1px solid #cfcfcf;white-space:nowrap;box-sizing:content-box;text-transform:none;letter-spacing:0;vertical-align:middle}.spill.ahead{background:#1e9e5a;color:#fff;border-color:#1e9e5a}.spill.behind{background:#e0393e;color:#fff;border-color:#e0393e}
+.sidepill{position:absolute;right:max(24px,calc((100% - 520px)/2 + 24px));top:6px;z-index:2}
 </style></head><body>
 <script>
 // Block iOS double-tap and pinch zoom on /admin. Rapid taps on buttons still fire click().
@@ -147,7 +147,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
   </div>
   <div id="panelHeats">
   <div class="pin" id="pinTop">
-  <div class="lblrow"><div class="lbl">Now on the floor</div><span class="spill hidden" id="floorSched"></span></div>
+  <div class="lbl">Now on the floor</div><span class="spill sidepill hidden" id="floorSched"></span>
   <div class="num" id="num">–</div><div class="of hidden" id="of"></div>
   <div class="controls">
   <div class="jump"><label for="jump">Jump to heat</label><input id="jump" type="number" inputmode="numeric" placeholder="Heat #" aria-label="Heat number"><button id="jumpGo">Jump</button></div>
@@ -238,7 +238,7 @@ function renderSchedPill(st) {
   const o = Number(st && st.scheduleOffsetMin) || 0, a = Math.abs(o);
   const t = a >= 60 ? Math.floor(a / 60) + " hr " + (a % 60) + " min" : a + " min";
   fp.textContent = a <= 2 ? "On time" : o > 0 ? t + " behind" : t + " ahead";
-  fp.className = "spill " + (a <= 2 ? "ontime" : o > 0 ? "behind" : "ahead");
+  fp.className = "spill sidepill " + (a <= 2 ? "ontime" : o > 0 ? "behind" : "ahead");
 }
 async function fetchRetry(url, opts) {
   for (let i = 0; i < 4; i++) {
