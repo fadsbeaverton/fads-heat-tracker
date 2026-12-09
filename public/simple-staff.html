@@ -154,6 +154,13 @@ h2.nextH{font-size:13px;color:var(--mut);font-weight:700;text-transform:uppercas
 #next #card.hl-deck{background:var(--deck)}
 #next #card.hl-next{background:var(--next);animation:pulse 1s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){#next #card.hl-next{animation:none}}
+
+/* Schedule pill ("On time" / "12 min behind" / "5 min ahead") in the Now on the floor box, on the dance line, right-aligned. */
+.floor .frow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;min-height:18px}
+.floor .frow .fnote{margin-top:0;flex:1 1 auto;min-width:0}
+.floor .spill{display:inline-flex;align-items:center;flex:0 0 auto;margin-left:auto;font-size:12px;font-weight:700;line-height:16px;height:16px;padding:0 8px;border-radius:99px;background:#fff;color:var(--ink);border:1px solid #cfcfcf;white-space:nowrap;box-sizing:content-box}
+.floor .spill.ahead{background:#1e9e5a;color:#fff;border-color:#1e9e5a}
+.floor .spill.behind{background:#e0393e;color:#fff;border-color:#e0393e}
 </style></head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
 <div class="wrap">
@@ -171,7 +178,7 @@ h2.nextH{font-size:13px;color:var(--mut);font-weight:700;text-transform:uppercas
 </div>
 
 <div id="main" class="hidden">
-  <div class="floor" id="floorCard" role="button" tabindex="0" aria-expanded="false" aria-label="Now on the floor, tap to see who is dancing"><div class="fl1"><small>Now on the floor</small><span class="fchev" aria-hidden="true"></span></div><b id="nowNum">Heat –</b><div class="fnote hidden" id="nowNote"></div><div id="floorPairs" class="fpairs hidden"></div></div>
+  <div class="floor" id="floorCard" role="button" tabindex="0" aria-expanded="false" aria-label="Now on the floor, tap to see who is dancing"><div class="fl1"><small>Now on the floor</small><span class="fchev" aria-hidden="true"></span></div><b id="nowNum">Heat –</b><div class="frow"><div class="fnote hidden" id="nowNote"></div><span class="spill hidden" id="floorSched"></span></div><div id="floorPairs" class="fpairs hidden"></div></div>
   <div class="schedhint hidden" id="schedHint"></div>
   <div id="studio" class="hidden">
     <h2>Studio heats</h2>
@@ -372,6 +379,9 @@ function renderSchedHint() {
   const t = (live && live.scheduleHint) || "";
   el.textContent = t;
   el.classList.toggle("hidden", !t);
+  // Schedule pill inside the "Now on the floor" box, right side of the dance line.
+  const fp = $("#floorSched");
+  if (fp) { fp.textContent = sched(); fp.className = "spill " + schedCls(); }
 }
 let rowDay = null;
 const dayHdr = (h) => { if (!h.day || h.day === rowDay) return ""; rowDay = h.day; return `<div class="dayh">${esc(h.day)}</div>`; };
