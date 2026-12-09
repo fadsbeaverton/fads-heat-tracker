@@ -7,6 +7,7 @@ const PUSH = require("./push");
 const STUDIO = require("./studio");
 const STAFF = require("./staff");
 const NUMBERS = require("./numbers");
+const FLOOR = require("./floor");
 let DATA = store.load();
 const PORT = Number(process.env.PORT || 8787);
 const PIN = String(process.env.STAFF_PIN || "2468");
@@ -99,13 +100,17 @@ function normCode(c) {
 }
 const codeIndex = () => new Map([...DATA.students.map((s) => [normCode(s.code), s]), ...(DATA.pros || []).filter((x) => x.code).map((x) => [normCode(x.code), x])]);
 let BY_CODE = codeIndex();
+let FL = FLOOR.build(DATA.heats); // split heats (Ballroom A/B items of one printed heat) are one floor heat
+state.currentHeat = FL.start(Math.max(1, Math.min(DATA.heats.length || 1, state.currentHeat || 1))); // saved floor may sit on the 2nd ballroom item
 function rebuild() {
+  FL = FLOOR.build(DATA.heats);
   PUBLIC_DATA = publicData();
   BY_CODE = codeIndex();
   const max = DATA.heats.length;
   if (max >= 1 && state.currentHeat > max) state.currentHeat = max;
   if (state.currentHeat < 1) state.currentHeat = 1;
   if (state.awardsAfter != null && !awardAfter(state.awardsAfter)) state.awardsAfter = null;
+  state.currentHeat = FL.start(state.currentHeat); // the floor always points at the first item of a split heat
 }
 function touchData() {
   rebuild();
@@ -211,7 +216,7 @@ function pubTimes() {
     if (h.minute == null) continue;
     if (big && (h.n < lo || h.n > hi)) continue;
     const past = onAwards ? h.n <= state.awardsAfter : h.n < cur;
-    const ts = state.heatStartedAt && state.heatStartedAt[String(h.n)];
+    const ts = state.heatStartedAt && state.heatStartedAt[String(FL.start(h.n))];
     const t = store.fmt(displayMin(h.minute, past, ts));
     if (big && t === h.time) continue;
     times[h.n] = t;
@@ -225,12 +230,13 @@ function pubTimes() {
   return { times, breakTimes };
 }
 const pub = () => { const h = DATA.heats[state.currentHeat - 1] || {};
+  const split = FL.split(state.currentHeat);
   const awards = liveAwards();
   const floor = awards ? { kind: "break", title: awards.head || awards.title || "Break", afterHeat: awards.afterHeat } : heatFloor(h);
-  const deck = [heatFloor(DATA.heats[state.currentHeat])].filter(Boolean); // next heat only; empty on the last heat
+  const deck = [heatFloor(DATA.heats[FL.end(state.currentHeat)])].filter(Boolean); // next heat only (a split heat counts once); empty on the last heat
   const off = scheduleOffset();
   const when = pubTimes();
-  return { currentHeat: state.currentHeat, total: DATA.heats.length, now: { dance: h.dance, style: h.style, level: h.level, day: h.day, ...heatTag(h) },
+  return { currentHeat: state.currentHeat, currentEnd: FL.end(state.currentHeat), groupIdx: FL.idx(state.currentHeat), total: DATA.heats.length, now: { dance: h.dance, style: h.style, level: h.level, day: h.day, ...heatTag(h, split) },
     floor, deck,
     marksVersion: state.marksVersion || 0, awards, scheduleOffsetMin: off, scheduleHint: scheduleHint(off), times: when.times, breakTimes: when.breakTimes, clockMin: Math.round(nowMin()), paceSec: Math.round(pace()), paceLive: (state.intervals || []).length >= 3, announcement: state.announcement, announcedAt: state.announcedAt, announcements: state.announcements || [], updatedAt: state.updatedAt, version: state.version, dataVersion: state.dataVersion || 1, viewers: clients.size }; };
 // Simple brute-force guard for code lookups: max 20 bad codes per IP per 10 minutes.
@@ -252,12 +258,16 @@ function couplePub(e) {
   return { lead, follow, ...(number ? { number } : {}), ...(e && e.scratched === true ? { scratched: true } : {}) };
 }
 // Display fields for comps whose printed heat names differ from the floor order: "Heat 146", Ballroom A/B, later rounds.
-function heatTag(h) {
-  return { ...(h.label ? { label: h.label } : {}), ...(h.ballroom ? { ballroom: h.ballroom } : {}), ...(Array.isArray(h.later) && h.later.length ? { later: h.later } : {}) };
+function heatTag(h, noRoom) {
+  return { ...(h.label ? { label: h.label } : {}), ...(h.ballroom && !noRoom ? { ballroom: h.ballroom } : {}), ...(Array.isArray(h.later) && h.later.length ? { later: h.later } : {}) };
 }
+// The heat on the floor / on deck. A split heat (Ballroom A + B) is one heat: no ballroom letter, all couples, plus rooms[] with each ballroom's couples.
 function heatFloor(h) {
   if (!h) return null;
-  return { n: h.n, dance: h.dance, style: h.style, time: h.time, day: h.day, ...heatTag(h), couples: (h.entries || []).map(couplePub) };
+  if (!FL.split(h.n)) return { n: h.n, dance: h.dance, style: h.style, time: h.time, day: h.day, ...heatTag(h), couples: (h.entries || []).map(couplePub) };
+  const items = FL.items(h.n).map((n) => DATA.heats[n - 1]).filter(Boolean);
+  const rooms = items.map((x) => ({ n: x.n, ballroom: x.ballroom, couples: (x.entries || []).map(couplePub) }));
+  return { n: h.n, end: FL.end(h.n), dance: h.dance, style: h.style, time: h.time, day: h.day, ...heatTag(h, true), couples: rooms.flatMap((r) => r.couples), rooms };
 }
 
 
@@ -347,25 +357,16 @@ function commitAnnouncement() {
   broadcast();
 }
 // Advance or go back one step, including a scheduled break after the current heat. Used by admin /api/control and the emcee page.
+// Next/Prev move by whole heat: a split heat (Ballroom A + B items) is one step. See floor.js.
 function stepFloor(action) {
-  const max = DATA.heats.length;
-  if (action === "next") {
-    if (state.awardsAfter != null) { const n = state.awardsAfter; state.awardsAfter = null; if (n < max) state.currentHeat = n + 1; }
-    else if (awardAfter(state.currentHeat)) state.awardsAfter = state.currentHeat;
-    else state.currentHeat = Math.max(1, Math.min(max, state.currentHeat + 1));
-    return true;
-  }
-  if (action === "prev") {
-    if (state.awardsAfter != null) state.awardsAfter = null;
-    else if (state.currentHeat > 1 && awardAfter(state.currentHeat - 1)) { state.currentHeat = state.currentHeat - 1; state.awardsAfter = state.currentHeat; }
-    else state.currentHeat = Math.max(1, state.currentHeat - 1);
-    return true;
-  }
-  return false;
+  if (action !== "next" && action !== "prev") return false;
+  const r = FLOOR.step(FL, { currentHeat: state.currentHeat, awardsAfter: state.awardsAfter }, action, awardAfter);
+  state.currentHeat = r.currentHeat; state.awardsAfter = r.awardsAfter;
+  return true;
 }
 function commitFloorChange(before, beforeAt, beforeAwards, opts) {
   opts = opts || {};
-  if (state.currentHeat === before + 1 && !beforeAwards && beforeAt) { const sec = (Date.now() - beforeAt) / 1000; if (sec >= 15 && sec <= 480) { state.intervals = [...(state.intervals || []), sec].slice(-20); } }
+  if (state.currentHeat === FL.end(before) + 1 && !beforeAwards && beforeAt) { const sec = (Date.now() - beforeAt) / 1000; if (sec >= 15 && sec <= 480) { state.intervals = [...(state.intervals || []), sec].slice(-20); } }
   if (state.currentHeat !== before || state.awardsAfter !== beforeAwards) {
     state.updatedAt = Date.now();
     const ch = DATA.heats[state.currentHeat - 1], ph = DATA.heats[state.currentHeat - 2];
@@ -451,12 +452,12 @@ function mePayload(s) {
     const iAmLead = !!(leadName && leadName.toLowerCase() === String(whoName || "").trim().toLowerCase());
     const cur = state.currentHeat, onAwards = state.awardsAfter != null;
     const past = onAwards ? h.n <= state.awardsAfter : h.n < cur;
-    const ts = state.heatStartedAt && state.heatStartedAt[String(h.n)];
+    const ts = state.heatStartedAt && state.heatStartedAt[String(FL.start(h.n))];
     const time = h.minute != null ? store.fmt(displayMin(h.minute, past, ts)) : h.time;
     // Viewer is in the couple (dances in this entry) vs only credited as the teacher: decides whether the page writes "w/".
     const who = String(whoName || "").trim().toLowerCase();
     const viewerDances = ents.some((x) => inIds(x, whoS, whoP) && [x.lead, x.follow].some((nm) => String(nm || "").trim().toLowerCase() === who));
-    return { n: h.n, dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time, day: h.day, ...heatTag(h), partners: partnersOf(ents, whoName, whoS, whoP), ...(viewerDances ? {} : { notDancing: true }), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(ents.every((x) => x.scratched === true) ? { scratched: true } : {}), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
+    return { n: h.n, gi: FL.idx(h.n), dance: h.dance, style: h.style, level: e.level || (st && st.level) || "", time, day: h.day, ...heatTag(h), partners: partnersOf(ents, whoName, whoS, whoP), ...(viewerDances ? {} : { notDancing: true }), couples: (h.entries || []).map(couplePub), ...(leadNumber ? { leadNumber } : {}), iAmLead, ...(ents.every((x) => x.scratched === true) ? { scratched: true } : {}), ...(forShort ? { forShort } : {}), ...(ents.some((x) => x.maybe) ? { maybe: true } : {}) };
   };
   const roster = STUDIO.rosterOf(DATA);
   const credited = (e) => STUDIO.entryCreditedTo(e, s.name, DATA, roster);
@@ -497,7 +498,7 @@ async function alertTick() {
     const onAw = state.awardsAfter != null;
     // Heats up to and including this one are done or on the floor. Before any heat has been started, nothing is on the floor yet
     // (currentHeat defaults to 1), so Heat 1's dancers still get their alert.
-    const floorN = state.startedAtMin == null ? 0 : onAw ? state.awardsAfter : state.currentHeat;
+    const floorN = state.startedAtMin == null ? 0 : onAw ? state.awardsAfter : FL.end(state.currentHeat);
     const ch = DATA.heats[state.currentHeat - 1], floorDay = ch && ch.day;
     const now = nowMin(), off = scheduleOffset();
     const plans = new Map(), jobs = [];
@@ -668,8 +669,8 @@ http.createServer(async (req, res) => {
     if (b.action === "next" || b.action === "prev") stepFloor(b.action);
     else if (b.breakAfter != null) { // start a scheduled break from the Admin list
       const n = parseInt(b.breakAfter, 10); if (!awardAfter(n)) return json(res, 400, { error: "No break after that heat" });
-      state.currentHeat = n; state.awardsAfter = n;
-    } else if (b.heat != null) { const h = parseInt(b.heat, 10); if (!(h >= 1 && h <= max)) return json(res, 400, { error: "Heat out of range" }); state.currentHeat = h; state.awardsAfter = null; }
+      state.currentHeat = FL.start(n); state.awardsAfter = n;
+    } else if (b.heat != null) { const h = parseInt(b.heat, 10); if (!(h >= 1 && h <= max)) return json(res, 400, { error: "Heat out of range" }); state.currentHeat = FL.start(h); state.awardsAfter = null; }
     if (typeof b.announcement === "string") {
       const t = b.announcement.slice(0, 200).trim();
       state.announcements = state.announcements || [];
@@ -726,8 +727,8 @@ http.createServer(async (req, res) => {
       if (Date.now() < emceeBusyUntil) return json(res, 429, { error: "Wait a moment", state: pub() });
       emceeBusyUntil = Date.now() + 1000;
       const before = state.currentHeat, beforeAt = state.updatedAt, beforeAwards = state.awardsAfter;
-      if (toBreak != null) { state.currentHeat = toBreak; state.awardsAfter = toBreak; }
-      else { state.currentHeat = toHeat; state.awardsAfter = null; }
+      if (toBreak != null) { state.currentHeat = FL.start(toBreak); state.awardsAfter = toBreak; }
+      else { state.currentHeat = FL.start(toHeat); state.awardsAfter = null; }
       commitFloorChange(before, beforeAt, beforeAwards, { heatRetap: toHeat != null });
       return json(res, 200, { ok: true, state: pub() });
     }

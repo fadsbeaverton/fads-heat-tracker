@@ -244,7 +244,7 @@ async function fetchRetry(url, opts) {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const qp = new URLSearchParams(location.search).get("pin");
-let D = null, live = null, total = 0, pin = qp || sessionStorage.getItem("pin") || "", cur = 1, onAwards = false, openHeat = null;
+let D = null, live = null, total = 0, pin = qp || sessionStorage.getItem("pin") || "", cur = 1, curEnd = 1, onAwards = false, openHeat = null;
 function syncSetupLink() {
   const a = document.getElementById("tabSetup");
   if (a) a.href = pin ? "/setup?pin=" + encodeURIComponent(pin) : "/setup";
@@ -336,7 +336,7 @@ function renderList() {
     if (h.day) dayLbl = h.day;
     const ents = h.entries || [];
     const people = ents.length ? ents.map((e) => { const c = coupleLine(e); return e.scratched === true ? `<div class="cp scr"><s>${esc(coupleWho(c))}</s></div>` : `<div class="cp">${esc(coupleWho(c))}</div>`; }).join("") : '<div class="cp">No one yet</div>';
-    const on = !onAwards && h.n === cur;
+    const on = !onAwards && h.n >= cur && h.n <= curEnd;
     const past = onAwards ? h.n <= awAfter : h.n < cur;
     const showT = (live && live.times && live.times[h.n]) || h.time;
     const bits = [esc(heatName(h)) + (showT ? " - " + esc(String(showT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "")];
@@ -666,7 +666,7 @@ Live.onState((st) => {
     onAwards = true; awAfter = Number(st.awards.afterHeat);
   } else {
     if (st.total) total = st.total;
-    cur = st.currentHeat;
+    cur = st.currentHeat; curEnd = st.currentEnd || cur; // a split heat (Ballroom A + B items) is on the floor as one
     const fl = st.floor || {}, lab = fl.label, lm = lab && String(lab).match(/^Heat (\d+[A-Za-z]?)$/);
     // Big floor display: the printed heat (e.g. "Solo 1", "146"; no ballroom letter) followed by " / <total heats in the comp>".
     const ofTotal = Number(total) ? `<span class="tot oftot"> / ${Number(total)}</span>` : "";

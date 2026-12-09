@@ -139,6 +139,8 @@ h2.nextH{font-size:13px;color:var(--mut);font-weight:700;text-transform:uppercas
 .floor .spill{display:inline-flex;align-items:center;flex:0 0 auto;margin-left:auto;font-size:12px;font-weight:700;line-height:16px;height:16px;padding:0 8px;border-radius:99px;background:#fff;color:var(--ink);border:1px solid #cfcfcf;white-space:nowrap;box-sizing:content-box}
 .floor .spill.ahead{background:#1e9e5a;color:#fff;border-color:#1e9e5a}
 .floor .spill.behind{background:#e0393e;color:#fff;border-color:#e0393e}
+
+.floor .fpairs .rmh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:6px 0 1px}.floor .fpairs .rmh:first-child{margin-top:0}
 </style></head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
 <div class="wrap">
@@ -389,7 +391,9 @@ const heatHeadHtml = (h, detail) => {
   return top + (line2 ? `<span class="wpart">${line2}</span>` : "");
 };
 // Next-heat highlight, same states as the old card: on the floor now = green; on deck (1 away) = orange + pulse; dancing soon (2-5 away) = yellow.
-const nextStateCls = (nx, cur) => { const k = nx.n - cur; return k === 0 ? "hl-now" : k === 1 ? "hl-next" : k <= 5 ? "hl-deck" : ""; };
+// Heats away from the floor, counting a split heat (its Ballroom A and B items) once. gi / groupIdx come from the server.
+const heatsAway = (h, cur) => (h && h.gi != null && live && live.groupIdx != null) ? h.gi - live.groupIdx : h.n - cur;
+const nextStateCls = (nx, cur) => { const k = heatsAway(nx, cur); return k === 0 ? "hl-now" : k === 1 ? "hl-next" : k <= 5 ? "hl-deck" : ""; };
 function heatRow(h, past, id, extraCls) {
   const rawT = displayTime(h, past);
   const dance = headDetail(h, rawT);
@@ -509,7 +513,7 @@ function listSignature(pastHeats, nx, restHeats, before, later) {
 function updateCardInPlace(nx, cur) {
   const card = $("#card");
   if (!card) return;
-  const k = nx.n - cur;
+  const k = heatsAway(nx, cur);
   const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
   const lbl = card.previousElementSibling;
   if (lbl && lbl.classList.contains("nextH")) lbl.textContent = tag;
@@ -530,6 +534,11 @@ function coupleText(c) {
   const num = c && c.number != null ? String(c.number).replace(/^#+/, "").trim() : "";
   return (num ? num + " - " + names : names) || "No one yet";
 }
+// "Who's dancing" for the floor box. A split heat lists its couples in a small "Ballroom A" group and a "Ballroom B" group.
+function floorPairsHtml(floor) {
+  if (floor && floor.rooms && floor.rooms.length > 1) return floor.rooms.map((r) => `<div class="rmh">${esc(r.ballroom || "")}</div>` + ((r.couples || []).map((c) => coupleDiv(c)).join("") || "<div>No one yet</div>")).join("");
+  return ((floor && floor.couples) || []).map((c) => coupleDiv(c)).join("") || "<div>No one yet</div>";
+}
 function renderFloorPairs() {
   const box = $("#floorPairs"), card = $("#floorCard") || document.querySelector("#main .floor");
   if (!box || !card) return;
@@ -540,7 +549,7 @@ function renderFloorPairs() {
   card.classList.toggle("noopen", !canOpen);
   card.setAttribute("aria-expanded", canOpen && floorOpen ? "true" : "false");
   if (canOpen && floorOpen) {
-    box.innerHTML = (floor.couples || []).map((c) => coupleDiv(c)).join("") || "<div>No one yet</div>";
+    box.innerHTML = floorPairsHtml(floor);
     box.classList.remove("hidden");
   } else {
     box.innerHTML = "";
@@ -585,7 +594,7 @@ function render() {
   if (nx) nextHtml += dayHdr(nx);
   if (!nx) nextHtml += `<div class="celebrate"><div class="cemoji">🎉</div><div class="ctitle">You're all done for today!</div><div class="csub">Great dancing 💃🕺</div></div>`;
   else {
-    const k = nx.n - cur;
+    const k = heatsAway(nx, cur);
     const tag = k === 0 ? "Dancing now" : k === 1 ? "On deck" : k <= 5 ? "Dancing soon!" : "Your next heat";
     // Next heat: a plain row identical to the upcoming rows (no box/border/background), under a small gray label like "Your upcoming heats".
     nextHtml += `<h2 class="nextH">${tag}</h2>` + heatRow(nx, false, "card", nextStateCls(nx, cur));
