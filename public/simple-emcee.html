@@ -59,7 +59,6 @@
 .heat .cp.more{color:var(--mut)}
 .heat .rmh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:8px 0 1px}.heat .rmh:first-child{margin-top:0}.heat.past .rmh{color:var(--mut)}
 .heat .cp.scr{color:var(--mut)}.heat .cp.scr s{text-decoration:line-through}
-.heat .onfl{color:var(--ink);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em;flex-shrink:0;padding-top:2px}
 .brkdiv{display:flex;align-items:center;gap:10px;margin:2px 4px 12px;font-size:12px;font-weight:600;color:var(--mut);white-space:normal;text-align:center;cursor:pointer}
 .brkdiv::before,.brkdiv::after{content:"";flex:1;border-top:1px solid #d6d6d6}
 .brkdiv span{max-width:80%}
@@ -130,7 +129,7 @@ input:focus{border-color:var(--ink)}
     <div id="annList"></div>
   </div>
 </div>
-<script src="/live.js"></script>
+<script src="/live.js"></script><script src="/dances.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -159,9 +158,12 @@ function pairsHtml(couples, cls) {
   const list = realCouples(couples);
   return list.length ? list.map((c) => coupleDiv(c, cls)).join("") : (cls ? `<div class="${cls}">No one yet</div>` : `<div>No one yet</div>`);
 }
+// Shared event-name abbreviation (public/dances.js): American→Amer, Smooth→Sm, Rhythm→Rhy, International→Intl, Standard→Std, Latin→Lat, Championship(s)→Champ, Scholarship(s)→Schol.
+const abbrevEvent = (x) => window.Dances && Dances.abbrevEvent ? Dances.abbrevEvent(x) : String(x || "");
+const abbr = (d) => window.Dances ? Dances.label(String(d || "").replace(/east coast swing/gi, "E.C. Swing")) : String(d || "");
 function danceLine(h) {
   if (!h) return "";
-  return [h.dance, h.style].filter(Boolean).join(" · ");
+  return [h.dance, h.style].filter(Boolean).map(abbrevEvent).join(" · ");
 }
 function brkTitle(b) {
   if (!b) return "Break";
@@ -249,13 +251,13 @@ function renderList() {
     const past = onAwards ? last.n <= awAfter : h.n < cur;
     const showT = (st.times && st.times[h.n]) || h.time;
     const bits = [esc(heatName(h)) + (showT ? " · " + esc(String(showT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "")];
-    if (h.dance) bits.push(esc(h.dance));
-    if (h.style && !/round/i.test(h.style)) bits.push(esc(h.style));
+    if (h.dance) bits.push(esc(abbrevEvent(abbr(h.dance))));
+    if (h.style && !/round/i.test(h.style)) bits.push(esc(abbrevEvent(h.style)));
     const subBits = [split ? "" : heatRoom(h), heatNote(h)].filter(Boolean);
     const sub = subBits.length ? `<div class="hsub">${esc(subBits.join(" · "))}</div>` : "";
     const bk = brkAt.get(last.n), bon = !!(bk && onAwards && awAfter === last.n);
     const div = bk ? `<div class="brkdiv${bon ? " cur" : ""}" data-aw="${last.n}"><span>${esc(brkLine(bk, bon))}</span></div>` : "";
-    return dayHd + `<div class="heat${on ? " cur" : past ? " past" : ""}" data-n="${h.n}"><div class="hd"><div class="nm">${bits.join(" · ")}</div>${on ? '<span class="onfl">On floor</span>' : ""}</div>${sub}<div class="cps">${people}</div></div>` + div;
+    return dayHd + `<div class="heat${on ? " cur" : past ? " past" : ""}" data-n="${h.n}"><div class="hd"><div class="nm">${bits.join(" · ")}</div></div>${sub}<div class="cps">${people}</div></div>` + div;
   }).join("") || `<p class="hint">No heats yet.</p>`;
   restoreAnchor(keep);
 }

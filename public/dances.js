@@ -44,6 +44,14 @@
   }
   // Multi-dance heats keep the tight source style: "American Rhythm Championships (C/R/SW/B/M)" (no spaces around slashes).
   function label(text) { const p = parse(text); return p ? (p.base ? p.base + " " : "") + "(" + p.dances.map((d) => d.abbr).join("/") + ")" : String(text || ""); }
-  const api = { parse, label, list: D.map(([name, abbr]) => ({ name, abbr })) };
+  // Long event names, shortened the same way on every page: American→Amer, Smooth→Sm, Rhythm→Rhy, International→Intl, Standard→Std,
+  // Latin→Lat, Championship(s)→Champ, Scholarship(s)→Schol. The dance list in parentheses is kept as is.
+  function abbrevEvent(s) {
+    return String(s || "")
+      .replace(/\bAmerican\b/g, "Amer").replace(/\bSmooth\b/g, "Sm").replace(/\bRhythm\b/g, "Rhy")
+      .replace(/\bInternational\b/g, "Intl").replace(/\bStandard\b/g, "Std").replace(/\bLatin\b/g, "Lat")
+      .replace(/\bChampionships?\b/g, "Champ").replace(/\bScholarships?\b/g, "Schol");
+  }
+  const api = { parse, label, abbrevEvent, list: D.map(([name, abbr]) => ({ name, abbr })) };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Dances = api;
 })(typeof window !== "undefined" ? window : globalThis);
