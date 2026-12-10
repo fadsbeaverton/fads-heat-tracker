@@ -117,7 +117,7 @@ body.has-brk #main{padding-bottom:calc(var(--brkH,40px) + 30px + env(safe-area-i
 #studioTog button:last-child{border-right:0}
 #studioTog button.on{background:var(--ink);color:#fff}
 #studioList .stag{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--mut);margin-left:6px}
-#studioList .cbr{font-size:12px;font-weight:600;color:var(--mut)}
+.cbr,#studioList .cbr,.row .hline .wpart .cbr{font-size:12px;font-weight:600;color:var(--mut)}
 #studioList .row{display:block;padding:8px 0;gap:0;cursor:default}
 #studioList .row .hpairs{flex:1 0 100%;margin-top:2px}
 #studioList .row.onfloor{background:#fff;border:2px solid var(--ink);border-radius:16px;padding:8px 16px;margin:8px 0}
@@ -412,21 +412,46 @@ const ownDance = (h) => {
   const base = hp.base.replace(/\s*\+\d+\b/g, "").replace(/\s+/g, " ").trim();
   return (base ? base + " " : "") + "(" + key(ep) + ")";
 };
+// Short level word in front of a single-dance name, taken from the entry's own level (never guessed):
+// "Open Silver Am." -> "Open", "Full Bronze Am." -> "Full", "Int Bronze Am." -> "Int", "Closed Bronze" -> "Closed",
+// "Pre Bronze" -> "Pre Bronze", "Newcomer" -> "Newcomer". Championship / scholarship multi-dance events (dance lists in
+// parentheses) and dances that already carry the word stay unchanged. No clear word = no prefix.
+const levelPrefix = (level) => {
+  const s = String(level || "");
+  const rules = [
+    [/\bclosed\b/i, "Closed"], [/\bopen\b/i, "Open"], [/\bfull\b/i, "Full"],
+    [/\b(int|intermediate)\b\.?/i, "Int"],
+    [/\bpre[- ]?bronze\b/i, "Pre Bronze"], [/\bpre[- ]?silver\b/i, "Pre Silver"], [/\bpre[- ]?gold\b/i, "Pre Gold"],
+    [/\bnewcomer\b/i, "Newcomer"],
+  ];
+  for (const [re, w] of rules) if (re.test(s)) return w;
+  return "";
+};
+const withLevelWord = (shown, level) => {
+  const d = String(shown || "");
+  const w = levelPrefix(level);
+  if (!d || !w) return d;
+  if (window.Dances && Dances.parse(d)) return d; // multi-dance event
+  if (new RegExp("\\b" + w.replace(/\s+/g, "\\s+") + "\\b", "i").test(d)) return d; // already says it
+  return w + " " + d;
+};
 const headDetail = (h, rawT) => {
   const t = rawT ? esc(String(rawT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
-  const od = ownDance(h);
-  const bits = [t, od ? esc(abbr(od)) : "", esc(roomLetter(h))].filter(Boolean);
+  const od = withLevelWord(ownDance(h), h && h.level);
+  const bits = [t, od ? esc(abbr(od)) : ""].filter(Boolean); // ballroom letter moved to line 2 (bib - A - names)
   return bits.length ? " - " + bits.join(" - ") : "";
 };
 const heatHeadHtml = (h, detail) => {
   // Line 1: the heat name ("Heat 172"), never wrapped. Line 2: the lead's bib number, then the existing "w/…" partner text.
-  const p = partnerJoin(h), who = heatWho(h);
+  const p = (h && h.partners || []).map(studioShortName).join(" & "), who = studioShortName(heatWho(h));
   let sub = "";
   if (who && p) sub = `${esc(who)} w/${esc(p)}`;
   else if (who) sub = esc(who);
   else if (p) sub = (h && h.notDancing ? "" : "w/") + esc(p); // credited teacher (not dancing): names only, no "w/"
   const bib = h && h.leadNumber != null ? esc(String(h.leadNumber).replace(/^#+/, "").trim()) : "";
-  const line2 = bib && sub ? `${bib} - ${sub}` : (bib || sub);
+  const rl = roomLetter(h);
+  const rlHtml = rl ? `<span class="cbr">${esc(rl)}</span>` : "";
+  const line2 = [bib, rlHtml, sub].filter(Boolean).join(" - ");
   // Top line: the heat name ("Heat 172", never broken) followed on the same line by the gray detail (dance · time · ballroom).
   // If the detail doesn't fit, it wraps under the heat name and stays gray. Next line: the lead's bib and names.
   const top = `<span class="htop"><span class="hname">${esc(heatName(h))}</span>${detail ? `<span class="hdet">${detail}</span>` : ""}</span>`;
@@ -786,13 +811,19 @@ function mergeStudioSplitRows(rows) {
   });
 }
 // Merged split-floor couple line: the ballroom letter sits between the bib and the names, e.g. "601 - A - Chelsea & Maile".
-const studioCoupleLine = (c, room) => {
+// Studio list couple lines use last-name initials to save space, e.g. "Lars L. & Megan W.".
+const studioShortName = (name) => {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length < 2) return parts.join(" ");
+  return parts.slice(0, -1).join(" ") + " " + parts[parts.length - 1].charAt(0).toUpperCase() + ".";
+};
+// Couple line: "601 - A - Full - Chelsea B. & Maile C." + studio tag. The ballroom letter and the level word are small gray.
+const studioCoupleLine = (c, room, lword) => {
   const st = coupleStudioTag(c.studio);
-  if (!room) return coupleDiv(c, st ? `<span class="stag">${esc(st)}</span>` : "");
-  const names = [c && c.lead, c && c.follow].filter(Boolean).join(" & ");
+  const names = [c && c.lead, c && c.follow].filter(Boolean).map(studioShortName).join(" & ");
   const num = c && c.number != null ? String(c.number).replace(/^#+/, "").trim() : "";
-  const letter = `<span class="cbr">${esc(room)}</span>`;
-  const txt = [num ? esc(num) : "", letter, names ? esc(names) : ""].filter(Boolean).join(" - ") || "No one yet";
+  const gray = (x) => `<span class="cbr">${esc(x)}</span>`;
+  const txt = [num ? esc(num) : "", room ? gray(room) : "", lword ? gray(lword) : "", names ? esc(names) : ""].filter(Boolean).join(" - ") || "No one yet";
   const extra = st ? `<span class="stag">${esc(st)}</span>` : "";
   return c && c.scratched ? `<div class="scr"><s>${txt}</s>${extra}</div>` : `<div>${txt}${extra}</div>`;
 };
@@ -886,15 +917,19 @@ function renderStudio() {
     // Combined multi-dance heat: when every couple shown has the same entry dance list, show that list (e.g. "(C/R/S)", no "+1").
     const lvls = [...new Set((h.couples || []).map((c) => c.level || "").filter(Boolean))];
     const dShow = lvls.length === 1 && (h.couples || []).every((c) => c.level) ? ownDance({ dance: h.dance, level: lvls[0] }) : h.dance;
-    // Merged split-floor row with couples in different ballrooms: letter moves from the header onto each couple line.
-    const rooms = [...new Set((h.couples || []).map((c) => c._room || "").filter(Boolean))];
-    const splitRooms = nsH.length > 1 && rooms.length > 1;
-    const dbits = [time ? esc(time) : "", dShow ? esc(abbr(dShow)) : "", splitRooms ? "" : esc(roomLetter(h))].filter(Boolean);
+    // Level word: only when every couple shown has a level and they all give the same word (Open / Full / Int / ...).
+    const lwords = [...new Set((h.couples || []).map((c) => levelPrefix(c.level)))];
+    const lword = lwords.length === 1 && (h.couples || []).every((c) => c.level) ? lwords[0] : "";
+    // Ballroom letter never in the header: it goes on each couple line, between the bib and the names (split floors only).
+    const dLvl = lword ? withLevelWord(dShow, lword) : dShow;
+    const dbits = [time ? esc(time) : "", dLvl ? esc(abbr(dLvl)) : ""].filter(Boolean);
     const dance = dbits.length ? " - " + dbits.join(" - ") : "";
     const hi = mine && nsH.includes(mine.n) ? mine : null;
     const ownLater = hi && !isFloor && hi.cls;
     const tag = hi ? `<div class="tag">${esc(hi.tag)}</div>` : "";
-    const couples = h.recall ? `<div class="hpairs"><div>Callbacks announced on the floor</div></div>` : `<div class="hpairs">${(h.couples || []).map((c) => studioCoupleLine(c, splitRooms ? c._room : "")).join("") || "<div>No one yet</div>"}</div>`;
+    // Couples with different level words: header stays plain, each couple line carries its own level word.
+    const perCoupleLevel = lwords.length > 1;
+    const couples = h.recall ? `<div class="hpairs"><div>Callbacks announced on the floor</div></div>` : `<div class="hpairs">${(h.couples || []).map((c) => studioCoupleLine(c, c._room || roomLetter(h), perCoupleLevel ? levelPrefix(c.level) : "")).join("") || "<div>No one yet</div>"}</div>`;
     const cls = `row${past && !isFloor && !ownLater ? " past" : ""}${isFloor ? " onfloor" : ""}${ownLater ? " card " + hi.cls : ""}`;
     return day + `<div class="${cls}" data-n="${h.n}">${tag}<span class="main"><span class="hline"><span class="htop"><span class="hname">${esc(heatName(h))}</span>${dance ? `<span class="hdet">${dance}</span>` : ""}</span></span>${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span>${couples}</div>`;
   }).join("") || `<p class="hint" style="color:var(--mut)">${studioView === "lo" && !studioStudent && !studioSession ? "No Lake Oswego heats yet." : "No heats match these filters."}</p>`;
