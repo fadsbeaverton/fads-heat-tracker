@@ -416,7 +416,7 @@ function askJumpBreak(after) {
   if (live && live.awards && Number(live.awards.afterHeat) === after) return;
   askConfirm("Move floor to " + brkLine(b) + "?", { action: "jump", breakAfter: after });
 }
-$("#dlgYes").onclick = () => { const p = pendingJump, f = pendingFn; closeDlg(); if (p) move(p.action, p); else if (f) f(); };
+$("#dlgYes").onclick = () => { const p = pendingJump, f = pendingFn; closeDlg(); if (p && p.action === "jump") { const j = $("#jump"); j.value = ""; j.blur(); } if (p) move(p.action, p); else if (f) f(); };
 $("#dlgNo").onclick = closeDlg;
 $("#dlgBg").onclick = (e) => { if (e.target === $("#dlgBg")) closeDlg(); };
 $("#next").onclick = () => move("next");
