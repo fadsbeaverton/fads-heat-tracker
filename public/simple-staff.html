@@ -117,6 +117,7 @@ body.has-brk #main{padding-bottom:calc(var(--brkH,40px) + 30px + env(safe-area-i
 #studioTog button:last-child{border-right:0}
 #studioTog button.on{background:var(--ink);color:#fff}
 #studioList .stag{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--mut);margin-left:6px}
+#studioList .cbr{font-size:12px;font-weight:600;color:var(--mut)}
 #studioList .row{display:block;padding:8px 0;gap:0;cursor:default}
 #studioList .row .hpairs{flex:1 0 100%;margin-top:2px}
 #studioList .row.onfloor{background:#fff;border:2px solid var(--ink);border-radius:16px;padding:8px 16px;margin:8px 0}
@@ -761,8 +762,40 @@ async function openStudio() {
 function closeStudio() { view = "home"; studioSeenFloor = null; show(); if (typeof render === "function") render(); }
 function studioRows() {
   if (!studioData) return [];
-  return filterStudioHeats(studioData.heats, { studios: studiosForView(studioView), studentId: studioStudent, sessionId: studioSession });
+  return mergeStudioSplitRows(filterStudioHeats(studioData.heats, { studios: studiosForView(studioView), studentId: studioStudent, sessionId: studioSession }));
 }
+// Split floor: Ballroom A and B are separate items with the same printed label ("Heat 542"). Show them as ONE studio row,
+// with each couple line carrying its ballroom letter. Recall spots are never merged.
+function mergeStudioSplitRows(rows) {
+  const sg = (a, b) => !!(a && b && !a.recall && !b.recall && a.ballroom && b.ballroom && a.label && a.label === b.label && String(a.day || "") === String(b.day || ""));
+  const out = [];
+  for (const h of rows || []) {
+    const prev = out[out.length - 1];
+    if (prev && sg(prev, h)) {
+      const couples = (prev.couples || []).map((c) => c._room ? c : Object.assign({}, c, { _room: roomLetter(prev) }))
+        .concat((h.couples || []).map((c) => Object.assign({}, c, { _room: roomLetter(h) })));
+      out[out.length - 1] = Object.assign({}, prev, { couples, ns: (prev.ns || [prev.n]).concat([h.n]) });
+    } else out.push(h);
+  }
+  // Couples grouped by ballroom letter (A then B), keeping their order within a ballroom.
+  return out.map((h) => {
+    if (!h.ns || h.ns.length < 2) return h;
+    const letters = [...new Set((h.couples || []).map((c) => c._room || ""))].sort((a, b) => a.localeCompare(b));
+    const couples = letters.flatMap((l) => (h.couples || []).filter((c) => (c._room || "") === l));
+    return Object.assign({}, h, { couples });
+  });
+}
+// Merged split-floor couple line: the ballroom letter sits between the bib and the names, e.g. "601 - A - Chelsea & Maile".
+const studioCoupleLine = (c, room) => {
+  const st = coupleStudioTag(c.studio);
+  if (!room) return coupleDiv(c, st ? `<span class="stag">${esc(st)}</span>` : "");
+  const names = [c && c.lead, c && c.follow].filter(Boolean).join(" & ");
+  const num = c && c.number != null ? String(c.number).replace(/^#+/, "").trim() : "";
+  const letter = `<span class="cbr">${esc(room)}</span>`;
+  const txt = [num ? esc(num) : "", letter, names ? esc(names) : ""].filter(Boolean).join(" - ") || "No one yet";
+  const extra = st ? `<span class="stag">${esc(st)}</span>` : "";
+  return c && c.scratched ? `<div class="scr"><s>${txt}</s>${extra}</div>` : `<div>${txt}${extra}</div>`;
+};
 function studiosForView(view) {
   const known = (studioData && studioData.knownStudios) || [
     { id: "beaverton", name: "Fred Astaire Beaverton" },
@@ -783,7 +816,7 @@ function myStudioHighlight(rows) {
   if (!me || !me.heats || !live || live.awards) return null;
   const cur = live.currentHeat;
   const nx = (me.heats || []).filter((h) => h.n >= cur && !h.scratched)[0];
-  if (!nx || !(rows || []).some((h) => h.n === nx.n)) return null;
+  if (!nx || !(rows || []).some((h) => (h.ns && h.ns.length ? h.ns : [h.n]).includes(nx.n))) return null;
   const k = heatsAway(nx, cur);
   const cls = k === 0 ? "now" : k === 1 ? "next" : k <= 5 ? "deck" : "";
   if (!cls) return null;
@@ -843,20 +876,25 @@ function renderStudio() {
   $("#studioList").innerHTML = rows.map((h) => {
     const day = h.day && h.day !== dayLbl ? `<div class="dayh">${esc(h.day)}</div>` : "";
     if (h.day) dayLbl = h.day;
-    const past = onAw ? h.n <= Number(live.awards.afterHeat) : h.n < cur;
-    const isFloor = !onAw && cur && h.n >= cur && h.n <= ((live && live.currentEnd) || cur);
+    const nsH = h.ns && h.ns.length ? h.ns : [h.n];
+    const past = onAw ? nsH[nsH.length - 1] <= Number(live.awards.afterHeat) : nsH[nsH.length - 1] < cur;
+    const endF = (live && live.currentEnd) || cur;
+    const isFloor = !onAw && cur && nsH.some((n) => n >= cur && n <= endF);
     const rawT = (typeof displayTime === "function") ? displayTime(h, past) : (h.time || "");
     const time = rawT ? String(rawT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase()) : "";
     // Same line 1 as My heats: bold "Heat 172" then gray " - 9:58am - Rumba - A" (letter only on split floors).
     // Combined multi-dance heat: when every couple shown has the same entry dance list, show that list (e.g. "(C/R/S)", no "+1").
     const lvls = [...new Set((h.couples || []).map((c) => c.level || "").filter(Boolean))];
     const dShow = lvls.length === 1 && (h.couples || []).every((c) => c.level) ? ownDance({ dance: h.dance, level: lvls[0] }) : h.dance;
-    const dbits = [time ? esc(time) : "", dShow ? esc(abbr(dShow)) : "", esc(roomLetter(h))].filter(Boolean);
+    // Merged split-floor row with couples in different ballrooms: letter moves from the header onto each couple line.
+    const rooms = [...new Set((h.couples || []).map((c) => c._room || "").filter(Boolean))];
+    const splitRooms = nsH.length > 1 && rooms.length > 1;
+    const dbits = [time ? esc(time) : "", dShow ? esc(abbr(dShow)) : "", splitRooms ? "" : esc(roomLetter(h))].filter(Boolean);
     const dance = dbits.length ? " - " + dbits.join(" - ") : "";
-    const hi = mine && mine.n === h.n ? mine : null;
+    const hi = mine && nsH.includes(mine.n) ? mine : null;
     const ownLater = hi && !isFloor && hi.cls;
     const tag = hi ? `<div class="tag">${esc(hi.tag)}</div>` : "";
-    const couples = h.recall ? `<div class="hpairs"><div>Callbacks announced on the floor</div></div>` : `<div class="hpairs">${(h.couples || []).map((c) => { const st = coupleStudioTag(c.studio); return coupleDiv(c, st ? `<span class="stag">${esc(st)}</span>` : ""); }).join("") || "<div>No one yet</div>"}</div>`;
+    const couples = h.recall ? `<div class="hpairs"><div>Callbacks announced on the floor</div></div>` : `<div class="hpairs">${(h.couples || []).map((c) => studioCoupleLine(c, splitRooms ? c._room : "")).join("") || "<div>No one yet</div>"}</div>`;
     const cls = `row${past && !isFloor && !ownLater ? " past" : ""}${isFloor ? " onfloor" : ""}${ownLater ? " card " + hi.cls : ""}`;
     return day + `<div class="${cls}" data-n="${h.n}">${tag}<span class="main"><span class="hline"><span class="htop"><span class="hname">${esc(heatName(h))}</span>${dance ? `<span class="hdet">${dance}</span>` : ""}</span></span>${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span>${couples}</div>`;
   }).join("") || `<p class="hint" style="color:var(--mut)">${studioView === "lo" && !studioStudent && !studioSession ? "No Lake Oswego heats yet." : "No heats match these filters."}</p>`;
