@@ -161,6 +161,8 @@ function buildStudioHeats(data, byStudent) {
         studentId: stuIds[0] || "",
         ...(stuIds.length > 1 ? { studentIds: stuIds } : {}),
         studentName: first.name,
+        ...(e.number != null && e.number !== "" ? { entryNumber: e.number } : {}),
+        ...(e.level ? { level: e.level } : {}),
         studio: studios[0] || DEFAULT_STUDIO,
         ...(studios.length > 1 ? { studios } : {}),
         ...(e.scratched === true ? { scratched: true } : {}),

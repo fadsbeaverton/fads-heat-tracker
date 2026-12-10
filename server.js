@@ -567,8 +567,8 @@ function studioPayload() {
   const heats = built.heats.map((h) => ({
     ...h,
     couples: h.couples.map((c) => {
-      const number = personNumber(c.lead);
-      return { lead: c.lead, follow: c.follow, studentId: c.studentId, ...(c.studentIds ? { studentIds: c.studentIds } : {}), studentName: c.studentName, studio: c.studio, ...(c.studios ? { studios: c.studios } : {}), ...(number ? { number } : {}), ...(c.scratched ? { scratched: true } : {}) };
+      const number = personNumber(c.lead) || store.leaderNumber(c.entryNumber);
+      return { lead: c.lead, follow: c.follow, ...(c.level ? { level: c.level } : {}), studentId: c.studentId, ...(c.studentIds ? { studentIds: c.studentIds } : {}), studentName: c.studentName, studio: c.studio, ...(c.studios ? { studios: c.studios } : {}), ...(number ? { number } : {}), ...(c.scratched ? { scratched: true } : {}) };
     }),
   }));
   return { defaultStudio: STUDIO.DEFAULT_STUDIO, studios: STUDIO.uniqueStudios(students), knownStudios: STUDIO.OREGON_STUDIOS, students, sessions: built.sessions, heats };

@@ -847,13 +847,18 @@ function renderStudio() {
     const isFloor = !onAw && cur && h.n >= cur && h.n <= ((live && live.currentEnd) || cur);
     const rawT = (typeof displayTime === "function") ? displayTime(h, past) : (h.time || "");
     const time = rawT ? String(rawT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase()) : "";
-    const dance = [h.dance ? esc(abbr(h.dance)) : "", time ? esc(time) : "", heatRoom(h) ? esc(heatRoom(h)) : ""].filter(Boolean).join(" · ");
+    // Same line 1 as My heats: bold "Heat 172" then gray " - 9:58am - Rumba - A" (letter only on split floors).
+    // Combined multi-dance heat: when every couple shown has the same entry dance list, show that list (e.g. "(C/R/S)", no "+1").
+    const lvls = [...new Set((h.couples || []).map((c) => c.level || "").filter(Boolean))];
+    const dShow = lvls.length === 1 && (h.couples || []).every((c) => c.level) ? ownDance({ dance: h.dance, level: lvls[0] }) : h.dance;
+    const dbits = [time ? esc(time) : "", dShow ? esc(abbr(dShow)) : "", esc(roomLetter(h))].filter(Boolean);
+    const dance = dbits.length ? " - " + dbits.join(" - ") : "";
     const hi = mine && mine.n === h.n ? mine : null;
     const ownLater = hi && !isFloor && hi.cls;
     const tag = hi ? `<div class="tag">${esc(hi.tag)}</div>` : "";
     const couples = h.recall ? `<div class="hpairs"><div>Callbacks announced on the floor</div></div>` : `<div class="hpairs">${(h.couples || []).map((c) => { const st = coupleStudioTag(c.studio); return coupleDiv(c, st ? `<span class="stag">${esc(st)}</span>` : ""); }).join("") || "<div>No one yet</div>"}</div>`;
     const cls = `row${past && !isFloor && !ownLater ? " past" : ""}${isFloor ? " onfloor" : ""}${ownLater ? " card " + hi.cls : ""}`;
-    return day + `<div class="${cls}" data-n="${h.n}">${tag}<span class="main"><span class="hline">${esc(heatName(h))}</span>${dance ? `<span class="dline">${dance}</span>` : ""}${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span>${couples}</div>`;
+    return day + `<div class="${cls}" data-n="${h.n}">${tag}<span class="main"><span class="hline"><span class="htop"><span class="hname">${esc(heatName(h))}</span>${dance ? `<span class="hdet">${dance}</span>` : ""}</span></span>${heatNote(h) ? `<span class="dline">${esc(heatNote(h))}</span>` : ""}</span>${couples}</div>`;
   }).join("") || `<p class="hint" style="color:var(--mut)">${studioView === "lo" && !studioStudent && !studioSession ? "No Lake Oswego heats yet." : "No heats match these filters."}</p>`;
   scrollStudioFloor(studioNeedsScroll);
   studioNeedsScroll = false;
