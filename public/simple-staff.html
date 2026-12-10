@@ -435,10 +435,16 @@ const withLevelWord = (shown, level) => {
   if (new RegExp("\\b" + w.replace(/\s+/g, "\\s+") + "\\b", "i").test(d)) return d; // already says it
   return w + " " + d;
 };
+// Long event names on line 1, shortened: American→Amer, Smooth→Sm, Rhythm→Rhy, International→Intl, Standard→Std,
+// Latin→Lat, Championship(s)→Champ, Scholarship(s)→Schol. The dance list in parentheses is kept as is.
+const abbrevEvent = (s) => String(s || "")
+  .replace(/\bAmerican\b/g, "Amer").replace(/\bSmooth\b/g, "Sm").replace(/\bRhythm\b/g, "Rhy")
+  .replace(/\bInternational\b/g, "Intl").replace(/\bStandard\b/g, "Std").replace(/\bLatin\b/g, "Lat")
+  .replace(/\bChampionships?\b/g, "Champ").replace(/\bScholarships?\b/g, "Schol");
 const headDetail = (h, rawT) => {
   const t = rawT ? esc(String(rawT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
   const od = withLevelWord(ownDance(h), h && h.level);
-  const bits = [t, od ? esc(abbr(od)) : ""].filter(Boolean); // ballroom letter moved to line 2 (bib - A - names)
+  const bits = [t, od ? esc(abbrevEvent(abbr(od))) : ""].filter(Boolean); // ballroom letter moved to line 2 (bib - A - names)
   return bits.length ? " - " + bits.join(" - ") : "";
 };
 const heatHeadHtml = (h, detail) => {
@@ -922,7 +928,7 @@ function renderStudio() {
     const lword = lwords.length === 1 && (h.couples || []).every((c) => c.level) ? lwords[0] : "";
     // Ballroom letter never in the header: it goes on each couple line, between the bib and the names (split floors only).
     const dLvl = lword ? withLevelWord(dShow, lword) : dShow;
-    const dbits = [time ? esc(time) : "", dLvl ? esc(abbr(dLvl)) : ""].filter(Boolean);
+    const dbits = [time ? esc(time) : "", dLvl ? esc(abbrevEvent(abbr(dLvl))) : ""].filter(Boolean);
     const dance = dbits.length ? " - " + dbits.join(" - ") : "";
     const hi = mine && nsH.includes(mine.n) ? mine : null;
     const ownLater = hi && !isFloor && hi.cls;

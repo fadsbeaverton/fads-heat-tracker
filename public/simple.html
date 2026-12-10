@@ -394,10 +394,16 @@ const withLevelWord = (shown, level) => {
   if (new RegExp("\\b" + w.replace(/\s+/g, "\\s+") + "\\b", "i").test(d)) return d; // already says it
   return w + " " + d;
 };
+// Long event names on line 1, shortened: American→Amer, Smooth→Sm, Rhythm→Rhy, International→Intl, Standard→Std,
+// Latin→Lat, Championship(s)→Champ, Scholarship(s)→Schol. The dance list in parentheses is kept as is.
+const abbrevEvent = (s) => String(s || "")
+  .replace(/\bAmerican\b/g, "Amer").replace(/\bSmooth\b/g, "Sm").replace(/\bRhythm\b/g, "Rhy")
+  .replace(/\bInternational\b/g, "Intl").replace(/\bStandard\b/g, "Std").replace(/\bLatin\b/g, "Lat")
+  .replace(/\bChampionships?\b/g, "Champ").replace(/\bScholarships?\b/g, "Schol");
 const headDetail = (h, rawT) => {
   const t = rawT ? esc(String(rawT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "";
   const od = withLevelWord(ownDance(h), h && h.level);
-  const bits = [t, od ? esc(abbr(od)) : ""].filter(Boolean); // ballroom letter moved to line 2 (bib - A - names)
+  const bits = [t, od ? esc(abbrevEvent(abbr(od))) : ""].filter(Boolean); // ballroom letter moved to line 2 (bib - A - names)
   return bits.length ? " - " + bits.join(" - ") : "";
 };
 // Last-name initials on couple lines, e.g. "Lars L. & Megan W.".
