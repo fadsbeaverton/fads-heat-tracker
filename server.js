@@ -703,7 +703,8 @@ http.createServer(async (req, res) => {
     if (!emceeLinkOk(req, url)) return json(res, 401, { error: "Not found" });
     return json(res, 200, {
       comp: DATA.comp,
-      heats: DATA.heats.map((h) => ({ n: h.n, dance: h.dance, style: h.style, time: h.time, day: h.day, level: h.level, ...heatTag(h), couples: (h.entries || []).map(couplePub) })),
+      // Heats CompMngr prints as "<dance> +N" combine several divisions: each couple also carries its own division name (`div`) so the emcee page can group them.
+      heats: DATA.heats.map((h) => { const plus = /\+\d+\s*$/.test(String(h.dance || "")); return { n: h.n, dance: h.dance, style: h.style, time: h.time, day: h.day, level: h.level, ...heatTag(h), couples: (h.entries || []).map((e) => ({ ...couplePub(e), ...(plus && e && e.level ? { div: String(e.level) } : {}) })) }; }),
       breaks: (DATA.breaks || []).map(breakPub)
     });
   }

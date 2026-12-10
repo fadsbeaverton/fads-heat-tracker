@@ -57,6 +57,7 @@
 .heat .cp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
 .heat .hsub{font-size:13px;font-weight:500;color:var(--mut);margin-top:2px;line-height:1.3}
 .heat .cp.more{color:var(--mut)}
+.heat .dvh{font-size:12px;font-weight:600;color:var(--mut);margin:7px 0 1px;line-height:1.3;white-space:normal}.heat .dvh:first-child{margin-top:0}
 .heat .rmh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:8px 0 1px}.heat .rmh:first-child{margin-top:0}.heat.past .rmh{color:var(--mut)}
 .heat .cp.scr{color:var(--mut)}.heat .cp.scr s{text-decoration:line-through}
 .brkdiv{display:flex;align-items:center;gap:10px;margin:2px 4px 12px;font-size:12px;font-weight:600;color:var(--mut);white-space:normal;text-align:center;cursor:pointer}
@@ -165,6 +166,19 @@ function danceLine(h) {
   if (!h) return "";
   return [h.dance, h.style].filter(Boolean).map(abbrevEvent).join(" · ");
 }
+// A heat CompMngr prints as "<dance> +N" combines several divisions. The server sends each couple's own division name (c.div);
+// the heat line drops "+N" and the couples are grouped under one small division heading each (first-seen order).
+const PLUS_N = /\s*\+\d+\s*$/;
+const isCombined = (x) => PLUS_N.test(String(x && x.dance || ""));
+const plainDance = (d) => String(d || "").replace(PLUS_N, "").replace(/\s*\([^)]*$/, "").trim(); // also drops a dangling "(Hustle/West Coast Sw" cut off by the sheet
+const divName = (d) => abbrevEvent(abbr(d));
+function pairsByDivision(couples, cls) {
+  const list = realCouples(couples);
+  if (!list.length) return `<div class="${cls}">No one yet</div>`;
+  const order = [], by = new Map();
+  for (const c of list) { const k = c.div || ""; if (!by.has(k)) { by.set(k, []); order.push(k); } by.get(k).push(c); }
+  return order.map((k) => (k ? `<div class="dvh">${esc(divName(k))}</div>` : "") + by.get(k).map((c) => coupleDiv(c, cls)).join("")).join("");
+}
 function brkTitle(b) {
   if (!b) return "Break";
   return b.head || b.title || b.label || "Break";
@@ -245,13 +259,14 @@ function renderList() {
     const dayHd = h.day && h.day !== dayLbl ? `<div class="lbl2 dayh">${esc(h.day)}</div>` : "";
     if (h.day) dayLbl = h.day;
     const near = !big || (h.n >= cur - COUPLES_BEFORE && h.n <= cur + COUPLES_AFTER);
-    const roomPeople = (x) => { if (x.recall) return `<div class="cp more">Callbacks announced on the floor</div>`; const cs = realCouples(x.couples); return near ? pairsHtml(x.couples, "cp") : `<div class="cp more">${cs.length ? cs.length + (cs.length === 1 ? " couple" : " couples") : "No one yet"}</div>`; };
+    const byDiv = items.some((x) => isCombined(x) && realCouples(x.couples).some((c) => c.div));
+    const roomPeople = (x) => { if (x.recall) return `<div class="cp more">Callbacks announced on the floor</div>`; const cs = realCouples(x.couples); return near ? (byDiv ? pairsByDivision(x.couples, "cp") : pairsHtml(x.couples, "cp")) : `<div class="cp more">${cs.length ? cs.length + (cs.length === 1 ? " couple" : " couples") : "No one yet"}</div>`; };
     const people = split ? items.map((x) => `<div class="rmh">${esc(heatRoom(x))}</div>` + roomPeople(x)).join("") : roomPeople(h);
     const on = !onAwards && h.n === cur;
     const past = onAwards ? last.n <= awAfter : h.n < cur;
     const showT = (st.times && st.times[h.n]) || h.time;
     const bits = [esc(heatName(h)) + (showT ? " · " + esc(String(showT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "")];
-    if (h.dance) bits.push(esc(abbrevEvent(abbr(h.dance))));
+    if (h.dance) bits.push(esc(abbrevEvent(abbr(byDiv ? plainDance(h.dance) : h.dance))));
     if (h.style && !/round/i.test(h.style)) bits.push(esc(abbrevEvent(h.style)));
     const subBits = [split ? "" : heatRoom(h), heatNote(h)].filter(Boolean);
     const sub = subBits.length ? `<div class="hsub">${esc(subBits.join(" · "))}</div>` : "";
