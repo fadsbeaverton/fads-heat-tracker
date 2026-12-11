@@ -52,11 +52,12 @@
 .heat.cur{border-color:var(--ink)}
 .heat.past,.heat.past .nm,.heat.past .cps,.heat.past .cp{color:var(--mut)}
 .heat .hd{display:flex;align-items:baseline;gap:10px}
-.heat .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.heat .nm{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;font-weight:700;line-height:1.3}
 .heat .cps{font-size:14px;color:var(--ink);margin-top:4px}
 .heat .cp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
 .heat .hsub{font-size:13px;font-weight:500;color:var(--mut);margin-top:2px;line-height:1.3}
 .heat .cp.more{color:var(--mut)}
+.heat .cp .lw{color:var(--mut)}.heat .cp.scr .lw{color:inherit}
 .heat .dvh{font-size:12px;font-weight:600;color:var(--mut);margin:7px 0 1px;line-height:1.3;white-space:normal}.heat .dvh:first-child{margin-top:0}
 .heat .rmh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:8px 0 1px}.heat .rmh:first-child{margin-top:0}.heat.past .rmh{color:var(--mut)}
 .heat .cp.scr{color:var(--mut)}.heat .cp.scr s{text-decoration:line-through}
@@ -148,16 +149,20 @@ function coupleText(c) {
   const num = c && c.number != null ? String(c.number).replace(/^#+/, "").trim() : "";
   return (num ? num + " - " + names : names) || "No one yet";
 }
-const coupleDiv = (c, cls) => {
-  const t = esc(coupleText(c));
+// "Open" label, same rule as the staff/student/studio pages: the level word comes from the entry's own level (never guessed),
+// and multi-dance events (dance lists in parentheses) get no word. Only "Open" is shown on the emcee list.
+const isOpenLevel = (level) => /\bopen\b/i.test(String(level || ""));
+const coupleDiv = (c, cls, markOpen) => {
+  let t = esc(coupleText(c));
+  if (markOpen && c && isOpenLevel(c.lvl)) { const num = c.number != null ? esc(String(c.number).replace(/^#+/, "").trim()) : ""; t = num && t.startsWith(num + " - ") ? num + ` - <span class="lw">Open</span> - ` + t.slice(num.length + 3) : `<span class="lw">Open</span> - ` + t; }
   return c && c.scratched ? `<div class="${cls || ""} scr"><s>${t}</s></div>` : `<div class="${cls || ""}">${t}</div>`;
 };
 function realCouples(couples) {
   return (couples || []).filter((c) => c && (c.lead || c.follow || c.number));
 }
-function pairsHtml(couples, cls) {
+function pairsHtml(couples, cls, markOpen) {
   const list = realCouples(couples);
-  return list.length ? list.map((c) => coupleDiv(c, cls)).join("") : (cls ? `<div class="${cls}">No one yet</div>` : `<div>No one yet</div>`);
+  return list.length ? list.map((c) => coupleDiv(c, cls, markOpen)).join("") : (cls ? `<div class="${cls}">No one yet</div>` : `<div>No one yet</div>`);
 }
 // Shared event-name abbreviation (public/dances.js): American→Amer, Smooth→Sm, Rhythm→Rhy, International→Intl, Standard→Std, Latin→Lat, Championship(s)→Champ, Scholarship(s)→Schol.
 const abbrevEvent = (x) => window.Dances && Dances.abbrevEvent ? Dances.abbrevEvent(x) : String(x || "");
@@ -172,12 +177,12 @@ const PLUS_N = /\s*\+\d+\s*$/;
 const isCombined = (x) => PLUS_N.test(String(x && x.dance || ""));
 const plainDance = (d) => String(d || "").replace(PLUS_N, "").replace(/\s*\([^)]*$/, "").trim(); // also drops a dangling "(Hustle/West Coast Sw" cut off by the sheet
 const divName = (d) => abbrevEvent(abbr(d));
-function pairsByDivision(couples, cls) {
+function pairsByDivision(couples, cls, markOpen) {
   const list = realCouples(couples);
   if (!list.length) return `<div class="${cls}">No one yet</div>`;
   const order = [], by = new Map();
   for (const c of list) { const k = c.div || ""; if (!by.has(k)) { by.set(k, []); order.push(k); } by.get(k).push(c); }
-  return order.map((k) => (k ? `<div class="dvh">${esc(divName(k))}</div>` : "") + by.get(k).map((c) => coupleDiv(c, cls)).join("")).join("");
+  return order.map((k) => (k ? `<div class="dvh">${esc(divName(k))}</div>` : "") + by.get(k).map((c) => coupleDiv(c, cls, markOpen && !/\bopen\b/i.test(k))).join("")).join("");
 }
 function brkTitle(b) {
   if (!b) return "Break";
@@ -260,13 +265,20 @@ function renderList() {
     if (h.day) dayLbl = h.day;
     const near = !big || (h.n >= cur - COUPLES_BEFORE && h.n <= cur + COUPLES_AFTER);
     const byDiv = items.some((x) => isCombined(x) && realCouples(x.couples).some((c) => c.div));
-    const roomPeople = (x) => { if (x.recall) return `<div class="cp more">Callbacks announced on the floor</div>`; const cs = realCouples(x.couples); return near ? (byDiv ? pairsByDivision(x.couples, "cp") : pairsHtml(x.couples, "cp")) : `<div class="cp more">${cs.length ? cs.length + (cs.length === 1 ? " couple" : " couples") : "No one yet"}</div>`; };
+    // Open: every couple open -> "Open" in the header; some open -> header plain, open couples marked "601 - Open - names".
+    const allC = items.flatMap((x) => realCouples(x.couples));
+    const shownD = h.dance ? abbr(byDiv ? plainDance(h.dance) : h.dance) : "";
+    const single = !!shownD && !(window.Dances && Dances.parse(shownD)) && !items.some((x) => x.recall);
+    const nOpen = allC.filter((c) => isOpenLevel(c.lvl)).length;
+    const allOpen = single && allC.length > 0 && nOpen === allC.length && allC.every((c) => c.lvl);
+    const markOpen = single && !allOpen && nOpen > 0 && !/\bopen\b/i.test(shownD);
+    const roomPeople = (x) => { if (x.recall) return `<div class="cp more">Callbacks announced on the floor</div>`; const cs = realCouples(x.couples); return near ? (byDiv ? pairsByDivision(x.couples, "cp", markOpen) : pairsHtml(x.couples, "cp", markOpen)) : `<div class="cp more">${cs.length ? cs.length + (cs.length === 1 ? " couple" : " couples") : "No one yet"}</div>`; };
     const people = split ? items.map((x) => `<div class="rmh">${esc(heatRoom(x))}</div>` + roomPeople(x)).join("") : roomPeople(h);
     const on = !onAwards && h.n === cur;
     const past = onAwards ? last.n <= awAfter : h.n < cur;
     const showT = (st.times && st.times[h.n]) || h.time;
     const bits = [esc(heatName(h)) + (showT ? " · " + esc(String(showT).replace(/\s*(AM|PM)$/i, (m, x) => x.toLowerCase())) : "")];
-    if (h.dance) bits.push(esc(abbrevEvent(abbr(byDiv ? plainDance(h.dance) : h.dance))));
+    if (h.dance) bits.push(esc(abbrevEvent(allOpen && !/\bopen\b/i.test(shownD) ? "Open " + shownD : shownD)));
     if (h.style && !/round/i.test(h.style)) bits.push(esc(abbrevEvent(h.style)));
     const subBits = [split ? "" : heatRoom(h), heatNote(h)].filter(Boolean);
     const sub = subBits.length ? `<div class="hsub">${esc(subBits.join(" · "))}</div>` : "";
