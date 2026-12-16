@@ -226,7 +226,7 @@ function heatResult(d, h, rec) {
     if (round.type === "semi") return { ...base, marks, recall: tallyRecalls(nums, marks, round.recall) };
     return { ...base, marks, result: skate(nums, marks) };
   });
-  const r = { n: h.n, dance: h.dance, label: danceLabel(h), dances, style: h.style, time: h.time, round, key: roundKey(h), judges: judges.map((j) => ({ id: j.id, name: j.name, submitted: !!(byJ[j.id] && byJ[j.id].submitted), at: byJ[j.id] && byJ[j.id].at })), outstanding: outstanding.map((j) => j.name), contested: contested.length > 0, needsMarks, scoreMode: scoreModeOf(h), scored: cats.some((c) => c.scores), cats: catsOut };
+  const r = { n: h.n, heatLabel: h.label || "", dance: h.dance, label: danceLabel(h), dances, style: h.style, time: h.time, round, key: roundKey(h), judges: judges.map((j) => ({ id: j.id, name: j.name, submitted: !!(byJ[j.id] && byJ[j.id].submitted), at: byJ[j.id] && byJ[j.id].at })), outstanding: outstanding.map((j) => j.name), contested: contested.length > 0, needsMarks, scoreMode: scoreModeOf(h), scored: cats.some((c) => c.scores), cats: catsOut };
   r.problems = heatProblems(d, h, rec, r);
   return r;
 }

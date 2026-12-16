@@ -117,6 +117,9 @@ const ord = (i) => { const s = ["th", "st", "nd", "rd"], v = i % 100; return i +
 const fmtT = (ts) => { const d = new Date(ts); let h = d.getHours(); const m = String(d.getMinutes()).padStart(2, "0"); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + ":" + m + " " + ap; };
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
 let di = 0; // current dance in a multi-dance heat
+// Program heat label, the same one the emcee and CompMngr show ("Heat 191", "Heat 428A", "Solo 3"); the internal n is only for navigation and API calls.
+const progLabel = (label, n) => String(label || "").trim() || "Heat " + n;
+let floorLabel = "";
 let code = null, judge = null, H = null, draft = {}, follow = true, floor = 1, total = 0, marksVer = null, busy = false, loadSeq = 0;
 const dKey = () => "jd:" + code + ":" + H.key;           // in-progress marks on this phone
 const sKey = () => "js:" + code;                           // submitted marks kept on this phone (re-sent if the server loses them)
@@ -150,6 +153,8 @@ function show() {
   if (!code) { $("#bar").classList.add("hidden"); $("#who").textContent = "Judge"; $("#code").focus(); }
 }
 const contested = () => (H ? H.cats.filter((c) => c.couples.length >= 2) : []);
+// A judge stays on a heat until they submit it: an unsubmitted sheet that has placing/recalls or required scores to submit holds the page.
+const holdsSheet = () => !!H && !locked() && (contested().length > 0 || scoreCats().some((c) => c.scores === "required"));
 const locked = () => !!(H && H.mine && H.mine.submitted);
 // Marks for a category: plain heats keep { places } / { recalls } per category; multi-dance heats keep one per dance under .dances.
 function marksFor(c, i, src) {
@@ -200,7 +205,7 @@ function renderWarn() {
 function render() {
   if (!H) return;
   $("#who").innerHTML = "Judge · <b>" + esc(judge.name) + "</b>";
-  $("#hnum").textContent = "Heat " + H.n;
+  $("#hnum").textContent = progLabel(H.heatLabel, H.n);
   const rnd = H.round.type === "semi" ? "Semi · recall " + H.round.recall : "Final";
   $("#hsub").textContent = [H.dances ? String(H.label || "").split(" · ")[0] : H.dance, H.style, rnd].filter(Boolean).join(" · ");
   const gridMode = H.round.type === "semi" && !!H.multi;
@@ -209,7 +214,7 @@ function render() {
   if (multi) $("#dtabs").innerHTML = H.dances.map((d, i) => { const ok = lk0 || danceDone(i, true); return `<button type="button" data-d="${i}" class="${i === di ? "act" : ""}${ok ? " ok" : ""}">${esc(d)}${ok ? " ✓" : (H.round.type !== "semi" && contested().some((c) => (marksFor(c, i).places || []).length)) ? " …" : ""}</button>`; }).join("");
   if (multi) { const act = $("#dtabs .act"); if (act) { const bx = $("#dtabs"); bx.scrollLeft = Math.max(0, act.offsetLeft - (bx.clientWidth - act.offsetWidth) / 2); } }
   $("#prev").disabled = H.n <= 1; $("#nextH").disabled = H.n >= total;
-  $("#floorrow").innerHTML = H.n === floor ? '<span class="onfl">● On the floor</span>' : `<span>Floor: Heat ${floor}</span><button type="button" id="toFloor">Go to floor</button>`;
+  $("#floorrow").innerHTML = H.n === floor ? '<span class="onfl">● On the floor</span>' : `<span>Floor: ${esc(floorLabel || "Heat " + floor)}</span><button type="button" id="toFloor">Go to floor</button>`;
   const lk = locked(), cs = contested();
   $("#status").className = "status" + (lk ? " done" : "");
   const sc0 = scoreCats(), reqS = sc0.some((c) => c.scores === "required");
@@ -294,7 +299,9 @@ $("#submit").onclick = async () => {
   if (!r || !r.ok) { toast(j.error || "Couldn't submit. Try again."); if (r && r.status === 409) loadHeat(H.n, true); else render(); return; }
   localStorage.removeItem(dKey());
   H = j.heat; const all = readJ(sKey(), {}); all[H.key] = { n: H.n, key: H.key, at: H.mine.at, cats: H.mine.cats }; localStorage.setItem(sKey(), JSON.stringify(all));
-  toast("Submitted"); render();
+  toast("Submitted");
+  if (follow && H.n !== floor) { await loadHeat(floor); return; } // submitted: catch up with the floor if following
+  render();
 };
 $("#dtabs").onclick = (e) => { const b = e.target.closest("[data-d]"); if (b) { di = +b.dataset.d; render(); window.scrollTo(0, 0); } };
 $("#prev").onclick = () => { if (H && H.n > 1) { follow = false; loadHeat(H.n - 1); } };
@@ -318,9 +325,10 @@ Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textCon
 Live.onState((st) => {
   renderSchedPill(st);
   floor = st.currentHeat; total = st.total || total;
+  floorLabel = progLabel((st.floor && st.floor.kind !== "break" && st.floor.label) || (st.now && st.now.label), floor);
   if (!code || !H) return;
   const mv = st.marksVersion;
-  if (follow && H.n !== floor) { const busyHere = !locked() && hasMarks(draft); if (!busyHere) loadHeat(floor); else { follow = false; render(); } } // mid-marking: stay put, offer "Go to floor"
+  if (follow && H.n !== floor) { if (!holdsSheet()) loadHeat(floor); else render(); } // unsubmitted sheet with something to submit: stay put (still following), offer "Go to floor"
   else if (marksVer != null && mv !== marksVer) loadHeat(H.n, true); // staff unlocked / data changed
   else render();
   marksVer = mv;

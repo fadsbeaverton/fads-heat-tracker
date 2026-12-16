@@ -95,7 +95,7 @@ function cleanMarks(h, cats, final) {
 function judgeHeat(j, h) {
   const rec = MARKS[judging.roundKey(h)];
   const mine = rec && rec.judges && rec.judges[j.id];
-  return { n: h.n, dance: h.dance, label: judging.danceLabel(h), dances: judging.dancesOf(h), style: h.style, time: h.time, day: h.day, round: judging.roundOf(h), key: judging.roundKey(h), total: DATA.heats.length,
+  return { n: h.n, heatLabel: h.label || "", dance: h.dance, label: judging.danceLabel(h), dances: judging.dancesOf(h), style: h.style, time: h.time, day: h.day, round: judging.roundOf(h), key: judging.roundKey(h), total: DATA.heats.length,
     multi: judging.multiDanceOf(DATA, h), cats: judging.judgeCats(DATA, h), scratched: judging.scratchedNums(h), mine: mine ? { submitted: !!mine.submitted, at: mine.at, cats: mine.cats } : null };
 }
 
@@ -829,7 +829,7 @@ http.createServer(async (req, res) => {
     for (const [key, rec] of Object.entries(MARKS)) {
       const h = heatN(rec.n);
       const sub = Object.values(rec.judges || {}).filter((x) => x.submitted).length;
-      rows.push({ key, n: rec.n, round: rec.round, dance: h ? h.dance : "", submitted: sub, of: J, current: !!h && judging.roundKey(h) === key });
+      rows.push({ key, n: rec.n, heatLabel: h ? h.label || "" : "", round: rec.round, dance: h ? h.dance : "", submitted: sub, of: J, current: !!h && judging.roundKey(h) === key });
     }
     rows.sort((a, b) => a.n - b.n);
     // Heats that need the chairman's attention: judged heats (and semifinals set up in Setup) with problems.
@@ -840,7 +840,7 @@ http.createServer(async (req, res) => {
       if (!h || seen.has(h.n)) continue; seen.add(h.n);
       const r = judging.heatResult(DATA, h, MARKS[judging.roundKey(h)]);
       const ps = r.problems.filter((p) => p.type !== "waiting" || h.n < state.currentHeat);
-      if (ps.length) attention.push({ n: h.n, count: ps.length, first: ps[0].text });
+      if (ps.length) attention.push({ n: h.n, heatLabel: h.label || "", count: ps.length, first: ps[0].text });
     }
     attention.sort((a, b) => a.n - b.n);
     return json(res, 200, { judges: (DATA.judges || []).map((j) => ({ id: j.id, name: j.name })), heats: rows, attention });
@@ -881,31 +881,31 @@ http.createServer(async (req, res) => {
     if (url.searchParams.get("format") === "csv") {
       const q = (v) => { const t = String(v == null ? "" : v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
       const jn = new Map((DATA.judges || []).map((j) => [j.id, j.name]));
-      const lines = [["type", "heat", "dance", "round", "category", "judge", "couple", "mark", "result", "submitted_at"].join(",")];
+      const lines = [["type", "heat", "heat_label", "dance", "round", "category", "judge", "couple", "mark", "result", "submitted_at"].join(",")];
       for (const [key, rec] of Object.entries(MARKS).sort((a, b) => a[1].n - b[1].n)) {
         const h = heatN(rec.n);
         for (const [jid, m] of Object.entries(rec.judges || {})) for (const [cat, v] of Object.entries(m.cats || {})) {
           if (v.dances) for (const [dn, dv] of Object.entries(v.dances)) {
-            (dv.places || []).forEach((num, i) => lines.push(["mark", rec.n, dn, rec.round && rec.round.type, cat, jn.get(jid) || jid, num, i + 1, "", m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(",")));
-            (dv.recalls || []).forEach((num) => lines.push(["mark", rec.n, dn, "semi", cat, jn.get(jid) || jid, num, "X", "", m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(",")));
+            (dv.places || []).forEach((num, i) => lines.push(["mark", rec.n, h ? h.label || "" : "", dn, rec.round && rec.round.type, cat, jn.get(jid) || jid, num, i + 1, "", m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(",")));
+            (dv.recalls || []).forEach((num) => lines.push(["mark", rec.n, h ? h.label || "" : "", dn, "semi", cat, jn.get(jid) || jid, num, "X", "", m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(",")));
           }
-          if (v.places) v.places.forEach((num, i) => lines.push(["mark", rec.n, h && h.dance, rec.round && rec.round.type, cat, jn.get(jid) || jid, num, i + 1, "", m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(",")));
-          if (v.recalls) v.recalls.forEach((num) => lines.push(["mark", rec.n, h && h.dance, "semi", cat, jn.get(jid) || jid, num, "X", "", m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(",")));
-          if (v.scores) for (const [num, sv] of Object.entries(v.scores)) lines.push(["score", rec.n, h && h.dance, rec.round && rec.round.type, cat, jn.get(jid) || jid, num, sv, JudgeChecks.band(sv), m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(","));
+          if (v.places) v.places.forEach((num, i) => lines.push(["mark", rec.n, h ? h.label || "" : "", h && h.dance, rec.round && rec.round.type, cat, jn.get(jid) || jid, num, i + 1, "", m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(",")));
+          if (v.recalls) v.recalls.forEach((num) => lines.push(["mark", rec.n, h ? h.label || "" : "", h && h.dance, "semi", cat, jn.get(jid) || jid, num, "X", "", m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(",")));
+          if (v.scores) for (const [num, sv] of Object.entries(v.scores)) lines.push(["score", rec.n, h ? h.label || "" : "", h && h.dance, rec.round && rec.round.type, cat, jn.get(jid) || jid, num, sv, JudgeChecks.band(sv), m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(","));
         }
         if (h && judging.roundKey(h) === key) for (const c of judging.heatResult(DATA, h, rec).cats) {
-          if (c.scores) c.scores.forEach((r) => { if (r.avg != null) lines.push(["score-avg", rec.n, h.dance, rec.round && rec.round.type, c.key, r.n + " judges", r.num, r.avg, r.band, ""].map(q).join(",")); });
+          if (c.scores) c.scores.forEach((r) => { if (r.avg != null) lines.push(["score-avg", rec.n, h ? h.label || "" : "", h.dance, rec.round && rec.round.type, c.key, r.n + " judges", r.num, r.avg, r.band, ""].map(q).join(",")); });
           if (c.multi) for (const pd of c.dances) {
-            if (pd.result) pd.result.forEach((r) => lines.push(["result", rec.n, pd.dance, "final", c.key, "", r.num, "", r.place, ""].map(q).join(",")));
-            if (pd.recall) pd.recall.rows.forEach((r) => lines.push(["result", rec.n, pd.dance, "semi", c.key, "", r.num, r.marks, r.recalled ? "recall" : r.tieAtCut ? "tie at cutoff" : "", ""].map(q).join(",")));
+            if (pd.result) pd.result.forEach((r) => lines.push(["result", rec.n, h ? h.label || "" : "", pd.dance, "final", c.key, "", r.num, "", r.place, ""].map(q).join(",")));
+            if (pd.recall) pd.recall.rows.forEach((r) => lines.push(["result", rec.n, h ? h.label || "" : "", pd.dance, "semi", c.key, "", r.num, r.marks, r.recalled ? "recall" : r.tieAtCut ? "tie at cutoff" : "", ""].map(q).join(",")));
           }
-          if (c.overall) c.overall.rows.forEach((r) => lines.push(["overall", rec.n, h.dance, "final", c.key, "", r.num, r.counts.map((v, i) => (i + 1) + ":" + v).join(" "), r.place == null ? "" : (r.tie ? "tie " : "") + r.place, ""].map(q).join(",")));
-          if (c.result) c.result.forEach((r) => lines.push(["result", rec.n, h.dance, "final", c.key, "", r.num, "", r.place, ""].map(q).join(",")));
-          if (c.recall) c.recall.rows.forEach((r) => lines.push(["result", rec.n, h.dance, "semi", c.key, "", r.num, r.marks, r.recalled ? "recall" : r.tieAtCut ? "tie at cutoff" : "", ""].map(q).join(",")));
+          if (c.overall) c.overall.rows.forEach((r) => lines.push(["overall", rec.n, h ? h.label || "" : "", h.dance, "final", c.key, "", r.num, r.counts.map((v, i) => (i + 1) + ":" + v).join(" "), r.place == null ? "" : (r.tie ? "tie " : "") + r.place, ""].map(q).join(",")));
+          if (c.result) c.result.forEach((r) => lines.push(["result", rec.n, h ? h.label || "" : "", h.dance, "final", c.key, "", r.num, "", r.place, ""].map(q).join(",")));
+          if (c.recall) c.recall.rows.forEach((r) => lines.push(["result", rec.n, h ? h.label || "" : "", h.dance, "semi", c.key, "", r.num, r.marks, r.recalled ? "recall" : r.tieAtCut ? "tie at cutoff" : "", ""].map(q).join(",")));
         }
       }
       for (const ev of overall()) for (const c of ev.cats) for (const r of c.rows) {
-        lines.push(["overall", ev.heats.join(" "), ev.name, ev.full + " of " + ev.total + " dances submitted", c.key, "", r.num, r.counts.map((v, i) => (i + 1) + ":" + v).join(" "), r.place == null ? "" : (r.tie ? "tie " : "") + r.place, ""].map(q).join(","));
+        lines.push(["overall", ev.heats.join(" "), ev.heats.map((x) => { const hh = heatN(x); return hh ? hh.label || "Heat " + x : "Heat " + x; }).join(" "), ev.name, ev.full + " of " + ev.total + " dances submitted", c.key, "", r.num, r.counts.map((v, i) => (i + 1) + ":" + v).join(" "), r.place == null ? "" : (r.tie ? "tie " : "") + r.place, ""].map(q).join(","));
       }
       res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename=marks-${stamp}.csv`, "Cache-Control": "no-store" });
       return res.end(lines.join("\n") + "\n");

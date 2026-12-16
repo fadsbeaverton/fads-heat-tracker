@@ -717,6 +717,10 @@ if (pin) unlock();
 // Results (staff): each judge's marks, who is still outstanding, and placements (skating system) or recall totals.
 const Results = (function () {
   let viewN = null, follow = true, mv = null, floorN = 1, lastSig = "";
+  // Program heat label (what the emcee and CompMngr show, e.g. "Heat 191"); internal n stays for navigation and API calls.
+  const progLabel = (label, n) => String(label || "").trim() || "Heat " + n;
+  const floorLabel = () => { const h = ((D && D.heats) || []).find((x) => x.n === floorN); return progLabel(h && h.label, floorN); };
+  const heatLabelOf = (n) => { const h = ((D && D.heats) || []).find((x) => x.n === n); return progLabel(h && h.label, n); };
   const ord = (p) => { if (p == null) return "–"; if (p % 1) return String(p); const s = ["th", "st", "nd", "rd"], v = p % 100; return p + (s[(v - 20) % 10] || s[v] || s[0]); };
   const visible = () => !$("#panelRes").classList.contains("hidden");
   async function get(url) { const r = await fetch(url, { headers: { "X-Staff-Pin": pin }, cache: "no-store" }); if (r.status === 401) { sessionStorage.removeItem("pin"); location.reload(); } return r.ok ? r.json() : null; }
@@ -767,7 +771,7 @@ const Results = (function () {
     let out = hs.map((r) => {
       r.jab = new Map(r.judges.map((j, i) => [j.id, "J" + (i + 1)]));
       const sub = r.judges.length - r.outstanding.length;
-      let h = `<div class="rcat ov"><div class="ct"><span>Heat ${r.n} · ${esc(r.label)}</span><span>${esc(r.style || "")}</span></div>`;
+      let h = `<div class="rcat ov"><div class="ct"><span>${esc(progLabel(r.heatLabel, r.n))} · ${esc(r.label)}</span><span>${esc(r.style || "")}</span></div>`;
       h += `<div class="ovp${r.contested && !r.outstanding.length && r.judges.length ? " ok" : ""}">${!r.judges.length ? "No judges yet" : !r.contested ? "Uncontested" : !r.outstanding.length ? "✓ All " + r.judges.length + " judges submitted" : sub + " of " + r.judges.length + " judges submitted · provisional"}${r.round.type === "semi" ? " · Semifinal, recall " + r.round.recall : ""} <button type="button" class="lk" data-n="${r.n}">Open heat</button></div>`;
       for (const c of r.cats) {
         if (!c.contested) { h += `<div class="ovc">${esc(c.key)} · 1 couple</div><div class="rnote">#${esc(c.couples[0].num)} ${who2(c.couples[0])} · uncontested (1st)</div>`; continue; }
@@ -800,17 +804,17 @@ const Results = (function () {
   }
   function render(r, sum, ov) {
     const jn = new Map(r.judges.map((j, i) => [j.id, { ...j, ab: "J" + (i + 1) }]));
-    $("#rHeat").textContent = "Heat " + r.n;
+    $("#rHeat").textContent = progLabel(r.heatLabel, r.n);
     r.jab = new Map(r.judges.map((j, i) => [j.id, "J" + (i + 1)]));
     $("#rSub").textContent = [r.label || r.dance, r.style, r.round.type === "semi" ? "Semifinal · recall " + r.round.recall : "Final"].filter(Boolean).join(" · ");
     $("#rPrev").disabled = r.n <= 1; $("#rNext").disabled = r.n >= total;
-    $("#rFloor").innerHTML = r.n === floorN ? "On the floor now" : `Floor is on Heat ${floorN} <button type="button" id="rToFloor">Go to floor</button>`;
+    $("#rFloor").innerHTML = r.n === floorN ? "On the floor now" : `Floor is on ${esc(floorLabel())} <button type="button" id="rToFloor">Go to floor</button>`;
     let h = "";
     if (!r.judges.length) h += '<p class="hint">No judges yet. Add them in Setup → Judges.</p>';
     else if (!r.needsMarks && !r.judges.some((j) => j.submitted)) h += r.scored ? '<p class="hint">No placing needed. Judges can add optional scores (90–99) for a couple alone in its category.</p>' : '<p class="hint">No category in this heat has more than one couple, so no marks are needed.</p>';
     else {
       const ps = r.problems || [];
-      if (ps.length) h += `<div class="prob"><div class="pt"><span>Problems · Heat ${r.n}</span><span>${ps.length}</span></div><ul>${ps.map((p) => "<li>" + esc(p.text) + "</li>").join("")}</ul><div class="pn">For the Chairman of Adjudicators. Unlock a judge below to let them fix their marks.</div></div>`;
+      if (ps.length) h += `<div class="prob"><div class="pt"><span>Problems · ${esc(progLabel(r.heatLabel, r.n))}</span><span>${ps.length}</span></div><ul>${ps.map((p) => "<li>" + esc(p.text) + "</li>").join("")}</ul><div class="pn">For the Chairman of Adjudicators. Unlock a judge below to let them fix their marks.</div></div>`;
       if (!ps.some((p) => p.type === "waiting")) h += r.outstanding.length ? `<div class="wait">Waiting on ${r.outstanding.length} of ${r.judges.length}: ${r.outstanding.map(esc).join(", ")}</div>` : `<div class="wait ok">✓ All ${r.judges.length} judges submitted${ps.length ? "" : " · no problems"}</div>`;
       h += '<div class="jst">' + r.judges.map((j, i) => `<span class="jchip${j.submitted ? " ok" : ""}"><span class="jn">J${i + 1} ${esc(j.name)}${j.submitted ? " ✓" : ""}</span>${j.submitted ? `<button type="button" data-unlock="${esc(j.id)}">Unlock</button>` : ""}</span>`).join("") + "</div>";
     }
@@ -836,11 +840,11 @@ const Results = (function () {
     if (sig === lastSig) return; lastSig = sig;
     $("#rBody").innerHTML = h;
     const at = (sum && sum.attention) || [];
-    $("#rAttn").innerHTML = at.length ? '<div class="attn"><b>' + at.length + " heat" + (at.length === 1 ? " needs" : "s need") + ' attention</b><div class="chips">' + at.map((a) => '<button type="button" data-n="' + a.n + '" class="' + (a.n === r.n ? "act" : "") + '" title="' + esc(a.first) + '">Heat ' + a.n + " · " + a.count + "</button>").join("") + "</div></div>"
+    $("#rAttn").innerHTML = at.length ? '<div class="attn"><b>' + at.length + " heat" + (at.length === 1 ? " needs" : "s need") + ' attention</b><div class="chips">' + at.map((a) => '<button type="button" data-n="' + a.n + '" class="' + (a.n === r.n ? "act" : "") + '" title="' + esc(a.first) + '">' + esc(progLabel(a.heatLabel, a.n)) + " · " + a.count + "</button>").join("") + "</div></div>"
       : ((sum && sum.heats) || []).length ? '<div class="attn ok">✓ No problems in judged heats</div>' : "";
     $("#rOverall").innerHTML = renderOverall(ov);
     const rows = (sum && sum.heats) || [];
-    $("#rChips").innerHTML = rows.length ? rows.map((x) => `<button type="button" data-n="${x.n}" class="${x.submitted >= x.of && x.of ? "ok" : ""}">${x.n}${x.round && x.round.type === "semi" ? " semi" : ""} · ${x.submitted}/${x.of}${x.current ? "" : " (old round)"}</button>`).join("") : '<span class="hint">None yet.</span>';
+    $("#rChips").innerHTML = rows.length ? rows.map((x) => `<button type="button" data-n="${x.n}" class="${x.submitted >= x.of && x.of ? "ok" : ""}">${esc(progLabel(x.heatLabel, x.n))}${x.round && x.round.type === "semi" ? " semi" : ""} · ${x.submitted}/${x.of}${x.current ? "" : " (old round)"}</button>`).join("") : '<span class="hint">None yet.</span>';
   }
   const go = (n) => { follow = n === floorN; viewN = n; lastSig = ""; load(); };
   $("#rPrev").onclick = () => viewN > 1 && go(viewN - 1);
@@ -851,7 +855,7 @@ const Results = (function () {
   $("#rOverall").onclick = (e) => { const b = e.target.closest("[data-n]"); if (b) { go(+b.dataset.n); scrollTo({ top: 0, behavior: "smooth" }); } };
   $("#rBody").onclick = async (e) => {
     const b = e.target.closest("[data-unlock]"); if (!b) return;
-    if (!confirm("Unlock this judge's marks for Heat " + viewN + "? They can change them and submit again.")) return;
+    if (!confirm("Unlock this judge's marks for " + heatLabelOf(viewN) + "? They can change them and submit again.")) return;
     const r = await get("/api/results?n=" + viewN); if (!r) return;
     const x = await fetch("/api/results/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin, action: "unlock", key: r.key, judgeId: b.dataset.unlock }) });
     toast(x.ok ? "Unlocked" : "Couldn't unlock"); lastSig = ""; load();
