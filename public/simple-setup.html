@@ -702,6 +702,7 @@ function renderHeats() {
         <select data-f="round" aria-label="Round">${roundOpts(h)}</select>
         <input data-f="recall" type="number" inputmode="numeric" min="1" value="${(h.jr || clientRound(h)).type === "semi" ? (h.jr || clientRound(h)).recall : ""}" placeholder="Couples to recall">
         <div class="meta" style="flex-basis:100%">${esc(roundNote(h))}</div>
+        ${(h.evWarn || []).map((w) => '<div class="evwarn" style="flex-basis:100%;margin-top:4px;padding:6px 10px;border:2px solid var(--ink);border-radius:10px;font-weight:700">&#9888; ' + esc(w) + '</div>').join("")}
       </div>
       <div class="row" style="margin-top:8px">
         <select data-f="scores" aria-label="Proficiency scores"><option value="auto"${!h.scores ? " selected" : ""}>Scores 90–99: Auto (solos)</option><option value="on"${h.scores === "on" ? " selected" : ""}>Scores 90–99: every couple</option><option value="off"${h.scores === "off" ? " selected" : ""}>No scores</option></select>

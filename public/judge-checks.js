@@ -43,7 +43,7 @@
         for (const [dn, v] of sets) {
           const where = c.key + (dn ? " · " + dn : "") + ": ";
           if (semi) {
-            const rec = (v.recalls || []).map(String), tgt = Math.min(heat.round.recall, nums.length);
+            const rec = (v.recalls || []).map(String), tgt = Math.min(c.recall != null ? c.recall : heat.round.recall, nums.length);
             const d = dups(rec); if (d.length) push("recall-dup", true, where + list(d) + " recalled twice.");
             strays(where, rec, nums);
             const got = new Set(rec.filter((x) => nums.includes(x))).size;

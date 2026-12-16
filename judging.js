@@ -29,6 +29,29 @@ function categoryOf(d, h, e) {
 }
 const coupleNum = (e) => String(e.number != null && String(e.number).trim() !== "" ? e.number : e.couple != null ? e.couple : "?").trim();
 
+// Championship / scholarship heats can hold several events together (a "+1" heat). Each entry's event is the full CompMngr event,
+// including its age/gender code prefix (e.event, e.g. "L-S1 Pro/Am Closed Silver ..."); entry level drops the prefix, so it is only the fallback.
+// Such a heat is judged per event: one section per event, placements and recalls within each event.
+const isChampHeat = (h) => /champ|scholar/i.test([h.dance, h.style].join(" "));
+const eventOf = (e) => String(e.event || "").trim() || String(e.level || "").trim();
+// Old category key -> the one event in it (only when every entry of that old key is from the same event), for marks saved before the split.
+// Marks saved before events were split: old category key -> the new event key, only when that old key now belongs to exactly one event.
+// Old keys: the category name ("Closed"), the entry level (event without its prefix), or the full event itself.
+function legacyEventKeys(d, h) {
+  const map = new Map();
+  if (!isChampHeat(h)) return map;
+  const now = new Set(categories(d, h).map((c) => c.key));
+  const targets = new Map();
+  const add = (k, ev) => { if (!k) return; if (!targets.has(k)) targets.set(k, new Set()); targets.get(k).add(ev); };
+  for (const e of h.entries || []) {
+    if (e.scratched === true) continue;
+    const ev = eventOf(e); if (!ev) continue;
+    add(categoryOf(d, h, e), ev);
+    add(String(e.level || "").trim(), ev);
+  }
+  for (const [k, set] of targets) if (set.size === 1) { const ev = [...set][0]; if (ev !== k && !now.has(k)) map.set(k, ev); }
+  return map;
+}
 // Categories in a heat, in order of first appearance: [{ key, couples: [{ num, lead, follow }] }]
 function categories(d, h) {
   const pro = new Map((d.pros || []).map((p) => [p.id, p.name]));
@@ -36,7 +59,7 @@ function categories(d, h) {
   const out = [], byKey = new Map();
   for (const e of h.entries || []) {
     if (e.scratched === true) continue; // scratched couples are not judged
-    const key = categoryOf(d, h, e);
+    const key = (isChampHeat(h) && eventOf(e)) ? eventOf(e) : categoryOf(d, h, e); // champ/scholarship: one category per event
     let c = byKey.get(key);
     if (!c) { c = { key, couples: [] }; byKey.set(key, c); out.push(c); }
     const s = stu.get(e.studentId) || {};
@@ -62,7 +85,17 @@ function scoreModeOf(h) {
 // A category's score rule: "required", "optional" or null.
 function catScores(h, c) { const m = scoreModeOf(h); return m === "all" ? "required" : (m === "single" && c.couples.length === 1) ? "optional" : null; }
 // Categories as judges see them: categories() plus each one's score rule.
-const judgeCats = (d, h) => categories(d, h).map((c) => ({ ...c, scores: catScores(h, c) }));
+const judgeCats = (d, h) => {
+  const cats = categories(d, h).map((c) => ({ ...c, scores: catScores(h, c) }));
+  const round = roundOf(h);
+  // Recall rounds of a combined champ/scholarship heat: each event gets its own recall count, from its own couple count.
+  if (round.type === "semi" && isChampHeat(h) && cats.length > 1) for (const c of cats) {
+    const n = c.couples.length;
+    c.recall = h.round && h.round.type === "semi" ? Math.max(1, Math.min(round.recall, n)) : Math.min(n, defaultRecallN(n, round.auto || "semi"));
+  }
+  return cats;
+};
+const catRecall = (round, c) => (c && c.recall != null ? c.recall : round.recall);
 const scratchedNums = (h) => (h.entries || []).filter((e) => e.scratched === true).map(coupleNum);
 // Each judge's score per couple, the average and its band label.
 function scoreRows(c, byJ, submitted) {
@@ -122,8 +155,9 @@ const activeCount = (h) => (h.entries || []).filter((e) => e.scratched !== true)
 // Default couples to recall (NDCA: at least 50% each round, finals at most 8, a semi typically recalls 6).
 // Semi-final: 6, raised to half the couples if that is more, never more than 8 (the final's limit) and never more than the couples there.
 // Quarter-final: enough to fill a semi-final of up to 12 (two heats of 6), raised to half the couples if that is more.
-function defaultRecall(h, stage) {
-  const n = activeCount(h), half = Math.ceil(n / 2);
+function defaultRecall(h, stage) { return defaultRecallN(activeCount(h), stage); }
+function defaultRecallN(n, stage) {
+  const half = Math.ceil(n / 2);
   let r = stage === "quarter" ? Math.max(12, half) : Math.min(8, Math.max(6, half));
   if (n > 0) r = Math.min(r, n);
   return Math.max(1, r);
@@ -220,11 +254,11 @@ function heatResult(d, h, rec) {
       const per = dances.map((dance) => {
         const marks = {};
         for (const j of submitted) { const v = pick((((byJ[j.id].cats || {})[c.key] || {}).dances || {})[dance]); if (v) marks[j.id] = v; }
-        return round.type === "semi" ? { dance, marks, recall: tallyRecalls(nums, marks, round.recall) } : { dance, marks, result: skate(nums, marks) };
+        return round.type === "semi" ? { dance, marks, recall: tallyRecalls(nums, marks, catRecall(round, c)) } : { dance, marks, result: skate(nums, marks) };
       });
       if (round.type === "semi") { // total recall marks across all dances
         const all = {}; per.forEach((p, i) => { for (const [jid, v] of Object.entries(p.marks)) all[jid + "|" + i] = v; });
-        return { ...base, multi: true, dances: per, recall: tallyRecalls(nums, all, round.recall) };
+        return { ...base, multi: true, dances: per, recall: tallyRecalls(nums, all, catRecall(round, c)) };
       }
       const counts = new Map(nums.map((n) => [n, []]));
       for (const p of per) for (const places of Object.values(p.marks)) places.forEach((num, i) => { const r = counts.get(num); if (r) r[i] = (r[i] || 0) + 1; });
@@ -233,7 +267,7 @@ function heatResult(d, h, rec) {
     }
     const marks = {};
     for (const j of submitted) { const v = pick((byJ[j.id].cats || {})[c.key]); if (v) marks[j.id] = v; }
-    if (round.type === "semi") return { ...base, marks, recall: tallyRecalls(nums, marks, round.recall) };
+    if (round.type === "semi") return { ...base, marks, recall: tallyRecalls(nums, marks, catRecall(round, c)) };
     return { ...base, marks, result: skate(nums, marks) };
   });
   const r = { n: h.n, heatLabel: h.label || "", dance: h.dance, label: danceLabel(h), dances, style: h.style, time: h.time, round, key: roundKey(h), judges: judges.map((j) => ({ id: j.id, name: j.name, submitted: !!(byJ[j.id] && byJ[j.id].submitted), at: byJ[j.id] && byJ[j.id].at })), outstanding: outstanding.map((j) => j.name), contested: contested.length > 0, needsMarks, scoreMode: scoreModeOf(h), scored: cats.some((c) => c.scores), cats: catsOut };
@@ -255,7 +289,7 @@ function heatProblems(d, h, rec, r) {
   const anyMarks = judges.some((j) => byJ[j.id] && byJ[j.id].submitted);
   for (const c of cats) {
     const n = c.couples.length; if (n < 2) continue;
-    if (round.type === "semi" && round.recall < Math.ceil(n / 2)) out.push({ type: "recall-under-half", text: c.key + ": recalling " + round.recall + " of " + n + " couples is under half. NDCA recalls at least 50% (" + Math.ceil(n / 2) + ")." });
+    if (round.type === "semi" && catRecall(round, c) < Math.ceil(n / 2)) out.push({ type: "recall-under-half", text: c.key + ": recalling " + catRecall(round, c) + " of " + n + " couples is under half. NDCA recalls at least 50% (" + Math.ceil(n / 2) + ")." });
     if (round.type !== "semi" && n > 8 && anyMarks) out.push({ type: "final-over-8", text: c.key + ": final has " + n + " couples. NDCA finals have at most 8; consider a semifinal." });
   }
   for (const c of (r && r.cats) || []) {
@@ -341,4 +375,4 @@ function multiResult(d, m, marksFor) {
   return { id: m.id, name: m.name, kind: kindOf(m.name), heats: m.heats, dances, full, total: dances.length, complete: dances.length > 0 && full === dances.length, judges: judges.length, cats: catsOut };
 }
 
-module.exports = { autoStage, defaultRecall, multiDanceOf, isRecallStyle, scoreModeOf, catScores, judgeCats, scratchedNums, heatProblems, isSolo, dancesOf, danceLabel, rankByVotes, categoryOf, categories, roundOf, roundKey, skate, tallyRecalls, heatResult, coupleNum, suggestMultis, multiResult, familyOf, kindOf };
+module.exports = { autoStage, defaultRecall, multiDanceOf, isRecallStyle, scoreModeOf, catScores, judgeCats, scratchedNums, heatProblems, isSolo, dancesOf, danceLabel, rankByVotes, categoryOf, categories, roundOf, roundKey, skate, tallyRecalls, heatResult, coupleNum, suggestMultis, multiResult, familyOf, kindOf, isChampHeat, legacyEventKeys, catRecall, defaultRecallN };

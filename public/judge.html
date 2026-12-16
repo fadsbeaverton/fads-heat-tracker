@@ -78,6 +78,105 @@
 .toast{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;z-index:30;white-space:nowrap}
 body{background:transparent!important}body::before{content:"";position:fixed;top:calc(var(--topH) + 120px);bottom:90px;left:0;right:0;margin:0 auto;width:min(80vw,460px);z-index:-1;pointer-events:none;background:url(/logo-bg.png) center/contain no-repeat;opacity:.07}
 .spill{display:inline-flex;align-items:center;font-size:12px;font-weight:700;line-height:16px;height:16px;padding:0 8px;border-radius:99px;background:#fff;color:#111;border:1px solid #cfcfcf;white-space:nowrap;box-sizing:content-box;text-transform:none;letter-spacing:0;vertical-align:middle}.spill.ahead{background:#1e9e5a;color:#fff;border-color:#1e9e5a}.spill.behind{background:#e0393e;color:#fff;border-color:#e0393e}
+
+/* Tablet / iPad / desktop: the same phone layout, scaled up to fill the width (capped). Phone widths (<700px) are unchanged. */
+@media (min-width:700px){
+.grid>*{min-width:0}
+:root{--topH:calc(40px + env(safe-area-inset-top))}
+body{font-size:24px}
+.wrap{max-width:min(100%,1000px);padding:0 36px calc(160px + env(safe-area-inset-bottom))}
+.top{font-size:18px;line-height:26px;padding-top:calc(8px + env(safe-area-inset-top))}
+.dot{width:11px;height:11px;margin-right:8px}
+.link{font-size:18px;margin-left:14px}
+.signin{max-width:620px;margin-left:auto;margin-right:auto}
+.signin h1{font-size:44px}.signin p{font-size:22px}
+#code{font-size:34px;padding:22px 24px;border-radius:20px}#code::placeholder{font-size:28px}
+.go{padding:24px;font-size:27px;border-radius:20px}.err{font-size:20px}
+.pin{margin:0 -36px;padding:6px 36px 14px}
+.nav{gap:14px;height:92px}
+.nav .arr{flex-basis:80px;height:80px;border-radius:22px;font-size:31px}
+.hnum{font-size:46px;line-height:54px}
+.hsub{font-size:20px;line-height:26px}
+.floorrow{gap:12px;height:36px;font-size:18px}
+.floorrow .onfl{font-size:15px}
+.floorrow button{padding:4px 18px;font-size:18px}
+.spill{font-size:16px!important;line-height:22px!important;height:22px!important;padding:0 11px!important}
+.dtabs{gap:9px;margin:8px -36px 0;padding:0 36px 3px}
+.dtabs button{border-radius:16px;padding:11px 16px;font-size:20px}
+.status{margin:20px 0 6px;font-size:21px;min-height:30px}
+.status [style*="font-size:13px"]{font-size:18px!important}
+.cat{border-radius:22px;padding:14px 18px 18px;margin:18px 0}
+.cat .ch{margin-bottom:12px}
+.cat .ct{font-size:21px}.cat .cc{font-size:20px}
+.cp{gap:18px;min-height:86px;margin-top:12px;padding:12px 18px;border-radius:20px}
+.cp .num{min-width:84px;font-size:37px}
+.cp .nm{font-size:21px}
+.cp .badge{flex-basis:66px;height:66px;font-size:24px}
+.cp.st .badge{font-size:20px}
+.cat .clr{font-size:19px}
+.solo{font-size:21px}
+.nextd{margin-top:10px;height:76px;border-radius:22px;font-size:24px}
+.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:14px}
+.tile{width:100%;min-height:0;border-radius:22px;font-size:48px}
+.tile small{font-size:14px;line-height:16px;margin-top:6px}
+.nmtog{font-size:18px}.dline{font-size:21px}
+.warn{border-radius:22px;padding:14px 20px;margin:18px 0;font-size:21px}.warn b{font-size:19px}
+.srow{font-size:18px}.srow .sv{font-size:20px}
+.scp{gap:12px}.scp .sbs{gap:5px}
+.scp .sb{height:60px;border-radius:14px;font-size:21px}
+.scp .sgl{font-size:15px;line-height:18px;margin-top:6px}
+.addsc{font-size:19px}
+.bar{padding:14px 36px calc(14px + env(safe-area-inset-bottom))}
+.bar .in{max-width:928px;gap:14px}
+.bar button{height:80px;border-radius:22px;font-size:26px}
+#clearAll{flex-basis:140px}
+.toast{font-size:21px;bottom:calc(120px + env(safe-area-inset-bottom))}
+body::before{top:calc(var(--topH) + 170px);bottom:130px;width:min(70vw,760px)}
+}
+
+/* Fit the whole heat on one screen: compact spacing plus sizes chosen by fitScreen(). */
+body.fit1 .pin{padding-bottom:4px}
+body.fit1 .nav{height:52px}
+body.fit1 .status{margin:6px 0 2px}
+body.fit1 .cat{margin:6px 0;padding-top:6px;padding-bottom:8px}
+body.fit1 .cat .ch{margin-bottom:4px}
+body.fit1 .nextd{margin-top:6px}
+body.fit1 .cp{margin-top:4px}
+body.fit2 .top{height:22px;padding-top:2px}
+body.fit2 .pin{top:22px;padding-top:2px;padding-bottom:2px}
+body.fit2 .nav{height:44px}
+body.fit2 .nav .arr{height:44px}
+body.fit2 .hnum{font-size:26px;line-height:30px}
+body.fit2 .hsub{font-size:13px;line-height:16px}
+body.fit2 .floorrow{height:20px}
+body.fit2 .dtabs{margin-top:3px}
+body.fit2 .dtabs button{padding-top:4px;padding-bottom:4px}
+body.fit2 .status{margin:3px 0 0;min-height:18px}
+body.fit2 .cat{margin:4px 0;padding-top:4px;padding-bottom:5px}
+body.fit2 .nextd{height:44px;margin-top:4px}
+body.fit2 .bar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+body.fit2 .bar button{height:48px}
+body.fit2 .wrap{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+body.fitg .grid{grid-template-columns:repeat(var(--gcols,4),minmax(0,1fr));gap:var(--ggap,10px)}
+body.fitg .tile{aspect-ratio:auto;height:var(--th,64px);min-height:0;font-size:var(--tfs,32px);border-radius:min(16px,calc(var(--th,64px) * .22))}
+body.fitg .tile small{font-size:calc(var(--tfs,32px) * .32);line-height:1.1}
+body.fitr .cp{min-height:var(--rh,60px);height:var(--rh,60px);padding-top:2px;padding-bottom:2px;margin-top:var(--rgap,6px)}
+body.fitr .cp .num{font-size:var(--rnfs,26px)}
+body.fitr .cp .nm{font-size:var(--nmfs,15px)}
+body.fitr .cp .badge{flex-basis:var(--bd,46px);height:var(--bd,46px);font-size:calc(var(--bd,46px) * .37)}
+body.fitr .cp.st{height:auto}
+body.fitg .grid{grid-template-columns:repeat(var(--gc,4),minmax(0,1fr))}
+body.fitc2 #cats .cat,body.fitc3 #cats .cat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-content:start}
+body.fitc3 #cats .cat{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.fitc2 #cats .cat>:not(.cp),body.fitc3 #cats .cat>:not(.cp){grid-column:1/-1}
+
+.evn{font-weight:600;color:var(--mut);font-size:.8em;white-space:nowrap}
+/* Several event sections in one heat: tighter section titles and spacing when the heat still does not fit. */
+body.fitm .cat{margin:3px 0;padding-top:3px;padding-bottom:4px}
+body.fitm .cat .ch{margin-bottom:2px}
+body.fitm .cat .ct{font-size:15px;line-height:18px;letter-spacing:.02em}
+body.fitm .evn{font-size:.85em}
+@media (min-width:700px){body.fitm .cat .ct{font-size:17px;line-height:20px}body.fitm .cat .cc{font-size:16px}}
 </style></head><body><div class="wrap">
 <div class="top"><span id="who">Judge</span><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span><button class="link hidden" id="out" type="button">Sign out</button></span></div>
 
@@ -139,7 +238,7 @@ async function loadHeat(n, keepScroll) {
   }
   const j = await r.json();
   judge = j.judge; H = j.heat; total = H.total; if (!keepScroll) { openSc = new Set(); showAll = false; }
-  draft = readJ(dKey(), null) || (H.mine && !H.mine.submitted ? H.mine.cats : null) || {};
+  draft = migrateDraft(readJ(dKey(), null) || (H.mine && !H.mine.submitted ? H.mine.cats : null) || {});
   if (H.mine && !H.mine.submitted) { const all = readJ(sKey(), {}); if (all[H.key]) { delete all[H.key]; localStorage.setItem(sKey(), JSON.stringify(all)); } }
   if (H.mine && H.mine.submitted) { const all = readJ(sKey(), {}); all[H.key] = { n: H.n, key: H.key, at: H.mine.at, cats: H.mine.cats }; localStorage.setItem(sKey(), JSON.stringify(all)); }
   if (!keepScroll || !H.dances || di >= H.dances.length) { di = 0; if (H.dances && !locked()) { const k = H.dances.findIndex((_, i) => !danceDone(i)); di = k < 0 ? 0 : k; } }
@@ -152,6 +251,7 @@ function show() {
   $("#out").classList.toggle("hidden", !code);
   if (!code) { $("#bar").classList.add("hidden"); $("#who").textContent = "Judge"; $("#code").focus(); }
 }
+const evCount = (c) => (H.cats.length > 1 && c.couples.length >= 2 ? ' <small class="evn">· ' + c.couples.length + ' couples</small>' : "");
 const contested = () => (H ? H.cats.filter((c) => c.couples.length >= 2) : []);
 // A judge stays on a heat until they submit it: an unsubmitted sheet that has placing/recalls or required scores to submit holds the page.
 const holdsSheet = () => !!H && !locked() && (contested().length > 0 || scoreCats().some((c) => c.scores === "required"));
@@ -173,7 +273,7 @@ function catDone(c, i) {
   return H.round.type === "semi" ? true : (m.places || []).length === c.couples.length;
 }
 function danceDone(i, strict) { // strict: semis also need the target number of recalls
-  return contested().every((c) => H.round.type === "semi" ? (!strict || (marksFor(c, i).recalls || []).length === Math.min(H.round.recall, c.couples.length)) : catDone(c, i));
+  return contested().every((c) => H.round.type === "semi" ? (!strict || (marksFor(c, i).recalls || []).length === Math.min(c.recall != null ? c.recall : H.round.recall, c.couples.length)) : catDone(c, i));
 }
 // Proficiency scores (90–99) live at the category level: draft[cat].scores = { <num>: score }.
 let openSc = new Set(), showAll = false, showNames = false; // optional score pickers the judge opened; show every problem after a Submit attempt
@@ -206,7 +306,7 @@ function render() {
   if (!H) return;
   $("#who").innerHTML = "Judge · <b>" + esc(judge.name) + "</b>";
   $("#hnum").textContent = progLabel(H.heatLabel, H.n);
-  const rnd = H.round.type === "semi" ? "Semi · recall " + H.round.recall : "Final";
+  const rnd = H.round.type === "semi" ? (H.cats.some((c) => c.recall != null) ? "Semi · recall by event" : "Semi · recall " + H.round.recall) : "Final";
   $("#hsub").textContent = [H.dances ? String(H.label || "").split(" · ")[0] : H.dance, H.style, rnd].filter(Boolean).join(" · ");
   const gridMode = H.round.type === "semi" && !!H.multi;
   const lk0 = locked(), multi = !!H.dances && contested().length > 0;
@@ -238,7 +338,7 @@ function render() {
     const m = marksFor(c, di, src0);
     let cc, rows;
     if (H.round.type === "semi") {
-      const rec = m.recalls || [], tgt = Math.min(H.round.recall, c.couples.length);
+      const rec = m.recalls || [], tgt = Math.min(c.recall != null ? c.recall : H.round.recall, c.couples.length);
       cc = `<span class="cc${rec.length === tgt ? " ok" : ""}">${rec.length} of ${tgt} recalled${!lk && rec.length && rec.length !== tgt ? (rec.length < tgt ? " · need " + (tgt - rec.length) + " more" : " · " + (rec.length - tgt) + " too many") : ""}</span>`;
       if (gridMode) {
         const tiles = c.couples.map((x) => { const on = rec.includes(x.num); return `<button type="button" class="cp tile${on ? " on" : ""}" data-c="${ci}" data-num="${esc(x.num)}" aria-pressed="${on}" aria-label="#${esc(x.num)}${on ? ", recalled" : ""}"${lk ? " disabled" : ""}>${esc(x.num)}${showNames ? `<small>${who(x)}</small>` : ""}</button>`; }).join("");
@@ -250,7 +350,7 @@ function render() {
       rows = c.couples.map((x) => { const i = pl.indexOf(x.num); return `<button type="button" class="cp${i >= 0 ? " on" : ""}" data-c="${ci}" data-num="${esc(x.num)}"${lk ? " disabled" : ""}><span class="num">${esc(x.num)}</span><span class="nm">${who(x)}</span><span class="badge">${i >= 0 ? ord(i + 1) : ""}</span></button>` + scoreBlock(c, ci, x, lk, src0); }).join("");
     }
     const clr = !lk && ((m.places || m.recalls || []).length) ? `<button type="button" class="clr" data-clr="${ci}">Clear ${esc(c.key)}${H.dances ? " · " + esc(H.dances[di]) : ""}</button>` : "";
-    return `<div class="cat"><div class="ch"><span class="ct">${esc(c.key)}</span>${cc}</div>${rows}${clr}</div>`;
+    return `<div class="cat"><div class="ch"><span class="ct">${esc(c.key)}${evCount(c)}</span>${cc}</div>${rows}${clr}</div>`;
   }).join("");
   if (pre) $("#cats").insertAdjacentHTML("afterbegin", pre);
   if (H.dances && cs.length && !lk && di < H.dances.length - 1 && danceDone(di)) $("#cats").insertAdjacentHTML("beforeend", `<button type="button" class="nextd" data-next="1">Next: ${esc(H.dances[di + 1])} ▶</button>`);
@@ -260,6 +360,13 @@ function render() {
   $("#submit").textContent = H.dances && cs.length && needs && !allDone() ? "Submit (" + H.dances.filter((_, i) => danceDone(i)).length + "/" + H.dances.length + ")" : !cs.length ? "Submit scores" : "Submit";
   renderWarn();
   $("#clearAll").disabled = !needs;
+  fitScreen();
+}
+// Drafts saved before champ/scholarship heats were split by event used the old category name ("Closed").
+function migrateDraft(dr) {
+  const lg = H && H.legacyCats; if (!dr || !lg) return dr;
+  for (const [old, ev] of Object.entries(lg)) if (dr[old] && !dr[ev]) { dr[ev] = dr[old]; delete dr[old]; }
+  return dr;
 }
 function saveDraft() { localStorage.setItem(dKey(), JSON.stringify(draft)); }
 $("#cats").onclick = (e) => {
@@ -338,5 +445,126 @@ $("#code").onkeydown = (e) => { if (e.key === "Enter") $("#go").click(); };
 $("#out").onclick = () => { if (!confirm("Sign out of judging on this phone?")) return; localStorage.removeItem("judgeCode"); code = null; H = null; show(); };
 const saved = urlCode || localStorage.getItem("judgeCode");
 if (saved) signIn(saved); else { show(); Live.start(); } // the floor row (and its schedule pill) shows before sign-in too
+</script>
+<script>
+// Fit the whole heat on one screen (portrait first; landscape too when it can be done without cramping).
+function fitScreen() {
+  const body = document.body, root = document.documentElement;
+  const CLS = ["fit1", "fit2", "fitg", "fitr", "fitc2", "fitc3", "fitm"];
+  const VARS = ["--gcols", "--ggap", "--th", "--tfs", "--rh", "--rgap", "--rnfs", "--nmfs", "--bd"];
+  const reset = () => { CLS.forEach((c) => body.classList.remove(c)); VARS.forEach((v) => root.style.removeProperty(v)); };
+  reset();
+  const main = $("#main");
+  if (!main || main.classList.contains("hidden") || !H) return;
+  const ih = window.innerHeight, over = () => root.scrollHeight - ih;
+  if (over() <= 0) return;
+  body.classList.add("fit1");
+  if (over() <= 0) return;
+  const wide = window.innerWidth >= 700;
+  const grids = [...document.querySelectorAll("#cats .grid")].filter((g) => g.querySelector(".tile"));
+  if (grids.length) {
+    const gap = wide ? 12 : 8;
+    // Space left under the categories (the Next dance button etc.), and the bottom bar.
+    const below = () => {
+      const wrap = $(".wrap"), cs = getComputedStyle(wrap);
+      const bar = $("#bar").classList.contains("hidden") ? 0 : $("#bar").getBoundingClientRect().height;
+      return Math.max(parseFloat(cs.paddingBottom) || 0, bar);
+    };
+    const plan = (availH) => {
+      let best = null;
+      for (let c = 1; c <= 10; c++) {
+        let rows = 0, size = 1e9;
+        for (const g of grids) {
+          const n = g.querySelectorAll(".tile").length, w = g.clientWidth, cc = Math.min(c, n);
+          rows += Math.ceil(n / cc);
+          size = Math.min(size, (w - gap * (cc - 1)) / cc);
+        }
+        const gaps = grids.reduce((acc, g) => { const n = g.querySelectorAll(".tile").length, cc = Math.min(c, n); return acc + gap * (Math.ceil(n / cc) - 1); }, 0);
+        size = Math.min(size, (availH - gaps) / Math.max(1, rows));
+        if (!best || size > best.size + 0.5) best = { c, size };
+      }
+      const cols = grids.map((g) => ({ c: Math.min(best.c, g.querySelectorAll(".tile").length) }));
+      return { size: best.size, cols };
+    };
+    const applySize = (size, cols) => {
+      grids.forEach((g, i) => g.style.setProperty("--gc", cols[i].c));
+      root.style.setProperty("--ggap", gap + "px");
+      root.style.setProperty("--th", size + "px");
+      root.style.setProperty("--tfs", Math.max(16, Math.round(size * 0.44)) + "px");
+    };
+    const solve = () => {
+      const catsTop = $("#cats").getBoundingClientRect().top + window.scrollY;
+      const gridsH = grids.reduce((a, g) => a + g.getBoundingClientRect().height, 0);
+      const fixed = $("#cats").getBoundingClientRect().bottom + window.scrollY - catsTop - gridsH;
+      const availH = ih - catsTop - fixed - below() - 2;
+      let size = 400;
+      return plan(availH);
+    };
+    body.classList.add("fitg");
+    let r = solve();
+    if (r.size < 44) { body.classList.add("fit2"); r = solve(); }
+    let size = Math.max(40, Math.floor(r.size));
+    applySize(size, r.cols);
+    for (let k = 0; k < 6 && over() > 0 && size > 40; k++) { size = Math.max(40, size - Math.max(1, Math.ceil(over() / 2))); applySize(size, r.cols); }
+    if (over() > 0 && !body.classList.contains("fit2")) {
+      body.classList.add("fit2"); r = solve(); size = Math.max(40, Math.floor(r.size)); applySize(size, r.cols);
+      for (let k = 0; k < 6 && over() > 0 && size > 40; k++) { size = Math.max(40, size - Math.max(1, Math.ceil(over() / 2))); applySize(size, r.cols); }
+    }
+    return;
+  }
+  // Lists: finals with names, list recalls. Compact rows sized to the space left; more columns when rows would get too small.
+  const rows = [...document.querySelectorAll("#cats .cp:not(.st)")];
+  if (!rows.length) return;
+  const cats = [...document.querySelectorAll("#cats .cat")];
+  body.classList.add("fitr");
+  const gap = wide ? 6 : 4;
+  const apply = (rh) => {
+    root.style.setProperty("--rh", rh + "px");
+    root.style.setProperty("--rgap", gap + "px");
+    root.style.setProperty("--rnfs", Math.max(17, Math.min(wide ? 37 : 26, Math.round(rh * 0.46))) + "px");
+    root.style.setProperty("--nmfs", Math.max(12, Math.min(wide ? 21 : 15, Math.round(rh * 0.3))) + "px");
+    root.style.setProperty("--bd", Math.max(26, Math.min(wide ? 66 : 46, Math.round(rh - 10))) + "px");
+  };
+  const below = () => {
+    const wrap = $(".wrap"), cs = getComputedStyle(wrap);
+    const bar = $("#bar").classList.contains("hidden") ? 0 : $("#bar").getBoundingClientRect().height;
+    return Math.max(parseFloat(cs.paddingBottom) || 0, bar);
+  };
+  const lines = (ncol) => cats.reduce((a, c) => a + Math.ceil(c.querySelectorAll(".cp:not(.st)").length / ncol), 0);
+  const compute = (ncol) => {
+    const catsTop = $("#cats").getBoundingClientRect().top + window.scrollY;
+    const rowsH = rows.reduce((a, e) => a + e.getBoundingClientRect().height + (parseFloat(getComputedStyle(e).marginTop) || 0), 0);
+    const fixed = $("#cats").getBoundingClientRect().bottom + window.scrollY - catsTop - rowsH;
+    const avail = ih - catsTop - fixed - below() - 2;
+    const L = lines(ncol);
+    return Math.floor(avail / Math.max(1, L)) - gap;
+  };
+  const setCols = (ncol) => { body.classList.remove("fitc2", "fitc3"); if (ncol > 1) body.classList.add("fitc" + ncol); };
+  const minRow = 44, maxRow = wide ? 96 : 72;
+  const attempt = (ncol) => { setCols(ncol); apply(60); return compute(ncol); };
+  // Prefer one column; use more columns only if one column would push rows under ~52px.
+  let ncol = 1, rh = attempt(1);
+  if (rh < 56) { body.classList.add("fit2"); rh = attempt(1); }
+  const maxCols = !wide ? 1 : window.innerWidth > window.innerHeight ? 3 : 2;
+  const multiOK = !(wide && window.innerHeight >= window.innerWidth);
+  while (multiOK && rh < 52 && ncol < maxCols && cats.every((c) => !c.querySelector(".srow,.scp,.addsc"))) { ncol++; const t = attempt(ncol); if (t > rh) rh = t; else { ncol--; setCols(ncol); break; } }
+  let h = Math.max(40, Math.min(maxRow, rh));
+  apply(h);
+  for (let k = 0; k < 6 && over() > 0 && h > 40; k++) { h = Math.max(40, h - Math.max(1, Math.ceil(over() / Math.max(1, lines(ncol))))); apply(h); }
+  if (over() > 0 && !body.classList.contains("fit2")) {
+    body.classList.add("fit2");
+    rh = compute(ncol); h = Math.max(40, Math.min(maxRow, rh)); apply(h);
+    for (let k = 0; k < 6 && over() > 0 && h > 40; k++) { h = Math.max(40, h - Math.max(1, Math.ceil(over() / Math.max(1, lines(ncol))))); apply(h); }
+  }
+
+  if (over() > 0 && cats.length > 1) {
+    body.classList.add("fitm");
+    rh = compute(ncol); h = Math.max(40, Math.min(maxRow, rh)); apply(h);
+    for (let k = 0; k < 6 && over() > 0 && h > 40; k++) { h = Math.max(40, h - Math.max(1, Math.ceil(over() / Math.max(1, lines(ncol))))); apply(h); }
+  }}
+let fitRAF = 0;
+function scheduleFit() { cancelAnimationFrame(fitRAF); fitRAF = requestAnimationFrame(() => fitScreen()); }
+window.addEventListener("resize", scheduleFit);
+window.addEventListener("orientationchange", scheduleFit);
 </script>
 </body></html>
