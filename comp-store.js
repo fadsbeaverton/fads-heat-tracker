@@ -123,6 +123,7 @@ function deleteBreak(d, body) {
 }
 
 const RECALLS = require("./recalls");
+const JUDGING = require("./judging");
 let lastRecallMap = null; // old n -> new n, set only on the boot that inserted the recalls (server remaps its saved floor with it)
 function load() {
   const d = migrateBreaks(loadRaw());
@@ -391,8 +392,13 @@ function updateHeat(d, b) {
   if (b.level != null) h.level = String(b.level).trim();
   if (b.time != null) { h.time = String(b.time).trim(); stamp(h); }
   if (b.round != null) { // judging round: Final (default) or Semifinal with N couples to recall
-    if (b.round === "semi") h.round = { type: "semi", recall: Math.max(1, Math.min(999, parseInt(b.recall, 10) || 6)) };
-    else delete h.round;
+    if (b.round === "semi") { h.round = { type: "semi", recall: Math.max(1, Math.min(999, parseInt(b.recall, 10) || 6)) }; delete h.roundFinal; }
+    else if (b.round === "final" && JUDGING.autoStage(h)) { delete h.round; h.roundFinal = true; } // override an automatic recall round
+    else if (b.round === "auto") { delete h.round; delete h.roundFinal; } // back to automatic (from the style / label)
+    else { delete h.round; delete h.roundFinal; }
+  }
+  if (b.scores != null) { // proficiency scores (90–99): "on" every couple, "off" none, anything else Auto (solos, proficiency events, optional for a lone couple)
+    if (b.scores === "on" || b.scores === "off") h.scores = b.scores; else delete h.scores;
   }
   return h;
 }

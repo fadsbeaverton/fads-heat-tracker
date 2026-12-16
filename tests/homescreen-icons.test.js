@@ -76,12 +76,30 @@ const hasPin = (s) => /start_url[^"]*["'][^"']*(pin=|\/\d{3,6}\b)/i.test(String(
   assert.ok(!hasPin(admin.text) && !hasPin(setup.text));
   ok("admin icon/name; public manifest starts at /admin with no PIN");
 
+  // Judge: public manifest, start at /judge (no code in the URL), gavel icons
+  const judge = await get("/judge");
+  assert.strictEqual(judge.s, 200);
+  assert.ok(/rel="icon" href="\/icon-judge-v1-192\.png/.test(judge.text), "judge favicon is the gavel");
+  assert.ok(/apple-touch-icon" href="\/icon-judge-v1-180\.png/.test(judge.text), "judge home-screen icon is the gavel");
+  assert.ok(/apple-mobile-web-app-title" content="Judge"/.test(judge.text));
+  assert.ok(/rel="manifest" href="\/judge\.webmanifest/.test(judge.text));
+  assert.ok(/background:url\(\/logo-bg\.png\)/.test(judge.text), "judge background stays the dancers logo");
+  assert.ok(!/gavel\.svg/.test(judge.text));
+  const jm = await get("/judge.webmanifest");
+  assert.strictEqual(jm.s, 200);
+  assert.strictEqual(jm.j.short_name, "Judge");
+  assert.strictEqual(jm.j.start_url, "/judge");
+  assert.ok(jm.j.icons.every((i) => /icon-judge-v1-/.test(i.src)));
+  assert.ok(!hasPin(JSON.stringify(jm.j)) && !/code=/i.test(jm.j.start_url));
+  ok("judge has its own gavel icon/name and manifest starting at /judge with no code");
+
   // icon files exist and are PNG
   for (const p of [
     "/icon-192.png", "/icon-512.png",
     "/icon-staff-v3-180.png", "/icon-staff-v3-192.png", "/icon-staff-v3-512.png",
     "/icon-admin-v2-180.png", "/icon-admin-v2-192.png", "/icon-admin-v2-512.png",
     "/icon-emcee-v2-180.png", "/icon-emcee-v2-192.png", "/icon-emcee-v2-512.png",
+    "/icon-judge-v1-180.png", "/icon-judge-v1-192.png", "/icon-judge-v1-512.png",
   ]) {
     const r = await get(p);
     assert.strictEqual(r.s, 200, p);

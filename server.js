@@ -2,6 +2,7 @@
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto"), zlib = require("zlib");
 const store = require("./comp-store");
 const judging = require("./judging");
+const JudgeChecks = require("./public/judge-checks.js");
 const A = require("./alerts");
 const PUSH = require("./push");
 const STUDIO = require("./studio");
@@ -25,6 +26,7 @@ if (state.dataVersion == null) state.dataVersion = 1;
 if (!Array.isArray(state.announcements)) state.announcements = state.announcement ? [{ id: String(state.announcedAt || Date.now()), text: state.announcement, at: state.announcedAt || Date.now() }] : [];
 const save = () => fs.writeFile(STATE_FILE, JSON.stringify(state), () => {});
 // Judge marks: { "<heat>:<final|semi>": { n, round, judges: { <judgeId>: { submitted, at, cats: { <category>: { places: [nums] } | { recalls: [nums] } } } } } }
+// A category may also carry proficiency scores { scores: { <num>: 90–99 } } next to its places/recalls (or alone for a single couple or a solo).
 // Kept in marks.json next to state.json. Like state.json this is wiped when a free Render instance sleeps or redeploys,
 // so staff can download a backup and judges' phones re-send their own submitted marks when they reconnect.
 const MARKS_FILE = path.join(__dirname, "marks.json");
@@ -47,9 +49,21 @@ const heatN = (n) => DATA.heats.find((h) => h.n === parseInt(n, 10)) || null;
 // Validate a judge's marks against the heat's categories; returns cleaned cats or throws.
 function cleanMarks(h, cats, final) {
   const round = judging.roundOf(h), out = {};
-  for (const c of judging.categories(DATA, h)) {
-    if (c.couples.length < 2) continue;
+  for (const c of judging.judgeCats(DATA, h)) {
     const nums = c.couples.map((x) => x.num), m = (cats || {})[c.key] || {};
+    let sc = null; // proficiency scores: whole numbers 90–99 for couples in this category
+    if (c.scores) {
+      sc = {};
+      const src = m.scores && typeof m.scores === "object" ? m.scores : {};
+      for (const [num, v] of Object.entries(src)) {
+        if (!nums.includes(String(num)) || v === "" || v == null) continue;
+        if (!JudgeChecks.isScore(v)) throw new Error("Scores are whole numbers from 90 to 99 (#" + num + " in " + c.key + ")");
+        sc[num] = Number(v);
+      }
+      if (final && c.scores === "required") { const miss = nums.filter((x) => sc[x] == null); if (miss.length) throw new Error("Give every couple a score in " + c.key + " (missing #" + miss.join(", #") + ")"); }
+      if (!Object.keys(sc).length) sc = null;
+    }
+    if (c.couples.length < 2) { if (sc) out[c.key] = { scores: sc }; continue; }
     const dances = judging.dancesOf(h);
     if (dances) { // multi-dance heat: one set of marks per dance
       const src = m.dances || {}, per = {};
@@ -63,6 +77,7 @@ function cleanMarks(h, cats, final) {
         }
       }
       out[c.key] = { dances: per };
+      if (sc) out[c.key].scores = sc;
       continue;
     }
     if (round.type === "semi") {
@@ -73,6 +88,7 @@ function cleanMarks(h, cats, final) {
       if (final && pl.length !== nums.length) throw new Error(`Place every couple in ${c.key} (${pl.length} of ${nums.length})`);
       out[c.key] = { places: pl };
     }
+    if (sc) out[c.key].scores = sc;
   }
   return out;
 }
@@ -80,7 +96,7 @@ function judgeHeat(j, h) {
   const rec = MARKS[judging.roundKey(h)];
   const mine = rec && rec.judges && rec.judges[j.id];
   return { n: h.n, dance: h.dance, label: judging.danceLabel(h), dances: judging.dancesOf(h), style: h.style, time: h.time, day: h.day, round: judging.roundOf(h), key: judging.roundKey(h), total: DATA.heats.length,
-    cats: judging.categories(DATA, h), mine: mine ? { submitted: !!mine.submitted, at: mine.at, cats: mine.cats } : null };
+    multi: judging.multiDanceOf(DATA, h), cats: judging.judgeCats(DATA, h), scratched: judging.scratchedNums(h), mine: mine ? { submitted: !!mine.submitted, at: mine.at, cats: mine.cats } : null };
 }
 
 // Public data: the heat program only (no students, no entries, no codes). Full data needs the staff PIN.
@@ -577,7 +593,7 @@ function studioPayload() {
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   const p = url.pathname;
-  if (p === "/api/data") return json(res, 200, isStaff(req, url) ? { ...DATA, breaks: (DATA.breaks || []).map((b) => ({ ...b, title: store.breakTitle(b), head: store.breakHead(b), icon: store.breakIcon(b), name: store.breakLabel(b) })) } : PUBLIC_DATA); // full list + codes only with staff PIN
+  if (p === "/api/data") return json(res, 200, isStaff(req, url) ? { ...DATA, heats: DATA.heats.map((h) => ({ ...h, jr: judging.roundOf(h) })), breaks: (DATA.breaks || []).map((b) => ({ ...b, title: store.breakTitle(b), head: store.breakHead(b), icon: store.breakIcon(b), name: store.breakLabel(b) })) } : PUBLIC_DATA); // full list + codes only with staff PIN
   if (p === "/api/state" && req.method === "GET") return json(res, 200, pub());
   if (p === "/api/me") {
     const ip = ipOf(req), b = bad.get(ip);
@@ -816,7 +832,18 @@ http.createServer(async (req, res) => {
       rows.push({ key, n: rec.n, round: rec.round, dance: h ? h.dance : "", submitted: sub, of: J, current: !!h && judging.roundKey(h) === key });
     }
     rows.sort((a, b) => a.n - b.n);
-    return json(res, 200, { judges: (DATA.judges || []).map((j) => ({ id: j.id, name: j.name })), heats: rows });
+    // Heats that need the chairman's attention: judged heats (and semifinals set up in Setup) with problems.
+    // "Waiting on judges" only counts once the floor has moved past the heat.
+    const seen = new Set(), attention = [];
+    const cand = Object.values(MARKS).map((rec) => heatN(rec.n)).concat(DATA.heats.filter((h) => h.round && h.round.type === "semi"));
+    for (const h of cand) {
+      if (!h || seen.has(h.n)) continue; seen.add(h.n);
+      const r = judging.heatResult(DATA, h, MARKS[judging.roundKey(h)]);
+      const ps = r.problems.filter((p) => p.type !== "waiting" || h.n < state.currentHeat);
+      if (ps.length) attention.push({ n: h.n, count: ps.length, first: ps[0].text });
+    }
+    attention.sort((a, b) => a.n - b.n);
+    return json(res, 200, { judges: (DATA.judges || []).map((j) => ({ id: j.id, name: j.name })), heats: rows, attention });
   }
   if (p === "/api/results/overall" && req.method === "GET") { // championships / scholarships: most 1sts, then 2nds…
     if (!isStaff(req, url)) return json(res, 401, { error: "Wrong PIN" });
@@ -864,8 +891,10 @@ http.createServer(async (req, res) => {
           }
           if (v.places) v.places.forEach((num, i) => lines.push(["mark", rec.n, h && h.dance, rec.round && rec.round.type, cat, jn.get(jid) || jid, num, i + 1, "", m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(",")));
           if (v.recalls) v.recalls.forEach((num) => lines.push(["mark", rec.n, h && h.dance, "semi", cat, jn.get(jid) || jid, num, "X", "", m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(",")));
+          if (v.scores) for (const [num, sv] of Object.entries(v.scores)) lines.push(["score", rec.n, h && h.dance, rec.round && rec.round.type, cat, jn.get(jid) || jid, num, sv, JudgeChecks.band(sv), m.submitted ? new Date(m.at).toISOString() : "unlocked"].map(q).join(","));
         }
         if (h && judging.roundKey(h) === key) for (const c of judging.heatResult(DATA, h, rec).cats) {
+          if (c.scores) c.scores.forEach((r) => { if (r.avg != null) lines.push(["score-avg", rec.n, h.dance, rec.round && rec.round.type, c.key, r.n + " judges", r.num, r.avg, r.band, ""].map(q).join(",")); });
           if (c.multi) for (const pd of c.dances) {
             if (pd.result) pd.result.forEach((r) => lines.push(["result", rec.n, pd.dance, "final", c.key, "", r.num, "", r.place, ""].map(q).join(",")));
             if (pd.recall) pd.recall.rows.forEach((r) => lines.push(["result", rec.n, pd.dance, "semi", c.key, "", r.num, r.marks, r.recalled ? "recall" : r.tieAtCut ? "tie at cutoff" : "", ""].map(q).join(",")));

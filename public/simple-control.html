@@ -102,6 +102,15 @@ table.mk th{font-size:12px;color:var(--mut);font-weight:700}
 table.mk td.cn{text-align:left;font-weight:800}table.mk td.cn small{display:block;font-weight:400;color:var(--mut);font-size:12px;max-width:140px;overflow:hidden;text-overflow:ellipsis}
 table.mk td.pl{font-weight:800;font-size:16px}table.mk tr.rec td.pl{color:var(--ink)}table.mk tr.tie td{background:#f6f6f6}
 .rnote{font-size:13px;color:var(--mut);margin-top:6px}
+.prob{border:2px solid var(--ink);border-radius:16px;padding:10px 14px;margin:10px 0;background:#f6f6f6}
+.prob .pt{font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.04em;display:flex;justify-content:space-between}
+.prob ul{margin:6px 0 0;padding-left:18px;font-size:15px}.prob li{margin:4px 0}
+.prob .pn{font-size:12px;color:var(--mut);margin-top:6px}
+.attn{border:2px solid var(--ink);border-radius:16px;padding:10px 12px;margin:6px 0 10px}.attn b{display:block;margin-bottom:8px}
+.attn.ok{border-color:var(--line);color:var(--mut);font-size:14px;padding:8px 12px}
+.chips button.act{background:var(--ink);border-color:var(--ink);color:#fff}
+table.mk td.avg{font-weight:800;font-size:16px}table.mk.sc{table-layout:fixed}table.mk.sc td.avg,table.mk.sc th.avg{width:34%;white-space:normal}table.mk td.avg small{display:block;font-size:11px;font-weight:600;color:var(--mut);white-space:normal;line-height:13px;overflow-wrap:anywhere}table.mk.sc td.avg,table.mk.sc th.avg{width:27%}table.mk.sc th.cn,table.mk.sc td.cn{width:32%}table.mk.sc td.cn small{max-width:none;white-space:normal;overflow-wrap:break-word}
+.sct{margin-top:10px}.sct .lbl3{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:2px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;color:var(--ink)}.chips button.ok{border-color:var(--ink)}
 .bk{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.bk a,.bk label{flex:1;text-align:center;padding:12px 10px;border:2px solid var(--line);border-radius:14px;font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;cursor:pointer;background:#fff}
 .ov .ovp{font-size:14px;margin:0 0 8px}.ov .ovp.ok{font-weight:700}
@@ -162,6 +171,7 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
   <div id="panelRes" class="res hidden">
     <div class="rnav"><button type="button" id="rPrev" aria-label="Previous heat">◀</button><div class="ri"><div class="rh" id="rHeat">Heat –</div><div class="rs" id="rSub"></div></div><button type="button" id="rNext" aria-label="Next heat">▶</button></div>
     <div class="rfl" id="rFloor"></div>
+    <div id="rAttn"></div>
     <div id="rBody"></div>
     <div class="ann" style="margin-top:22px"><div class="lbl2">Championships &amp; scholarships · overall</div><div id="rOverall"></div></div>
     <div class="ann" style="margin-top:22px"><div class="lbl2">Heats with marks</div><div class="chips" id="rChips"></div></div>
@@ -779,6 +789,15 @@ const Results = (function () {
     }).join("");
     return out;
   }
+  // Proficiency scores (90–99): each judge's score, the average and its band.
+  function scoresTable(c, r) {
+    const rows = c.scores || []; if (!rows.length) return "";
+    const ids = r.judges.filter((j) => rows.some((x) => x.byJudge[j.id] != null)).map((j) => j.id);
+    if (!ids.length) return '<div class="sct"><div class="lbl3">Scores 90–99</div><div class="rnote">No scores yet' + (c.scoreRule === "optional" ? " (optional for a couple alone in its category)" : "") + ".</div></div>";
+    return '<div class="sct"><div class="lbl3">Scores 90–99</div><div class="tw"><table class="mk sc"><tr><th class="cn" style="text-align:left">#</th>' + ids.map((id) => "<th>" + esc(r.jab.get(id) || id) + "</th>").join("") + '<th class="avg">Avg</th></tr>' +
+      rows.map((x) => '<tr><td class="cn">' + esc(x.num) + "<small>" + who2(x) + "</small></td>" + ids.map((id) => "<td>" + (x.byJudge[id] != null ? x.byJudge[id] : "") + "</td>").join("") + '<td class="avg">' + (x.avg == null ? "–" : x.avg.toFixed(1)) + "<small>" + esc(x.band || "") + "</small></td></tr>").join("") +
+      '</table></div><div class="rnote">Average of the judges’ scores. 90–93 Room for Improvement · 94–96 Well Done · 97–99 Excellent.</div></div>';
+  }
   function render(r, sum, ov) {
     const jn = new Map(r.judges.map((j, i) => [j.id, { ...j, ab: "J" + (i + 1) }]));
     $("#rHeat").textContent = "Heat " + r.n;
@@ -788,17 +807,19 @@ const Results = (function () {
     $("#rFloor").innerHTML = r.n === floorN ? "On the floor now" : `Floor is on Heat ${floorN} <button type="button" id="rToFloor">Go to floor</button>`;
     let h = "";
     if (!r.judges.length) h += '<p class="hint">No judges yet. Add them in Setup → Judges.</p>';
-    else if (!r.contested) h += '<p class="hint">No category in this heat has more than one couple, so no marks are needed.</p>';
+    else if (!r.needsMarks && !r.judges.some((j) => j.submitted)) h += r.scored ? '<p class="hint">No placing needed. Judges can add optional scores (90–99) for a couple alone in its category.</p>' : '<p class="hint">No category in this heat has more than one couple, so no marks are needed.</p>';
     else {
-      h += r.outstanding.length ? `<div class="wait">Waiting on ${r.outstanding.length} of ${r.judges.length}: ${r.outstanding.map(esc).join(", ")}</div>` : `<div class="wait ok">✓ All ${r.judges.length} judges submitted</div>`;
+      const ps = r.problems || [];
+      if (ps.length) h += `<div class="prob"><div class="pt"><span>Problems · Heat ${r.n}</span><span>${ps.length}</span></div><ul>${ps.map((p) => "<li>" + esc(p.text) + "</li>").join("")}</ul><div class="pn">For the Chairman of Adjudicators. Unlock a judge below to let them fix their marks.</div></div>`;
+      if (!ps.some((p) => p.type === "waiting")) h += r.outstanding.length ? `<div class="wait">Waiting on ${r.outstanding.length} of ${r.judges.length}: ${r.outstanding.map(esc).join(", ")}</div>` : `<div class="wait ok">✓ All ${r.judges.length} judges submitted${ps.length ? "" : " · no problems"}</div>`;
       h += '<div class="jst">' + r.judges.map((j, i) => `<span class="jchip${j.submitted ? " ok" : ""}"><span class="jn">J${i + 1} ${esc(j.name)}${j.submitted ? " ✓" : ""}</span>${j.submitted ? `<button type="button" data-unlock="${esc(j.id)}">Unlock</button>` : ""}</span>`).join("") + "</div>";
     }
     const inEv = ((ov && ov.events) || []).filter((ev) => ev.heats.includes(r.n));
     if (inEv.length) h += `<div class="rnote" style="margin:0 0 6px">Part of <b>${inEv.map((ev) => esc(ev.name)).join(", ")}</b> · overall below</div>`;
     for (const c of r.cats) {
       const who = (x) => esc([x.lead, x.follow].filter(Boolean).join(" & "));
-      if (!c.contested) { h += `<div class="rcat"><div class="ct"><span>${esc(c.key)}</span><span>uncontested</span></div><div class="rnote">#${esc(c.couples[0].num)} ${who(c.couples[0])} · 1st</div></div>`; continue; }
-      if (c.multi) { h += `<div class="rcat ov"><div class="ct"><span>${esc(c.key)}</span><span>${c.couples.length} couples · ${c.dances.length} dances</span></div>${multiCat(c, r)}</div>`; continue; }
+      if (!c.contested) { h += `<div class="rcat"><div class="ct"><span>${esc(c.key)}</span><span>uncontested</span></div><div class="rnote">#${esc(c.couples[0].num)} ${who(c.couples[0])} · 1st</div>${scoresTable(c, r)}</div>`; continue; }
+      if (c.multi) { h += `<div class="rcat ov"><div class="ct"><span>${esc(c.key)}</span><span>${c.couples.length} couples · ${c.dances.length} dances</span></div>${multiCat(c, r)}${scoresTable(c, r)}</div>`; continue; }
       const jids = Object.keys(c.marks || {});
       const byNum = new Map(c.couples.map((x) => [x.num, x]));
       const head = `<tr><th style="text-align:left">#</th>${jids.map((id) => `<th title="${esc((jn.get(id) || {}).name || id)}">${esc((jn.get(id) || {}).ab || id)}</th>`).join("")}<th>${c.recall ? "Total" : "Place"}</th></tr>`;
@@ -809,11 +830,14 @@ const Results = (function () {
         rows = (c.result || []).map((x) => `<tr><td class="cn">${esc(x.num)}<small>${who(byNum.get(x.num) || {})}</small></td>${jids.map((id) => { const i = (c.marks[id] || []).indexOf(x.num); return `<td>${i >= 0 ? i + 1 : ""}</td>`; }).join("")}<td class="pl" title="${esc(x.detail || "")}">${jids.length ? ord(x.place) : "–"}</td></tr>`).join("");
       }
       const note = !jids.length ? "No marks yet." : c.recall ? (c.recall.tie ? `Tie at the cutoff for ${c.recall.target} recalls (${c.recall.cutMarks} marks). Decide who goes through.` : `Top ${c.recall.target} recalled.`) + (r.outstanding.length ? " Provisional." : "") : (r.outstanding.length ? "Provisional: " + jids.length + " of " + r.judges.length + " judges. " : "") + "Skating system (rules 5–8).";
-      h += `<div class="rcat"><div class="ct"><span>${esc(c.key)}</span><span>${c.couples.length} couples</span></div><div class="tw"><table class="mk">${head}${rows}</table></div><div class="rnote">${esc(note)}</div></div>`;
+      h += `<div class="rcat"><div class="ct"><span>${esc(c.key)}</span><span>${c.couples.length} couples</span></div><div class="tw"><table class="mk">${head}${rows}</table></div><div class="rnote">${esc(note)}</div>${scoresTable(c, r)}</div>`;
     }
     const sig = JSON.stringify(r) + JSON.stringify(sum) + JSON.stringify(ov);
     if (sig === lastSig) return; lastSig = sig;
     $("#rBody").innerHTML = h;
+    const at = (sum && sum.attention) || [];
+    $("#rAttn").innerHTML = at.length ? '<div class="attn"><b>' + at.length + " heat" + (at.length === 1 ? " needs" : "s need") + ' attention</b><div class="chips">' + at.map((a) => '<button type="button" data-n="' + a.n + '" class="' + (a.n === r.n ? "act" : "") + '" title="' + esc(a.first) + '">Heat ' + a.n + " · " + a.count + "</button>").join("") + "</div></div>"
+      : ((sum && sum.heats) || []).length ? '<div class="attn ok">✓ No problems in judged heats</div>' : "";
     $("#rOverall").innerHTML = renderOverall(ov);
     const rows = (sum && sum.heats) || [];
     $("#rChips").innerHTML = rows.length ? rows.map((x) => `<button type="button" data-n="${x.n}" class="${x.submitted >= x.of && x.of ? "ok" : ""}">${x.n}${x.round && x.round.type === "semi" ? " semi" : ""} · ${x.submitted}/${x.of}${x.current ? "" : " (old round)"}</button>`).join("") : '<span class="hint">None yet.</span>';
@@ -822,6 +846,7 @@ const Results = (function () {
   $("#rPrev").onclick = () => viewN > 1 && go(viewN - 1);
   $("#rNext").onclick = () => viewN < total && go(viewN + 1);
   $("#rFloor").onclick = (e) => { if (e.target.id === "rToFloor") go(floorN); };
+  $("#rAttn").onclick = (e) => { const b = e.target.closest("[data-n]"); if (b) go(+b.dataset.n); };
   $("#rChips").onclick = (e) => { const b = e.target.closest("[data-n]"); if (b) go(+b.dataset.n); };
   $("#rOverall").onclick = (e) => { const b = e.target.closest("[data-n]"); if (b) { go(+b.dataset.n); scrollTo({ top: 0, behavior: "smooth" }); } };
   $("#rBody").onclick = async (e) => {

@@ -2,6 +2,7 @@
 // Pure functions over comp data + marks so they can be tested on their own.
 
 const Dances = require("./public/dances.js");
+const Checks = require("./public/judge-checks.js");
 // A championship / scholarship is one heat whose name lists its dances, e.g. "Smooth Championship (W, T, F)". Everyone in a category dances all of them.
 function dancesOf(h) { const p = Dances.parse(h.dance) || Dances.parse(h.name || h.title || ""); return p ? p.dances.map((d) => d.name) : null; }
 const danceLabel = (h) => Dances.label(h.dance);
@@ -44,7 +45,87 @@ function categories(d, h) {
   for (const c of out) c.couples.sort((a, b) => (parseFloat(a.num) || 0) - (parseFloat(b.num) || 0) || String(a.num).localeCompare(String(b.num)));
   return out;
 }
-const roundOf = (h) => (h.round && h.round.type === "semi") ? { type: "semi", recall: Math.max(1, parseInt(h.round.recall, 10) || 1) } : { type: "final" };
+// Proficiency scores (NDCA 90–99). Which heats get them:
+// - Setup can force a heat on (h.scores = "on": every couple gets a required score) or off (h.scores = "off").
+// - Otherwise ("Auto"): solos and formations (heat label "Solo …" or the dance says Solo / Formation) and events named "Proficiency"
+//   need a score from every judge for every couple; in other single-dance heats a couple alone in its category may get an
+//   optional score (their 1st is automatic). Multi-dance heats (championships, scholarships) get none in Auto.
+const isSolo = (h) => /^solo\b/i.test(String(h.label || "")) || /\b(solo|formation)\b/i.test(String(h.dance || ""));
+const isProficiencyName = (h) => /\bproficien/i.test([h.dance, h.style, h.level, h.name, h.title].filter(Boolean).join(" "));
+function scoreModeOf(h) {
+  if (h.scores === "on") return "all";
+  if (h.scores === "off") return "none";
+  if (isSolo(h) || isProficiencyName(h)) return "all";
+  if (dancesOf(h)) return "none";
+  return "single";
+}
+// A category's score rule: "required", "optional" or null.
+function catScores(h, c) { const m = scoreModeOf(h); return m === "all" ? "required" : (m === "single" && c.couples.length === 1) ? "optional" : null; }
+// Categories as judges see them: categories() plus each one's score rule.
+const judgeCats = (d, h) => categories(d, h).map((c) => ({ ...c, scores: catScores(h, c) }));
+const scratchedNums = (h) => (h.entries || []).filter((e) => e.scratched === true).map(coupleNum);
+// Each judge's score per couple, the average and its band label.
+function scoreRows(c, byJ, submitted) {
+  return c.couples.map((x) => {
+    const by = {};
+    for (const j of submitted) { const v = (((byJ[j.id].cats || {})[c.key] || {}).scores || {})[x.num]; if (Checks.isScore(v)) by[j.id] = Number(v); }
+    const a = Checks.average(Object.values(by));
+    return { num: x.num, lead: x.lead, follow: x.follow, byJudge: by, avg: a ? a.avg : null, band: a ? a.band : "", n: a ? a.n : 0 };
+  });
+}
+
+// Which multi-dance event a heat belongs to, for the judge page's number grid (multi-dance recall rounds only).
+// 1) one heat whose name lists its dances, e.g. "Smooth Championship (W, T, F)": dances are tabs inside the heat;
+// 2) a heat grouped in Setup (d.multis = [{ name, heats }]): each dance is its own heat;
+// 3) otherwise a run of 2+ neighbouring heats (within 3 numbers) that are separate dances of one family and are either
+//    named Championship / Scholarship, or are recall rounds ("Semi-final Round", "Quarter-final Round" in the style).
+//    Recall spots inserted between the dances are skipped. Returns { name, dances: [names], index } or null.
+const isRecallStyle = (h) => /\b(semi[- ]?final|quarter[- ]?final)\b/i.test(String(h.style || ""));
+function multiDanceOf(d, h) {
+  const ds = dancesOf(h);
+  if (ds) return { name: String(h.label || "").split(" · ")[0] || h.dance, dances: ds, index: null, how: "heat" };
+  const g = (d.multis || []).find((m) => (m.heats || []).includes(h.n));
+  const hm = heatMap(d);
+  if (g) { const hs = (g.heats || []).filter((n) => hm.has(n)); return { name: g.name, dances: hs.map((n) => hm.get(n).dance), index: hs.indexOf(h.n) + 1, how: "group" }; }
+  if (h.recall || !familyOf(h.dance)) return null;
+  const H = (d.heats || []).filter((x) => !x.recall).slice().sort((a, b) => a.n - b.n);
+  const i = H.findIndex((x) => x.n === h.n); if (i < 0) return null;
+  const fam = familyOf(h.dance), day = h.day || "";
+  const fits = (x) => !dancesOf(x) && familyOf(x.dance) === fam && (x.day || "") === day && (/champ|scholar/i.test([x.dance, x.style].join(" ")) || isRecallStyle(x));
+  if (!fits(h)) return null;
+  let a = i, b = i;
+  // step over heats that don't fit (e.g. the other ballroom's heats, listed between split-floor heats) if the next fit is close
+  const prevFit = (k) => { for (let q = k - 1; q >= 0 && H[q].n >= H[k].n - 3; q--) if (fits(H[q])) return q; return -1; };
+  const nextFit = (k) => { for (let q = k + 1; q < H.length && H[q].n <= H[k].n + 3; q++) if (fits(H[q])) return q; return -1; };
+  for (let q = prevFit(a); q >= 0; q = prevFit(a)) a = q;
+  for (let q = nextFit(b); q >= 0; q = nextFit(b)) b = q;
+  const run = H.slice(a, b + 1);
+  const distinct = (xs) => { const o = []; for (const x of xs) if (!o.includes(x.dance)) o.push(x.dance); return o; };
+  if (run.length < 2 || new Set(run.map((x) => x.dance)).size < 2) return null;
+  return { name: [fam, run.some((x) => /scholar/i.test(x.dance)) ? "Scholarship" : run.some((x) => /champ/i.test(x.dance)) ? "Championship" : ""].filter(Boolean).join(" "), dances: distinct(run), index: distinct(run).indexOf(h.dance) + 1, how: "run" };
+}
+
+// Recall rounds. A heat is a recall round when Setup says so (h.round), or, with no Setup choice, automatically when its
+// Comp Manager style or label says "Semi-final Round" / "Quarter-final Round". A Setup choice (h.round, or h.roundFinal for Final) wins.
+const autoStage = (h) => { const t = [h.style, h.label].filter(Boolean).join(" "); return /quarter[- ]?final\s+round/i.test(t) ? "quarter" : /semi[- ]?final\s+round/i.test(t) ? "semi" : ""; };
+const activeCount = (h) => (h.entries || []).filter((e) => e.scratched !== true).length;
+// Default couples to recall (NDCA: at least 50% each round, finals at most 8, a semi typically recalls 6).
+// Semi-final: 6, raised to half the couples if that is more, never more than 8 (the final's limit) and never more than the couples there.
+// Quarter-final: enough to fill a semi-final of up to 12 (two heats of 6), raised to half the couples if that is more.
+function defaultRecall(h, stage) {
+  const n = activeCount(h), half = Math.ceil(n / 2);
+  let r = stage === "quarter" ? Math.max(12, half) : Math.min(8, Math.max(6, half));
+  if (n > 0) r = Math.min(r, n);
+  return Math.max(1, r);
+}
+const roundOf = (h) => {
+  if (h.round && h.round.type === "semi") return { type: "semi", recall: Math.max(1, parseInt(h.round.recall, 10) || 1) };
+  if (h.roundFinal) return { type: "final" };
+  if (h.recall) return { type: "final" };
+  const st = autoStage(h);
+  if (st) return { type: "semi", recall: defaultRecall(h, st), auto: st };
+  return { type: "final" };
+};
 const roundKey = (h) => { const ds = dancesOf(h); return h.n + ":" + roundOf(h).type + (ds ? ":" + ds.join("+") : ""); };
 
 // Skating system, single dance (rules 5–8).
@@ -113,15 +194,17 @@ function rankByVotes(rows) {
 // (finals: most 1st-place marks across all dances, then 2nds…; semis: recall marks summed across dances).
 function heatResult(d, h, rec) {
   const round = roundOf(h), judges = d.judges || [], dances = dancesOf(h);
-  const cats = categories(d, h);
+  const cats = judgeCats(d, h);
   const byJ = (rec && rec.judges) || {};
   const contested = cats.filter((c) => c.couples.length >= 2);
   const submitted = judges.filter((j) => byJ[j.id] && byJ[j.id].submitted);
-  const outstanding = contested.length ? judges.filter((j) => !(byJ[j.id] && byJ[j.id].submitted)) : [];
+  const needsMarks = contested.length > 0 || cats.some((c) => c.scores === "required");
+  const outstanding = needsMarks ? judges.filter((j) => !(byJ[j.id] && byJ[j.id].submitted)) : [];
   const pick = (m) => (m ? (round.type === "semi" ? (m.recalls || []) : (m.places || [])) : null);
   const catsOut = cats.map((c) => {
     const nums = c.couples.map((x) => x.num);
-    const base = { key: c.key, couples: c.couples, contested: nums.length >= 2 };
+    const base = { key: c.key, couples: c.couples, contested: nums.length >= 2, scoreRule: c.scores || null };
+    if (c.scores) base.scores = scoreRows(c, byJ, submitted);
     if (nums.length < 2) return { ...base, result: nums.map((num) => ({ num, place: 1, detail: "uncontested" })) };
     if (dances) {
       const per = dances.map((dance) => {
@@ -143,7 +226,34 @@ function heatResult(d, h, rec) {
     if (round.type === "semi") return { ...base, marks, recall: tallyRecalls(nums, marks, round.recall) };
     return { ...base, marks, result: skate(nums, marks) };
   });
-  return { n: h.n, dance: h.dance, label: danceLabel(h), dances, style: h.style, time: h.time, round, key: roundKey(h), judges: judges.map((j) => ({ id: j.id, name: j.name, submitted: !!(byJ[j.id] && byJ[j.id].submitted), at: byJ[j.id] && byJ[j.id].at })), outstanding: outstanding.map((j) => j.name), contested: contested.length > 0, cats: catsOut };
+  const r = { n: h.n, dance: h.dance, label: danceLabel(h), dances, style: h.style, time: h.time, round, key: roundKey(h), judges: judges.map((j) => ({ id: j.id, name: j.name, submitted: !!(byJ[j.id] && byJ[j.id].submitted), at: byJ[j.id] && byJ[j.id].at })), outstanding: outstanding.map((j) => j.name), contested: contested.length > 0, needsMarks, scoreMode: scoreModeOf(h), scored: cats.some((c) => c.scores), cats: catsOut };
+  r.problems = heatProblems(d, h, rec, r);
+  return r;
+}
+
+// Problems for the Chairman of Adjudicators (NDCA: discrepancies in judges' marks go to the Chairman, not the scrutineer).
+// Returns [{ type, text }]. "waiting" (judges still outstanding) is listed only once at least one judge has submitted.
+function heatProblems(d, h, rec, r) {
+  const out = [], judges = d.judges || [], byJ = (rec && rec.judges) || {};
+  const jn = new Map(judges.map((j, i) => [j.id, "J" + (i + 1) + " " + j.name]));
+  const round = roundOf(h), cats = judgeCats(d, h), sheet = { round, dances: dancesOf(h), cats };
+  const scratched = scratchedNums(h);
+  for (const j of judges) {
+    const m = byJ[j.id]; if (!m || !m.submitted) continue;
+    for (const p of Checks.sheetProblems(sheet, m.cats, { final: true, scratched })) out.push({ type: p.type, judge: j.id, text: jn.get(j.id) + " · " + p.text });
+  }
+  const anyMarks = judges.some((j) => byJ[j.id] && byJ[j.id].submitted);
+  for (const c of cats) {
+    const n = c.couples.length; if (n < 2) continue;
+    if (round.type === "semi" && round.recall < Math.ceil(n / 2)) out.push({ type: "recall-under-half", text: c.key + ": recalling " + round.recall + " of " + n + " couples is under half. NDCA recalls at least 50% (" + Math.ceil(n / 2) + ")." });
+    if (round.type !== "semi" && n > 8 && anyMarks) out.push({ type: "final-over-8", text: c.key + ": final has " + n + " couples. NDCA finals have at most 8; consider a semifinal." });
+  }
+  for (const c of (r && r.cats) || []) {
+    if (c.recall && c.recall.tie && anyMarks) { const t = c.recall.rows.filter((x) => x.tieAtCut).map((x) => x.num); out.push({ type: "tie-at-cutoff", text: c.key + ": tie at the recall cutoff, #" + t.join(", #") + " (" + c.recall.cutMarks + " marks each) for " + (c.recall.target - c.recall.rows.filter((x) => x.recalled).length) + " spot" + (c.recall.target - c.recall.rows.filter((x) => x.recalled).length === 1 ? "" : "s") + "." }); }
+    if (!c.contested && c.couples.length === 1 && !(c.result && c.result[0] && c.result[0].place === 1)) out.push({ type: "single-no-first", text: c.key + ": #" + c.couples[0].num + " is the only couple but has no 1st. NDCA: a lone couple must get 1st." });
+  }
+  if (r && r.outstanding.length && anyMarks) out.push({ type: "waiting", text: "Waiting on " + r.outstanding.length + " of " + judges.length + " judges: " + r.outstanding.join(", ") + "." });
+  return out;
 }
 
 // ---- Multi-dance events (championships, scholarships) ----
@@ -221,4 +331,4 @@ function multiResult(d, m, marksFor) {
   return { id: m.id, name: m.name, kind: kindOf(m.name), heats: m.heats, dances, full, total: dances.length, complete: dances.length > 0 && full === dances.length, judges: judges.length, cats: catsOut };
 }
 
-module.exports = { dancesOf, danceLabel, rankByVotes, categoryOf, categories, roundOf, roundKey, skate, tallyRecalls, heatResult, coupleNum, suggestMultis, multiResult, familyOf, kindOf };
+module.exports = { autoStage, defaultRecall, multiDanceOf, isRecallStyle, scoreModeOf, catScores, judgeCats, scratchedNums, heatProblems, isSolo, dancesOf, danceLabel, rankByVotes, categoryOf, categories, roundOf, roundKey, skate, tallyRecalls, heatResult, coupleNum, suggestMultis, multiResult, familyOf, kindOf };

@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Judge</title><meta name="theme-color" content="#ffffff">
-<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon-judge-v1-192.png?v=1"><link rel="apple-touch-icon" href="/icon-judge-v1-180.png?v=1" sizes="180x180">
+<link rel="manifest" href="/judge.webmanifest?v=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Judge">
 <style>
 :root{--ink:#111;--mut:#8a8a8a;--line:#ececec;--now:#2ecc71;--topH:calc(28px + env(safe-area-inset-top))}
 *{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -51,6 +52,29 @@
 .dtabs button.ok{color:var(--ink)}.dtabs button.act{background:var(--ink);border-color:var(--ink);color:#fff}
 .nextd{display:block;width:100%;margin:6px 0 0;height:54px;border:2px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink);font-size:17px;font-weight:800;font-family:inherit}
 .hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+@media (min-width:600px){.grid{grid-template-columns:repeat(6,1fr)}}
+@media (min-width:860px){.grid{grid-template-columns:repeat(8,1fr)}}
+.tile{aspect-ratio:1/1;min-height:64px;border:2.5px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink);font-family:inherit;font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;line-height:1}
+.tile.on{background:var(--ink);color:#fff}
+.tile small{display:block;font-size:10px;font-weight:600;line-height:11px;margin-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px;opacity:.8}
+.tile:disabled{opacity:1}
+.nmtog{background:none;border:0;color:var(--mut);text-decoration:underline;font-size:13px;padding:0;font-family:inherit;margin-left:auto}
+.dline{margin:0;font-size:15px;font-weight:800;color:var(--ink)}
+
+.warn{border:2px solid var(--ink);border-radius:16px;padding:10px 14px;margin:12px 0;font-size:15px;background:#f6f6f6}
+.warn b{display:block;font-size:14px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.warn ul{margin:0;padding-left:18px}.warn li{margin:3px 0}.warn li.blk{font-weight:700}
+.cp.st{cursor:default}.cp.st .badge{border:2px solid var(--line);font-size:14px}
+.srow{display:flex;justify-content:space-between;align-items:baseline;margin:8px 2px 4px;font-size:13px;color:var(--mut)}
+.srow .sv{color:var(--ink);font-weight:800;font-size:14px}
+.scp{display:flex;gap:8px;margin:0 0 4px}
+.scp .sg{min-width:0;display:flex;flex-direction:column}
+.scp .sbs{display:flex;gap:3px}
+.scp .sb{flex:1;min-width:0;height:42px;padding:0;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:15px;font-weight:800;font-family:inherit;font-variant-numeric:tabular-nums}
+.scp .sb.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.scp .sgl{font-size:11px;line-height:13px;color:var(--mut);text-align:center;margin-top:4px}.scp .sgl.on{color:var(--ink);font-weight:800}
+.addsc{background:none;border:0;color:var(--ink);text-decoration:underline;font-size:14px;padding:8px 2px 0;font-family:inherit}
 .toast{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;z-index:30;white-space:nowrap}
 body{background:transparent!important}body::before{content:"";position:fixed;top:calc(var(--topH) + 120px);bottom:90px;left:0;right:0;margin:0 auto;width:min(80vw,460px);z-index:-1;pointer-events:none;background:url(/logo-bg.png) center/contain no-repeat;opacity:.07}
 .spill{display:inline-flex;align-items:center;font-size:12px;font-weight:700;line-height:16px;height:16px;padding:0 8px;border-radius:99px;background:#fff;color:#111;border:1px solid #cfcfcf;white-space:nowrap;box-sizing:content-box;text-transform:none;letter-spacing:0;vertical-align:middle}.spill.ahead{background:#1e9e5a;color:#fff;border-color:#1e9e5a}.spill.behind{background:#e0393e;color:#fff;border-color:#e0393e}
@@ -72,11 +96,12 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
     <div class="dtabs hidden" id="dtabs"></div>
   </div>
   <div class="status" id="status"></div>
+  <div class="warn hidden" id="warn"></div>
   <div id="cats"></div>
 </div>
 </div>
 <div class="bar hidden" id="bar"><div class="in"><button id="clearAll" type="button">Clear</button><button id="submit" type="button">Submit</button></div></div>
-<script src="/live.js"></script>
+<script src="/live.js"></script><script src="/judge-checks.js"></script>
 <script>
 // Schedule pill (same text, colors and thresholds as the staff/student floor box); runs on every live SSE state.
 function renderSchedPill(st) {
@@ -110,7 +135,7 @@ async function loadHeat(n, keepScroll) {
     return false;
   }
   const j = await r.json();
-  judge = j.judge; H = j.heat; total = H.total;
+  judge = j.judge; H = j.heat; total = H.total; if (!keepScroll) { openSc = new Set(); showAll = false; }
   draft = readJ(dKey(), null) || (H.mine && !H.mine.submitted ? H.mine.cats : null) || {};
   if (H.mine && !H.mine.submitted) { const all = readJ(sKey(), {}); if (all[H.key]) { delete all[H.key]; localStorage.setItem(sKey(), JSON.stringify(all)); } }
   if (H.mine && H.mine.submitted) { const all = readJ(sKey(), {}); all[H.key] = { n: H.n, key: H.key, at: H.mine.at, cats: H.mine.cats }; localStorage.setItem(sKey(), JSON.stringify(all)); }
@@ -145,13 +170,40 @@ function catDone(c, i) {
 function danceDone(i, strict) { // strict: semis also need the target number of recalls
   return contested().every((c) => H.round.type === "semi" ? (!strict || (marksFor(c, i).recalls || []).length === Math.min(H.round.recall, c.couples.length)) : catDone(c, i));
 }
-const allDone = () => (H.dances ? H.dances.every((_, i) => danceDone(i)) : contested().every((c) => catDone(c, 0)));
+// Proficiency scores (90–99) live at the category level: draft[cat].scores = { <num>: score }.
+let openSc = new Set(), showAll = false, showNames = false; // optional score pickers the judge opened; show every problem after a Submit attempt
+const scoreCats = () => (H ? H.cats.filter((c) => c.scores) : []);
+const scoresOf = (c, src) => (((src || draft)[c.key] || {}).scores) || {};
+const scoresDone = () => scoreCats().filter((c) => c.scores === "required").every((c) => c.couples.every((x) => JudgeChecks.isScore(scoresOf(c)[x.num])));
+const anyScores = () => scoreCats().some((c) => Object.keys(scoresOf(c)).length > 0);
+const needsSubmit = () => contested().length > 0 || scoreCats().some((c) => c.scores === "required") || anyScores();
+const allDone = () => (H.dances ? H.dances.every((_, i) => danceDone(i)) : contested().every((c) => catDone(c, 0))) && scoresDone();
+function scorePicker(c, ci, x, lk, src) {
+  const cur = scoresOf(c, src)[x.num], bnd = JudgeChecks.band(cur);
+  const grp = JudgeChecks.BANDS.map(([a, b, l]) => { let bs = ""; for (let v = a; v <= b; v++) bs += '<button type="button" class="sb' + (Number(cur) === v ? " on" : "") + '" data-sc="' + ci + '" data-num="' + esc(x.num) + '" data-s="' + v + '"' + (lk ? " disabled" : "") + ">" + v + "</button>"; return '<div class="sg" style="flex:' + (b - a + 1) + '"><div class="sbs">' + bs + '</div><div class="sgl' + (bnd === l ? " on" : "") + '">' + l + "</div></div>"; }).join("");
+  return '<div class="srow"><span>Score #' + esc(x.num) + (c.scores === "optional" ? " (optional)" : "") + '</span><span class="sv">' + (JudgeChecks.isScore(cur) ? cur + " · " + esc(bnd) : "–") + '</span></div><div class="scp">' + grp + "</div>";
+}
+function scoreBlock(c, ci, x, lk, src) {
+  if (!c.scores) return "";
+  const k = ci + ":" + x.num, has = scoresOf(c, src)[x.num] != null;
+  if (c.scores === "optional" && !has && !openSc.has(k)) return lk ? "" : '<button type="button" class="addsc" data-open="' + esc(k) + '">+ Add a score (optional)</button>';
+  return scorePicker(c, ci, x, lk, src);
+}
+function renderWarn() {
+  const w = $("#warn");
+  if (!H || locked() || !needsSubmit()) { w.classList.add("hidden"); return; }
+  const ps = JudgeChecks.sheetProblems(H, draft, { final: showAll, scratched: H.scratched || [] });
+  if (!ps.length) { w.classList.add("hidden"); return; }
+  w.classList.remove("hidden");
+  w.innerHTML = "<b>Check before you submit</b><ul>" + ps.map((p) => '<li class="' + (p.block ? "blk" : "") + '">' + esc(p.text) + "</li>").join("") + "</ul>";
+}
 function render() {
   if (!H) return;
   $("#who").innerHTML = "Judge · <b>" + esc(judge.name) + "</b>";
   $("#hnum").textContent = "Heat " + H.n;
   const rnd = H.round.type === "semi" ? "Semi · recall " + H.round.recall : "Final";
   $("#hsub").textContent = [H.dances ? String(H.label || "").split(" · ")[0] : H.dance, H.style, rnd].filter(Boolean).join(" · ");
+  const gridMode = H.round.type === "semi" && !!H.multi;
   const lk0 = locked(), multi = !!H.dances && contested().length > 0;
   $("#dtabs").classList.toggle("hidden", !multi);
   if (multi) $("#dtabs").innerHTML = H.dances.map((d, i) => { const ok = lk0 || danceDone(i, true); return `<button type="button" data-d="${i}" class="${i === di ? "act" : ""}${ok ? " ok" : ""}">${esc(d)}${ok ? " ✓" : (H.round.type !== "semi" && contested().some((c) => (marksFor(c, i).places || []).length)) ? " …" : ""}</button>`; }).join("");
@@ -160,41 +212,61 @@ function render() {
   $("#floorrow").innerHTML = H.n === floor ? '<span class="onfl">● On the floor</span>' : `<span>Floor: Heat ${floor}</span><button type="button" id="toFloor">Go to floor</button>`;
   const lk = locked(), cs = contested();
   $("#status").className = "status" + (lk ? " done" : "");
-  $("#status").innerHTML = !cs.length ? "" : lk ? `<span>✓ Submitted ${esc(fmtT(H.mine.at))}</span><span style="font-weight:400;color:var(--mut);font-size:13px">Locked · staff can unlock</span>`
-    : (H.dances ? "<span><b style=\"color:var(--ink)\">" + esc(H.dances[di]) + "</b> · " + (di + 1) + " of " + H.dances.length + " · " : "<span>") + (H.round.type === "semi" ? "Tap couples to recall</span>" : "Tap couples in order: 1st, 2nd, 3rd…</span>");
+  const sc0 = scoreCats(), reqS = sc0.some((c) => c.scores === "required");
+  $("#status").innerHTML = !cs.length && !sc0.length ? "" : !cs.length && !lk ? "<span>" + (reqS ? "Score each couple 90–99" : "No placing needed · scores are optional") + "</span>" : !cs.length && lk && !H.mine ? "" : lk ? `<span>✓ Submitted ${esc(fmtT(H.mine.at))}</span><span style="font-weight:400;color:var(--mut);font-size:13px">Locked · staff can unlock</span>`
+    : (H.dances ? "<span><b style=\"color:var(--ink)\">" + esc(H.dances[di]) + "</b> · " + (di + 1) + " of " + H.dances.length + " · " : "<span>") + (H.round.type === "semi" ? (gridMode ? "Tap numbers to recall" : "Tap couples to recall") : "Tap couples in order: 1st, 2nd, 3rd…") + (reqS ? ", then score each" : "") + "</span>";
   $("#cats").className = lk ? "locked" : "";
   if (!H.cats.length) { $("#cats").innerHTML = '<div class="none">No couples in this heat.</div>'; }
-  else $("#cats").innerHTML = H.cats.map((c, ci) => {
+  let pre = "";
+  if (gridMode) {
+    const mu = H.multi, dl = H.dances ? `${esc(H.dances[di])} · dance ${di + 1} of ${H.dances.length}` : mu.index ? `${esc(H.dance || "")} · dance ${mu.index} of ${mu.dances.length}` : "";
+    pre = `<div class="status" style="margin:10px 0 0">${dl ? `<span class="dline">${dl}</span>` : "<span></span>"}<button type="button" class="nmtog" data-names="1">${showNames ? "Hide names" : "Show names"}</button></div>`;
+  }
+  $("#cats").innerHTML = H.cats.map((c, ci) => {
     const who = (x) => esc([x.lead, x.follow].filter(Boolean).join(" & "));
-    if (c.couples.length < 2) return `<div class="cat"><div class="ch"><span class="ct">${esc(c.key)}</span><span class="cc">1 couple</span></div><div class="solo">#${esc(c.couples[0].num)} ${who(c.couples[0])} · uncontested (1st)</div></div>`;
-    const m = marksFor(c, di, lk ? (H.mine.cats || {}) : draft);
+    const src0 = lk ? (H.mine.cats || {}) : draft;
+    if (c.couples.length < 2) {
+      if (!c.scores) return `<div class="cat"><div class="ch"><span class="ct">${esc(c.key)}</span><span class="cc">1 couple</span></div><div class="solo">#${esc(c.couples[0].num)} ${who(c.couples[0])} · uncontested (1st)</div></div>`;
+      const x = c.couples[0], ok = JudgeChecks.isScore(scoresOf(c, src0)[x.num]);
+      return `<div class="cat"><div class="ch"><span class="ct">${esc(c.key)}</span><span class="cc${ok ? " ok" : ""}">${c.scores === "required" ? (ok ? "Scored" : "Needs a score") : "1 couple · 1st"}</span></div><div class="cp st"><span class="num">${esc(x.num)}</span><span class="nm">${who(x)}</span><span class="badge">1st</span></div>${scoreBlock(c, ci, x, lk, src0)}</div>`;
+    }
+    const m = marksFor(c, di, src0);
     let cc, rows;
     if (H.round.type === "semi") {
       const rec = m.recalls || [], tgt = Math.min(H.round.recall, c.couples.length);
-      cc = `<span class="cc${rec.length === tgt ? " ok" : ""}">${rec.length} / ${tgt} recalls</span>`;
-      rows = c.couples.map((x) => { const on = rec.includes(x.num); return `<button type="button" class="cp${on ? " on" : ""}" data-c="${ci}" data-num="${esc(x.num)}"${lk ? " disabled" : ""}><span class="num">${esc(x.num)}</span><span class="nm">${who(x)}</span><span class="badge">${on ? "✓" : ""}</span></button>`; }).join("");
+      cc = `<span class="cc${rec.length === tgt ? " ok" : ""}">${rec.length} of ${tgt} recalled${!lk && rec.length && rec.length !== tgt ? (rec.length < tgt ? " · need " + (tgt - rec.length) + " more" : " · " + (rec.length - tgt) + " too many") : ""}</span>`;
+      if (gridMode) {
+        const tiles = c.couples.map((x) => { const on = rec.includes(x.num); return `<button type="button" class="cp tile${on ? " on" : ""}" data-c="${ci}" data-num="${esc(x.num)}" aria-pressed="${on}" aria-label="#${esc(x.num)}${on ? ", recalled" : ""}"${lk ? " disabled" : ""}>${esc(x.num)}${showNames ? `<small>${who(x)}</small>` : ""}</button>`; }).join("");
+        rows = `<div class="grid">${tiles}</div>` + (c.scores ? c.couples.map((x) => scoreBlock(c, ci, x, lk, src0)).join("") : "");
+      } else rows = c.couples.map((x) => { const on = rec.includes(x.num); return `<button type="button" class="cp${on ? " on" : ""}" data-c="${ci}" data-num="${esc(x.num)}"${lk ? " disabled" : ""}><span class="num">${esc(x.num)}</span><span class="nm">${who(x)}</span><span class="badge">${on ? "✓" : ""}</span></button>` + scoreBlock(c, ci, x, lk, src0); }).join("");
     } else {
       const pl = m.places || [];
       cc = `<span class="cc${pl.length === c.couples.length ? " ok" : ""}">${pl.length} of ${c.couples.length} placed</span>`;
-      rows = c.couples.map((x) => { const i = pl.indexOf(x.num); return `<button type="button" class="cp${i >= 0 ? " on" : ""}" data-c="${ci}" data-num="${esc(x.num)}"${lk ? " disabled" : ""}><span class="num">${esc(x.num)}</span><span class="nm">${who(x)}</span><span class="badge">${i >= 0 ? ord(i + 1) : ""}</span></button>`; }).join("");
+      rows = c.couples.map((x) => { const i = pl.indexOf(x.num); return `<button type="button" class="cp${i >= 0 ? " on" : ""}" data-c="${ci}" data-num="${esc(x.num)}"${lk ? " disabled" : ""}><span class="num">${esc(x.num)}</span><span class="nm">${who(x)}</span><span class="badge">${i >= 0 ? ord(i + 1) : ""}</span></button>` + scoreBlock(c, ci, x, lk, src0); }).join("");
     }
     const clr = !lk && ((m.places || m.recalls || []).length) ? `<button type="button" class="clr" data-clr="${ci}">Clear ${esc(c.key)}${H.dances ? " · " + esc(H.dances[di]) : ""}</button>` : "";
     return `<div class="cat"><div class="ch"><span class="ct">${esc(c.key)}</span>${cc}</div>${rows}${clr}</div>`;
   }).join("");
+  if (pre) $("#cats").insertAdjacentHTML("afterbegin", pre);
   if (H.dances && cs.length && !lk && di < H.dances.length - 1 && danceDone(di)) $("#cats").insertAdjacentHTML("beforeend", `<button type="button" class="nextd" data-next="1">Next: ${esc(H.dances[di + 1])} ▶</button>`);
-  const needs = cs.length > 0 && !lk;
+  const needs = needsSubmit() && !lk;
   $("#bar").classList.toggle("hidden", !needs);
   $("#submit").disabled = !needs || !allDone() || busy;
-  $("#submit").textContent = H.dances && needs && !allDone() ? "Submit (" + H.dances.filter((_, i) => danceDone(i)).length + "/" + H.dances.length + ")" : "Submit";
+  $("#submit").textContent = H.dances && cs.length && needs && !allDone() ? "Submit (" + H.dances.filter((_, i) => danceDone(i)).length + "/" + H.dances.length + ")" : !cs.length ? "Submit scores" : "Submit";
+  renderWarn();
   $("#clearAll").disabled = !needs;
 }
 function saveDraft() { localStorage.setItem(dKey(), JSON.stringify(draft)); }
 $("#cats").onclick = (e) => {
   if (!H || locked()) return;
+  if (e.target.closest("[data-names]")) { showNames = !showNames; return render(); }
   const clr = e.target.closest("[data-clr]");
   if (e.target.closest("[data-next]")) { di++; render(); window.scrollTo(0, 0); return; }
   if (clr) { const c = H.cats[+clr.dataset.clr]; if (H.dances) { const m = editMarks(c); delete m.places; delete m.recalls; } else delete draft[c.key]; saveDraft(); return render(); }
-  const b = e.target.closest(".cp"); if (!b) return;
+  const sb = e.target.closest("[data-sc]");
+  if (sb) { const c = H.cats[+sb.dataset.sc], m = draft[c.key] = draft[c.key] || {}, sc = m.scores = m.scores || {}, v = +sb.dataset.s; if (sc[sb.dataset.num] === v) delete sc[sb.dataset.num]; else sc[sb.dataset.num] = v; if (!Object.keys(sc).length) delete m.scores; saveDraft(); return render(); }
+  const op = e.target.closest("[data-open]"); if (op) { openSc.add(op.dataset.open); return render(); }
+  const b = e.target.closest("button.cp"); if (!b) return;
   const c = H.cats[+b.dataset.c], num = b.dataset.num;
   const m = editMarks(c);
   if (H.round.type === "semi") {
@@ -211,11 +283,10 @@ $("#cats").onclick = (e) => {
 $("#clearAll").onclick = () => { if (!H || locked()) return; if (hasMarks(draft) && !confirm(H.dances ? "Clear your marks for all " + H.dances.length + " dances in this heat?" : "Clear your marks for this heat?")) return; draft = {}; saveDraft(); render(); };
 $("#submit").onclick = async () => {
   if (!H || locked() || busy) return;
-  if (H.round.type === "semi") {
-    const off = [];
-    (H.dances || [null]).forEach((dn, i) => contested().forEach((c) => { const k = (marksFor(c, i).recalls || []).length, t = Math.min(H.round.recall, c.couples.length); if (k !== t) off.push(`${dn ? dn + " · " : ""}${c.key}: ${k} of ${t} recalls`); }));
-    if (off.length && !confirm(off.join("\n") + "\n\nSubmit anyway?")) return;
-  }
+  // Plain-language checks before submit: fix-first problems stop here; others (wrong recall count, a number not in the heat) ask first.
+  const ps = JudgeChecks.sheetProblems(H, draft, { final: true, scratched: H.scratched || [] });
+  if (ps.some((p) => p.block)) { showAll = true; render(); $("#warn").scrollIntoView({ block: "center" }); toast("Fix the marks in the box first"); return; }
+  if (ps.length && !confirm(ps.map((p) => "• " + p.text).join("\n") + "\n\nSubmit anyway? The chairman will see this.")) return;
   busy = true; render();
   const r = await fetch("/api/judge/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, n: H.n, key: H.key, cats: draft }) }).catch(() => null);
   busy = false;

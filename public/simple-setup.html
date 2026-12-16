@@ -208,7 +208,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
       <input id="judgeName" placeholder="Judge name" autocomplete="off">
       <button class="btn" id="addJudge">Add</button>
     </div>
-    <p class="hint" style="margin-top:8px">Each judge gets a private code. They open <b>/judge</b> and enter it, or use their link. Set a heat's round (Final or Semifinal) on the Heats tab.</p>
+    <p class="hint" style="margin-top:8px">Each judge gets a private code. They open <b>/judge</b> and enter it, or use their link. Set a heat's round (Final or Semifinal) and proficiency scores on the Heats tab. Solos get scores 90–99 automatically.</p>
     <h2>Judges</h2>
     <div id="judgeList"></div>
   </div>
@@ -658,6 +658,32 @@ function renderStuEdit() {
   $("#addEntLevel").value = "";
 }
 
+// Judging round: h.jr is the round in use (Setup choice, or automatic from "Semi-final Round" / "Quarter-final Round").
+function clientRound(h) { // same rule as the server, for data returned by a save
+  if (h.round && h.round.type === "semi") return h.round;
+  if (h.roundFinal) return { type: "final" };
+  const t = [h.style, h.label].filter(Boolean).join(" ");
+  const st = /quarter[- ]?final\s+round/i.test(t) ? "quarter" : /semi[- ]?final\s+round/i.test(t) ? "semi" : "";
+  if (!st) return { type: "final" };
+  const n = (h.entries || []).filter((e) => e.scratched !== true).length, half = Math.ceil(n / 2);
+  let r = st === "quarter" ? Math.max(12, half) : Math.min(8, Math.max(6, half));
+  if (n > 0) r = Math.min(r, n);
+  return { type: "semi", recall: Math.max(1, r), auto: st };
+}
+function roundOpts(h) {
+  const jr = h.jr || clientRound(h), manual = !!(h.round || h.roundFinal);
+  const auto = /quarter[- ]?final\s+round|semi[- ]?final\s+round/i.test([h.style, h.label].filter(Boolean).join(" "));
+  const o = (v, t, on) => `<option value="${v}"${on ? " selected" : ""}>${t}</option>`;
+  return (auto ? o("auto", "Auto" + (jr.auto ? " (" + (jr.auto === "quarter" ? "quarter-final" : "semi-final") + ", recall " + jr.recall + ")" : ""), !manual) : "")
+    + o("final", "Final", manual && jr.type !== "semi") + o("semi", "Semifinal (recall)", manual && jr.type === "semi");
+}
+function roundNote(h) {
+  const jr = h.jr || clientRound(h);
+  if (jr.auto) return "Recall round automatically: " + (jr.auto === "quarter" ? "Quarter-final" : "Semi-final") + " Round, recall " + jr.recall + ". Choose Final or Semifinal to override.";
+  if (h.roundFinal) return "Set to Final in Setup (overrides the automatic recall round). Choose Auto to undo.";
+  if (h.round) return "Set in Setup.";
+  return "";
+}
 function renderHeats() {
   const q = ($("#heatQ").value || "").toLowerCase();
   const who = (h) => (h.entries || []).map((e) => [e.lead, e.follow, ((D.students || []).find((s) => s.id === e.studentId) || {}).name, proName(e.proId)].filter(Boolean).join(" ")).join(" ").toLowerCase();
@@ -672,8 +698,12 @@ function renderHeats() {
         <input data-f="style" value="${esc(h.style || "")}" placeholder="Closed/Open" list="styles">
       </div>
       <div class="row" style="margin-top:8px">
-        <select data-f="round" aria-label="Round"><option value="final"${h.round && h.round.type === "semi" ? "" : " selected"}>Final</option><option value="semi"${h.round && h.round.type === "semi" ? " selected" : ""}>Semifinal (recall)</option></select>
-        <input data-f="recall" type="number" inputmode="numeric" min="1" value="${h.round && h.round.recall ? h.round.recall : ""}" placeholder="Couples to recall">
+        <select data-f="round" aria-label="Round">${roundOpts(h)}</select>
+        <input data-f="recall" type="number" inputmode="numeric" min="1" value="${(h.jr || clientRound(h)).type === "semi" ? (h.jr || clientRound(h)).recall : ""}" placeholder="Couples to recall">
+        <div class="meta" style="flex-basis:100%">${esc(roundNote(h))}</div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <select data-f="scores" aria-label="Proficiency scores"><option value="auto"${!h.scores ? " selected" : ""}>Scores 90–99: Auto (solos)</option><option value="on"${h.scores === "on" ? " selected" : ""}>Scores 90–99: every couple</option><option value="off"${h.scores === "off" ? " selected" : ""}>No scores</option></select>
       </div>
       <div class="acts"><button class="btn small" data-act="save">Save</button><button class="btn danger small" data-act="del">Delete</button></div></div>`;
   }).join("") || `<p class="hint">No heats yet.</p>`;
@@ -860,8 +890,9 @@ $("#heatList").onclick = async (e) => {
   if (e.target.dataset.act === "save") {
     const time = item.querySelector("[data-f=time]").value, dance = item.querySelector("[data-f=dance]").value, style = item.querySelector("[data-f=style]").value;
     const round = item.querySelector("[data-f=round]").value, recall = item.querySelector("[data-f=recall]").value;
+    const scores = item.querySelector("[data-f=scores]").value;
     if (round === "semi" && !(parseInt(recall, 10) >= 1)) { alert("Enter how many couples to recall."); return; }
-    if (await admin({ action: "update-heat", n, time, dance, style, round, recall })) { toast("Saved"); renderHeats(); }
+    if (await admin({ action: "update-heat", n, time, dance, style, round, recall, scores })) { toast("Saved"); renderHeats(); }
   }
 };
 
