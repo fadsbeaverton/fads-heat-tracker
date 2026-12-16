@@ -107,7 +107,17 @@ function multiDanceOf(d, h) {
 
 // Recall rounds. A heat is a recall round when Setup says so (h.round), or, with no Setup choice, automatically when its
 // Comp Manager style or label says "Semi-final Round" / "Quarter-final Round". A Setup choice (h.round, or h.roundFinal for Final) wins.
-const autoStage = (h) => { const t = [h.style, h.label].filter(Boolean).join(" "); return /quarter[- ]?final\s+round/i.test(t) ? "quarter" : /semi[- ]?final\s+round/i.test(t) ? "semi" : ""; };
+// Later rounds scheduled in Comp Manager (later_rounds), kept as h.laterRounds once the recall spots are inserted (h.later before).
+const laterOf = (h) => { const l = Array.isArray(h.laterRounds) ? h.laterRounds : Array.isArray(h.later) ? h.later : []; return l.filter((x) => String(x || "").trim()); };
+// Style/label "Quarter-final Round" -> quarter; "Semi-final Round" -> semi. Otherwise a heat with later rounds scheduled is a recall round:
+// two or more later rounds (semi and final still to come) -> quarter-final; one later round (the final) -> semi-final.
+const autoStage = (h) => {
+  const t = [h.style, h.label].filter(Boolean).join(" ");
+  if (/quarter[- ]?final/i.test(t)) return "quarter";
+  if (/semi[- ]?final\s+round/i.test(t)) return "semi";
+  const k = laterOf(h).length;
+  return k >= 2 ? "quarter" : k === 1 ? "semi" : "";
+};
 const activeCount = (h) => (h.entries || []).filter((e) => e.scratched !== true).length;
 // Default couples to recall (NDCA: at least 50% each round, finals at most 8, a semi typically recalls 6).
 // Semi-final: 6, raised to half the couples if that is more, never more than 8 (the final's limit) and never more than the couples there.

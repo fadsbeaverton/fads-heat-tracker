@@ -44,7 +44,16 @@ if (store.lastRecallMap) { // recall spots were just inserted: move the saved fl
 const overall = () => (DATA.multis || []).map((m) => judging.multiResult(DATA, m, (h) => MARKS[judging.roundKey(h)]));
 const multiHeats = () => DATA.heats.filter((h) => judging.dancesOf(h)).map((h) => judging.heatResult(DATA, h, MARKS[judging.roundKey(h)]));
 const saveMarks = () => { state.marksVersion = (state.marksVersion || 0) + 1; fs.writeFile(MARKS_FILE, JSON.stringify(MARKS), () => {}); };
-const judgeByCode = (code) => (DATA.judges || []).find((j) => j.code === String(code || "").trim().toUpperCase()) || null;
+// Judges sign in with their name (as entered in Setup), ignoring case and extra spaces. The old private code still works,
+// so phones signed in before the change stay signed in.
+const normJudgeName = (s) => String(s || "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+const judgeByCode = (code) => {
+  const raw = String(code || "").trim();
+  if (!raw) return null;
+  const nm = normJudgeName(raw);
+  return (DATA.judges || []).find((j) => normJudgeName(j.name) === nm) || (DATA.judges || []).find((j) => j.code && j.code === raw.toUpperCase()) || null;
+};
+const judgeCred = (url, b) => (url && (url.searchParams.get("name") || url.searchParams.get("code"))) || (b && (b.name || b.code)) || "";
 const heatN = (n) => DATA.heats.find((h) => h.n === parseInt(n, 10)) || null;
 // Validate a judge's marks against the heat's categories; returns cleaned cats or throws.
 function cleanMarks(h, cats, final) {
@@ -783,15 +792,15 @@ http.createServer(async (req, res) => {
   if (p === "/api/judge/heat" && req.method === "GET") {
     const ip = ipOf(req), b = bad.get(ip);
     if (b && b.n >= 20 && Date.now() - b.t < 600000) return json(res, 429, { error: "Too many tries. Wait a few minutes." });
-    const j = judgeByCode(url.searchParams.get("code"));
-    if (!j) { const e = b && Date.now() - b.t < 600000 ? b : { n: 0, t: Date.now() }; e.n++; bad.set(ip, e); return json(res, 404, { error: "Code not found" }); }
+    const j = judgeByCode(judgeCred(url));
+    if (!j) { const e = b && Date.now() - b.t < 600000 ? b : { n: 0, t: Date.now() }; e.n++; bad.set(ip, e); return json(res, 404, { error: "No judge by that name" }); }
     const h = heatN(url.searchParams.get("n") || state.currentHeat) || heatN(state.currentHeat) || DATA.heats[0];
     if (!h) return json(res, 404, { error: "No heats" });
     return json(res, 200, { judge: { id: j.id, name: j.name }, comp: DATA.comp && DATA.comp.name, heat: judgeHeat(j, h) });
   }
   if (p === "/api/judge/submit" && req.method === "POST") {
     const b = await body(req);
-    const j = judgeByCode(b.code); if (!j) return json(res, 404, { error: "Code not found" });
+    const j = judgeByCode(judgeCred(null, b)); if (!j) return json(res, 404, { error: "No judge by that name" });
     const h = heatN(b.n); if (!h) return json(res, 404, { error: "Heat not found" });
     if (b.key && b.key !== judging.roundKey(h)) return json(res, 409, { error: "This heat's round changed. Refresh and mark again." });
     const key = judging.roundKey(h);
@@ -806,7 +815,7 @@ http.createServer(async (req, res) => {
   // Judges' phones keep their submitted marks and re-send them after a reconnect; fills only records the server lost.
   if (p === "/api/judge/sync" && req.method === "POST") {
     const b = await body(req);
-    const j = judgeByCode(b.code); if (!j) return json(res, 404, { error: "Code not found" });
+    const j = judgeByCode(judgeCred(null, b)); if (!j) return json(res, 404, { error: "No judge by that name" });
     let restored = 0;
     for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 5000)) {
       const h = heatN(it.n); if (!h || it.key !== judging.roundKey(h)) continue;

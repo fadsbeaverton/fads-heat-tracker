@@ -208,7 +208,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08e
       <input id="judgeName" placeholder="Judge name" autocomplete="off">
       <button class="btn" id="addJudge">Add</button>
     </div>
-    <p class="hint" style="margin-top:8px">Each judge gets a private code. They open <b>/judge</b> and enter it, or use their link. Set a heat's round (Final or Semifinal) and proficiency scores on the Heats tab. Solos get scores 90–99 automatically.</p>
+    <p class="hint" style="margin-top:8px">Judges open <b>/judge</b> and type <b>their name</b>, exactly as entered here, or use their link. They stay signed in on that phone until they tap Sign out. Set a heat's round (Final or Semifinal) and proficiency scores on the Heats tab. Solos get scores 90–99 automatically.</p>
     <h2>Judges</h2>
     <div id="judgeList"></div>
   </div>
@@ -607,10 +607,10 @@ async function loadSug() {
   try { const r = await fetch("/api/multis/suggest", { headers: { "X-Staff-Pin": pin }, cache: "no-store" }); SUG = r.ok ? (await r.json()).suggestions || [] : []; } catch { SUG = []; }
   if (D) renderMultis();
 }
-function judgeLink(code) { return location.origin + "/judge?code=" + code; }
+function judgeLink(name) { return location.origin + "/judge?name=" + encodeURIComponent(name); }
 function renderJudges() {
-  $("#judgeList").innerHTML = (D.judges || []).map((j) => `<div class="item" data-id="${esc(j.id)}"><div class="nm">${esc(j.name)}</div><div class="meta">Code <code>${esc(j.code)}</code></div>
-    <div class="acts"><button class="btn ghost small" data-act="copy">Copy link</button><button class="btn ghost small" data-act="code">New code</button><button class="btn danger small" data-act="del">Delete</button></div></div>`).join("") || `<p class="hint">No judges yet.</p>`;
+  $("#judgeList").innerHTML = (D.judges || []).map((j) => `<div class="item" data-id="${esc(j.id)}"><div class="nm">${esc(j.name)}</div><div class="meta">Signs in by typing: <b>${esc(j.name)}</b></div>
+    <div class="acts"><button class="btn ghost small" data-act="copy">Copy link</button><button class="btn danger small" data-act="del">Delete</button></div></div>`).join("") || `<p class="hint">No judges yet.</p>`;
 }
 
 function renderStudents() {
@@ -658,12 +658,13 @@ function renderStuEdit() {
   $("#addEntLevel").value = "";
 }
 
-// Judging round: h.jr is the round in use (Setup choice, or automatic from "Semi-final Round" / "Quarter-final Round").
+// Judging round: h.jr is the round in use (Setup choice, or automatic from "Semi-final Round" / "Quarter-final Round" or a later round scheduled in Comp Manager).
 function clientRound(h) { // same rule as the server, for data returned by a save
   if (h.round && h.round.type === "semi") return h.round;
   if (h.roundFinal) return { type: "final" };
   const t = [h.style, h.label].filter(Boolean).join(" ");
-  const st = /quarter[- ]?final\s+round/i.test(t) ? "quarter" : /semi[- ]?final\s+round/i.test(t) ? "semi" : "";
+  const later = (Array.isArray(h.laterRounds) ? h.laterRounds : Array.isArray(h.later) ? h.later : []).filter((x) => String(x || "").trim()).length;
+  const st = /quarter[- ]?final/i.test(t) ? "quarter" : /semi[- ]?final\s+round/i.test(t) ? "semi" : later >= 2 ? "quarter" : later === 1 ? "semi" : "";
   if (!st) return { type: "final" };
   const n = (h.entries || []).filter((e) => e.scratched !== true).length, half = Math.ceil(n / 2);
   let r = st === "quarter" ? Math.max(12, half) : Math.min(8, Math.max(6, half));
@@ -672,7 +673,7 @@ function clientRound(h) { // same rule as the server, for data returned by a sav
 }
 function roundOpts(h) {
   const jr = h.jr || clientRound(h), manual = !!(h.round || h.roundFinal);
-  const auto = /quarter[- ]?final\s+round|semi[- ]?final\s+round/i.test([h.style, h.label].filter(Boolean).join(" "));
+  const auto = !manual && !!jr.auto || !!(h.roundFinal);
   const o = (v, t, on) => `<option value="${v}"${on ? " selected" : ""}>${t}</option>`;
   return (auto ? o("auto", "Auto" + (jr.auto ? " (" + (jr.auto === "quarter" ? "quarter-final" : "semi-final") + ", recall " + jr.recall + ")" : ""), !manual) : "")
     + o("final", "Final", manual && jr.type !== "semi") + o("semi", "Semifinal (recall)", manual && jr.type === "semi");
@@ -861,13 +862,13 @@ $("#addHeat").onclick = async () => {
   if (j) { toast("Heat added"); $("#heatN").value = ""; $("#heatTime").value = ""; $("#heatDance").value = ""; $("#heatStyle").value = ""; render(); }
 };
 $("#heatQ").oninput = renderHeats;
-$("#addJudge").onclick = async () => { const j = await admin({ action: "add-judge", name: $("#judgeName").value }); if (j) { $("#judgeName").value = ""; toast("Added · code " + j.judge.code); render(); } };
+$("#addJudge").onclick = async () => { const j = await admin({ action: "add-judge", name: $("#judgeName").value }); if (j) { $("#judgeName").value = ""; toast("Added · signs in as " + j.judge.name); render(); } };
 $("#judgeName").onkeydown = (e) => { if (e.key === "Enter") $("#addJudge").click(); };
 $("#judgeList").onclick = async (e) => {
   const item = e.target.closest(".item"); if (!item) return;
   const id = item.dataset.id, j = (D.judges || []).find((x) => x.id === id); if (!j) return;
   const act = e.target.dataset.act;
-  if (act === "copy") copyText(judgeLink(j.code));
+  if (act === "copy") copyText(judgeLink(j.name));
   if (act === "code" && confirm("Give " + j.name + " a new code? The old one will stop working.")) { const r = await admin({ action: "new-judge-code", id }); if (r) { toast("New code: " + r.judge.code); render(); } }
   if (act === "del" && confirm("Delete judge " + j.name + "? Their submitted marks stay in the results backup.")) { if (await admin({ action: "delete-judge", id })) { toast("Deleted"); render(); } }
 };

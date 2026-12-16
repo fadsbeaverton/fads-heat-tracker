@@ -12,7 +12,7 @@
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:6px;vertical-align:1px}.dot.on{background:var(--now)}.dot.off{background:#e55}
 .link{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;padding:0;margin-left:10px;font-family:inherit}
 .signin{margin-top:16vh}.signin h1{font-size:30px;margin:0 0 6px}.signin p{color:var(--mut);margin:0 0 22px}
-#code{width:100%;font-size:28px;padding:16px 18px;border:2px solid var(--line);border-radius:14px;outline:none;text-align:center;letter-spacing:.3em;text-transform:uppercase;font-weight:700}
+#code{width:100%;font-size:24px;padding:16px 18px;border:2px solid var(--line);border-radius:14px;outline:none;text-align:center;font-weight:700}
 #code:focus{border-color:var(--ink)}#code::placeholder{letter-spacing:.05em;font-weight:400;font-size:20px;text-transform:none}
 .go{display:block;width:100%;margin-top:12px;padding:18px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-size:19px;font-weight:700;font-family:inherit}
 .err{color:#e55;min-height:24px;margin-top:10px;text-align:center}
@@ -82,8 +82,8 @@ body{background:transparent!important}body::before{content:"";position:fixed;top
 <div class="top"><span id="who">Judge</span><span><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span><button class="link hidden" id="out" type="button">Sign out</button></span></div>
 
 <div id="signin" class="signin hidden">
-  <h1>Judge</h1><p>Enter the judge code from the organizer.</p>
-  <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6-character code">
+  <h1>Judge</h1><p>Enter your name, as the organizer has it.</p>
+  <input id="code" maxlength="80" autocomplete="name" autocapitalize="words" spellcheck="false" placeholder="Your name">
   <button class="go" id="go" type="button">Start judging</button><div class="err" id="err"></div>
 </div>
 
@@ -124,16 +124,16 @@ let code = null, judge = null, H = null, draft = {}, follow = true, floor = 1, t
 const dKey = () => "jd:" + code + ":" + H.key;           // in-progress marks on this phone
 const sKey = () => "js:" + code;                           // submitted marks kept on this phone (re-sent if the server loses them)
 const readJ = (k, dflt) => { try { return JSON.parse(localStorage.getItem(k)) || dflt; } catch { return dflt; } };
-const urlCode = new URLSearchParams(location.search).get("code");
+const urlCode = new URLSearchParams(location.search).get("name") || new URLSearchParams(location.search).get("code");
 if (urlCode) history.replaceState(null, "", "/judge");
 
 async function loadHeat(n, keepScroll) {
   const seq = ++loadSeq;
-  const r = await fetch("/api/judge/heat?code=" + encodeURIComponent(code) + (n ? "&n=" + n : ""), { cache: "no-store" }).catch(() => null);
+  const r = await fetch("/api/judge/heat?name=" + encodeURIComponent(code) + (n ? "&n=" + n : ""), { cache: "no-store" }).catch(() => null);
   if (seq !== loadSeq) return false;
   if (!r) { toast("Can't reach the server"); return false; }
   if (!r.ok) {
-    if (r.status === 404 && !H) { localStorage.removeItem("judgeCode"); code = null; show(); $("#err").textContent = "That code didn't work."; }
+    if (r.status === 404 && !H) { localStorage.removeItem("judgeCode"); code = null; show(); $("#err").textContent = "No judge by that name. Check with the organizer."; }
     else if (r.status === 429) $("#err").textContent = "Too many tries. Wait a few minutes.";
     return false;
   }
@@ -314,7 +314,7 @@ async function syncSubmitted() {
   if (r && r.ok) { const j = await r.json(); if (j.restored) toast("Re-sent " + j.restored + " saved heat" + (j.restored === 1 ? "" : "s")); }
 }
 async function signIn(c) {
-  code = String(c || "").trim().toUpperCase(); $("#err").textContent = "";
+  code = String(c || "").replace(/\s+/g, " ").trim(); $("#err").textContent = "";
   if (!code) return;
   const ok = await loadHeat(null);
   if (!ok) { if (!H) { code = null; show(); } return; }

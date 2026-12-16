@@ -50,7 +50,7 @@ function insertRecalls(d) {
   while (q < ins.length) out.push(ins[q++].item);
   const map = [0]; // old n -> new n
   const oldN = new Map(old.map((h) => [h, h.n]));
-  out.forEach((h, idx) => { if (oldN.has(h)) { h.src = oldN.get(h); map[h.src] = idx + 1; delete h.later; } h.n = idx + 1; });
+  out.forEach((h, idx) => { if (oldN.has(h)) { h.src = oldN.get(h); map[h.src] = idx + 1; if (Array.isArray(h.later) && h.later.length) h.laterRounds = h.later.slice(); delete h.later; } h.n = idx + 1; }); // later-round times kept as h.laterRounds for judging (recall rounds)
   for (const h of out) if (h.recall) { h.of = map[h.ofSrc]; delete h.ofSrc; }
   const m = (n) => (map[n] != null ? map[n] : n);
   d.heats = out;
