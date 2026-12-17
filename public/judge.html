@@ -50,6 +50,7 @@
 .dtabs{display:flex;gap:6px;overflow-x:auto;margin:6px -20px 0;padding:0 20px 2px;scrollbar-width:none}.dtabs::-webkit-scrollbar{display:none}
 .dtabs button{flex:1 0 auto;border:2px solid var(--line);background:#fff;border-radius:12px;padding:7px 10px;font-size:14px;font-weight:700;color:var(--mut);font-family:inherit;white-space:nowrap}
 .dtabs button.ok{color:var(--ink)}.dtabs button.act{background:var(--ink);border-color:var(--ink);color:#fff}
+.nextd.nextph{visibility:hidden;border-color:transparent;pointer-events:none}
 .nextd{display:block;width:100%;margin:6px 0 0;height:54px;border:2px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink);font-size:17px;font-weight:800;font-family:inherit}
 .hidden{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
@@ -354,6 +355,8 @@ function render() {
   }).join("");
   if (pre) $("#cats").insertAdjacentHTML("afterbegin", pre);
   if (H.dances && cs.length && !lk && di < H.dances.length - 1 && danceDone(di)) $("#cats").insertAdjacentHTML("beforeend", `<button type="button" class="nextd" data-next="1">Next: ${esc(H.dances[di + 1])} ▶</button>`);
+  // Last dance (or a dance whose Next button is not shown yet): keep the same space, so fitScreen gives every dance the same tile/row size.
+  else if (H.dances && H.dances.length > 1 && H.round.type === "semi" && cs.length && !lk) $("#cats").insertAdjacentHTML("beforeend", `<div class="nextd nextph" aria-hidden="true"></div>`);
   const needs = needsSubmit() && !lk;
   $("#bar").classList.toggle("hidden", !needs);
   $("#submit").disabled = !needs || !allDone() || busy;
