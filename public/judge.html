@@ -220,11 +220,12 @@ let di = 0; // current dance in a multi-dance heat
 // Program heat label, the same one the emcee and CompMngr show ("Heat 191", "Heat 428A", "Solo 3"); the internal n is only for navigation and API calls.
 const progLabel = (label, n) => String(label || "").trim() || "Heat " + n;
 let floorLabel = "";
+let retryPending = false;
 let code = null, judge = null, H = null, draft = {}, follow = true, floor = 1, total = 0, marksVer = null, busy = false, loadSeq = 0;
 const dKey = () => "jd:" + code + ":" + H.key;           // in-progress marks on this phone
 const sKey = () => "js:" + code;                           // submitted marks kept on this phone (re-sent if the server loses them)
 const readJ = (k, dflt) => { try { return JSON.parse(localStorage.getItem(k)) || dflt; } catch { return dflt; } };
-const urlCode = new URLSearchParams(location.search).get("name") || new URLSearchParams(location.search).get("code");
+const urlCode = new URLSearchParams(location.search).get("name"); // /judge?name=... (judges sign in by name only)
 if (urlCode) history.replaceState(null, "", "/judge");
 
 async function loadHeat(n, keepScroll) {
@@ -233,7 +234,7 @@ async function loadHeat(n, keepScroll) {
   if (seq !== loadSeq) return false;
   if (!r) { toast("Can't reach the server"); return false; }
   if (!r.ok) {
-    if (r.status === 404 && !H) { localStorage.removeItem("judgeCode"); code = null; show(); $("#err").textContent = "No judge by that name. Check with the organizer."; }
+    if (r.status === 404 && !H) { code = null; show(); $("#err").textContent = "No judge by that name. Check with the organizer."; }
     else if (r.status === 429) $("#err").textContent = "Too many tries. Wait a few minutes.";
     return false;
   }
@@ -427,11 +428,13 @@ async function signIn(c) {
   code = String(c || "").replace(/\s+/g, " ").trim(); $("#err").textContent = "";
   if (!code) return;
   const ok = await loadHeat(null);
-  if (!ok) { if (!H) { code = null; show(); } return; }
+  // Only a 404 (name not a judge) shows the sign-in screen again, and even then the saved name stays in localStorage,
+  // so it is retried on the next load. A network blip / server waking keeps the judge signed in and retries when Live reconnects.
+  if (!ok) { if (code && !H) { show(); retryPending = true; } return; }
   localStorage.setItem("judgeCode", code); show(); syncSubmitted();
   Live.start();
 }
-Live.onStatus((st) => { $("#dot").className = "dot " + st; $("#liveTxt").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting" : "Offline"; if (st === "on" && code) syncSubmitted(); });
+Live.onStatus((st) => { if (st === "on" && code && !H && retryPending) { retryPending = false; loadHeat(null); } $("#dot").className = "dot " + st; $("#liveTxt").textContent = st === "on" ? "Live" : st === "re" ? "Reconnecting" : "Offline"; if (st === "on" && code) syncSubmitted(); });
 Live.onState((st) => {
   renderSchedPill(st);
   floor = st.currentHeat; total = st.total || total;

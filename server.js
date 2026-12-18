@@ -56,16 +56,15 @@ function runAutofill(h) {
   } catch (e) { console.error("autofill", e.message); return false; }
 }
 const saveMarks = () => { state.marksVersion = (state.marksVersion || 0) + 1; fs.writeFile(MARKS_FILE, JSON.stringify(MARKS), () => {}); };
-// Judges sign in with their name (as entered in Setup), ignoring case and extra spaces. The old private code still works,
-// so phones signed in before the change stay signed in.
+// Judges sign in with their name only (as entered in Setup), ignoring case and extra spaces. No judge codes.
 const normJudgeName = (s) => String(s || "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
 const judgeByCode = (code) => {
   const raw = String(code || "").trim();
   if (!raw) return null;
   const nm = normJudgeName(raw);
-  return (DATA.judges || []).find((j) => normJudgeName(j.name) === nm) || (DATA.judges || []).find((j) => j.code && j.code === raw.toUpperCase()) || null;
+  return (DATA.judges || []).find((j) => normJudgeName(j.name) === nm) || null;
 };
-const judgeCred = (url, b) => (url && (url.searchParams.get("name") || url.searchParams.get("code"))) || (b && (b.name || b.code)) || "";
+const judgeCred = (url, b) => (url && (url.searchParams.get("name") || url.searchParams.get("code"))) || (b && (b.name || b.code)) || ""; // ?code= / body.code carry the judge's NAME (older links and the judge page send it there)
 const heatN = (n) => DATA.heats.find((h) => h.n === parseInt(n, 10)) || null;
 // Setup warning (not a block): an event final with more than 8 couples, the NDCA maximum.
 function eventWarnings(h) {

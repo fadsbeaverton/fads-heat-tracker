@@ -245,7 +245,8 @@ async function signIn(code, fromForm) {
     return;
   }
   if (r.kind !== "bad" && r.kind !== "rate" && !fromForm) { me = JSON.parse(localStorage.getItem("simpleMe") || "null"); return show(); } // offline / waking: keep last copy
-  if (r.kind === "bad" || r.kind === "rate") { localStorage.removeItem("simpleCode"); localStorage.removeItem("simpleMe"); me = null; }
+  if (r.kind === "bad") { localStorage.removeItem("simpleCode"); localStorage.removeItem("simpleMe"); me = null; }
+  if (r.kind === "rate" && !fromForm) { me = JSON.parse(localStorage.getItem("simpleMe") || "null"); return show(); } // too many tries: keep the saved sign-in
   show();
   $("#err").textContent = r.kind === "rate" ? "Too many tries. Wait a few minutes." : r.kind === "bad" ? "That code didn't work. Check the text from your studio." : "Can't reach the server. Wait a few seconds and try again.";
 }

@@ -870,7 +870,6 @@ $("#judgeList").onclick = async (e) => {
   const id = item.dataset.id, j = (D.judges || []).find((x) => x.id === id); if (!j) return;
   const act = e.target.dataset.act;
   if (act === "copy") copyText(judgeLink(j.name));
-  if (act === "code" && confirm("Give " + j.name + " a new code? The old one will stop working.")) { const r = await admin({ action: "new-judge-code", id }); if (r) { toast("New code: " + r.judge.code); render(); } }
   if (act === "del" && confirm("Delete judge " + j.name + "? Their submitted marks stay in the results backup.")) { if (await admin({ action: "delete-judge", id })) { toast("Deleted"); render(); } }
 };
 $("#addMulti").onclick = async () => { if (await admin({ action: "add-multi", name: $("#mName").value, heats: $("#mHeats").value })) { $("#mName").value = ""; $("#mHeats").value = ""; toast("Added"); render(); loadSug(); } };

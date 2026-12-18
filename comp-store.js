@@ -409,7 +409,7 @@ function addJudge(d, b) {
   d.judges = d.judges || [];
   if (d.judges.some((j) => j.name.toLowerCase() === name.toLowerCase())) throw new Error("A judge with that name already exists");
   const nums = d.judges.map((j) => Number(String(j.id || "").replace(/\D/g, "")) || 0);
-  const j = { id: "j" + ((nums.length ? Math.max(...nums) : 0) + 1), name, code: newCode(d) };
+  const j = { id: "j" + ((nums.length ? Math.max(...nums) : 0) + 1), name }; // judges sign in by name only: no code
   d.judges.push(j);
   return j;
 }
@@ -839,7 +839,6 @@ function apply(d, b) {
   else if (act === "add-judge") { const j = addJudge(d, b); return { ok: true, judge: j, data: d }; }
   else if (act === "update-judge") { const j = (d.judges || []).find((x) => x.id === b.id); if (!j) throw new Error("Judge not found"); if (b.name != null && String(b.name).trim()) j.name = String(b.name).trim().slice(0, 80); }
   else if (act === "delete-judge") { const before = (d.judges || []).length; d.judges = (d.judges || []).filter((x) => x.id !== b.id); if (d.judges.length === before) throw new Error("Judge not found"); }
-  else if (act === "new-judge-code") { const j = (d.judges || []).find((x) => x.id === b.id); if (!j) throw new Error("Judge not found"); j.code = newCode(d); return { ok: true, judge: j, data: d }; }
   else if (act === "add-multi") { const m = saveMulti(d, b); return { ok: true, multi: m, data: d }; }
   else if (act === "update-multi") { const m = (d.multis || []).find((x) => x.id === b.id); if (!m) throw new Error("Event not found"); saveMulti(d, b, m); }
   else if (act === "delete-multi") { const before = (d.multis || []).length; d.multis = (d.multis || []).filter((x) => x.id !== b.id); if (d.multis.length === before) throw new Error("Event not found"); }
