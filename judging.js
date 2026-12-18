@@ -165,7 +165,8 @@ function defaultRecallN(n, stage) {
 const roundOf = (h) => {
   if (h.round && h.round.type === "semi") return { type: "semi", recall: Math.max(1, parseInt(h.round.recall, 10) || 1) };
   if (h.roundFinal) return { type: "final" };
-  if (h.recall) return { type: "final" };
+  // Recall spots: the last spot of a chain is the Final; an earlier spot (the Semi-final after a quarter-final) is a recall round.
+  if (h.recall) return h.laterRole === "semi" ? { type: "semi", recall: defaultRecall(h, "semi"), auto: "semi" } : { type: "final" };
   const st = autoStage(h);
   if (st) return { type: "semi", recall: defaultRecall(h, st), auto: st };
   return { type: "final" };

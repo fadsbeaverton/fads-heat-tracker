@@ -108,6 +108,12 @@ table.mk td.pl{font-weight:800;font-size:16px}table.mk tr.rec td.pl{color:var(--
 .prob .pn{font-size:12px;color:var(--mut);margin-top:6px}
 .attn{border:2px solid var(--ink);border-radius:16px;padding:10px 12px;margin:6px 0 10px}.attn b{display:block;margin-bottom:8px}
 .attn.ok{border-color:var(--line);color:var(--mut);font-size:14px;padding:8px 12px}
+.tiebox{border:3px solid var(--ink);border-radius:16px;padding:12px 14px;margin:10px 0}.tiebox .tt{font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+.tiebox ul{margin:6px 0 10px;padding-left:18px;font-size:15px}.tiebox .tb{display:flex;gap:8px;flex-wrap:wrap}
+.tiebox button{flex:1 1 200px;min-height:48px;border:2px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:15px;padding:8px 10px}
+.tiebox button.pri{background:var(--ink);color:#fff}
+.afstat{border:2px solid var(--ink);border-radius:14px;padding:8px 12px;margin:8px 0;font-size:15px;font-weight:700}
+.afstat button{border:0;background:none;font:inherit;font-weight:800;text-decoration:underline;color:var(--ink);padding:0}
 .chips button.act{background:var(--ink);border-color:var(--ink);color:#fff}
 table.mk td.avg{font-weight:800;font-size:16px}table.mk.sc{table-layout:fixed}table.mk.sc td.avg,table.mk.sc th.avg{width:34%;white-space:normal}table.mk td.avg small{display:block;font-size:11px;font-weight:600;color:var(--mut);white-space:normal;line-height:13px;overflow-wrap:anywhere}table.mk.sc td.avg,table.mk.sc th.avg{width:27%}table.mk.sc th.cn,table.mk.sc td.cn{width:32%}table.mk.sc td.cn small{max-width:none;white-space:normal;overflow-wrap:break-word}
 .sct{margin-top:10px}.sct .lbl3{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:2px}
@@ -836,15 +842,44 @@ const Results = (function () {
       const note = !jids.length ? "No marks yet." : c.recall ? (c.recall.tie ? `Tie at the cutoff for ${c.recall.target} recalls (${c.recall.cutMarks} marks). Decide who goes through.` : `Top ${c.recall.target} recalled.`) + (r.outstanding.length ? " Provisional." : "") : (r.outstanding.length ? "Provisional: " + jids.length + " of " + r.judges.length + " judges. " : "") + "Skating system (rules 5–8).";
       h += `<div class="rcat"><div class="ct"><span>${esc(c.key)}</span><span>${c.couples.length} couples</span></div><div class="tw"><table class="mk">${head}${rows}</table></div><div class="rnote">${esc(note)}</div>${scoresTable(c, r)}</div>`;
     }
+    h = autofillHtml(r) + h;
     const sig = JSON.stringify(r) + JSON.stringify(sum) + JSON.stringify(ov);
     if (sig === lastSig) return; lastSig = sig;
     $("#rBody").innerHTML = h;
     const at = (sum && sum.attention) || [];
-    $("#rAttn").innerHTML = at.length ? '<div class="attn"><b>' + at.length + " heat" + (at.length === 1 ? " needs" : "s need") + ' attention</b><div class="chips">' + at.map((a) => '<button type="button" data-n="' + a.n + '" class="' + (a.n === r.n ? "act" : "") + '" title="' + esc(a.first) + '">' + esc(progLabel(a.heatLabel, a.n)) + " · " + a.count + "</button>").join("") + "</div></div>"
-      : ((sum && sum.heats) || []).length ? '<div class="attn ok">✓ No problems in judged heats</div>' : "";
+    const ties = (sum && sum.ties) || [];
+    const tieTop = ties.length ? '<div class="attn"><b>Scrutineer: ' + ties.length + " recall tie" + (ties.length === 1 ? "" : "s") + ' at the cutoff to decide</b><div class="chips">' + ties.map((a) => '<button type="button" data-n="' + a.n + '">' + esc(progLabel(a.label, a.n)) + " · " + esc(a.key) + "</button>").join("") + "</div></div>" : "";
+    $("#rAttn").innerHTML = tieTop + (at.length ? '<div class="attn"><b>' + at.length + " heat" + (at.length === 1 ? " needs" : "s need") + ' attention</b><div class="chips">' + at.map((a) => '<button type="button" data-n="' + a.n + '" class="' + (a.n === r.n ? "act" : "") + '" title="' + esc(a.first) + '">' + esc(progLabel(a.heatLabel, a.n)) + " · " + a.count + "</button>").join("") + "</div></div>"
+      : ((sum && sum.heats) || []).length ? '<div class="attn ok">✓ No problems in judged heats</div>' : "");
     $("#rOverall").innerHTML = renderOverall(ov);
     const rows = (sum && sum.heats) || [];
     $("#rChips").innerHTML = rows.length ? rows.map((x) => `<button type="button" data-n="${x.n}" class="${x.submitted >= x.of && x.of ? "ok" : ""}">${esc(progLabel(x.heatLabel, x.n))}${x.round && x.round.type === "semi" ? " semi" : ""} · ${x.submitted}/${x.of}${x.current ? "" : " (old round)"}</button>`).join("") : '<span class="hint">None yet.</span>';
+  }
+  function autofillHtml(r) {
+    const af = r.autofill; if (!af) return "";
+    let out = "";
+    for (const t of af.ties || []) {
+      const nx = af.next ? progLabel(af.next.label, af.next.n) : "the next round";
+      out += '<div class="tiebox"><div class="tt">Scrutineer: tie at the cutoff</div><div style="margin-top:4px"><b>' + esc(t.key) + "</b> · " + t.target + " to recall · cutoff " + t.cutMarks + " mark" + (t.cutMarks === 1 ? "" : "s") + "</div>"
+        + "<ul>" + (t.tied || []).map((x) => "<li>#" + esc(x.num) + " · " + x.marks + " mark" + (x.marks === 1 ? "" : "s") + "</li>").join("") + "</ul>"
+        + '<div class="rnote" style="margin:0 0 8px">' + esc(nx) + ' is not filled for this event until you decide.</div>'
+        + '<div class="tb"><button type="button" class="pri" data-tie="include" data-cat="' + esc(t.key) + '">Include tied couples</button><button type="button" data-tie="cut" data-cat="' + esc(t.key) + '">Cut above tie</button></div>'
+        + '<div class="rnote">Include: recall everyone at or above the cutoff. Cut: recall only couples strictly above the cutoff.</div></div>';
+    }
+    const nx = af.next;
+    if (nx) {
+      const evs = af.events || [];
+      const filled = evs.filter((e) => e.status === "filled"), pend = evs.filter((e) => e.status === "tie");
+      if (filled.length) {
+        const role = nx.role === "semi" ? "Semi-final" : "Final";
+        const how = filled.some((e) => e.how === "include" || e.how === "cut") ? "filled" : "auto-filled";
+        out += '<div class="afstat">' + role + " " + how + " with " + nx.couples + " couple" + (nx.couples === 1 ? "" : "s") + ': <button type="button" data-n="' + nx.n + '">' + esc(progLabel(nx.label, nx.n)) + "</button>"
+          + (pend.length ? " · " + pend.length + " event" + (pend.length === 1 ? "" : "s") + " waiting on a tie decision" : "") + (nx.locked ? " · next round already has marks" : "") + "</div>";
+      } else if (pend.length === 0 && evs.length && evs.every((e) => e.status === "waiting")) {
+        out += '<div class="rnote">' + esc(progLabel(nx.label, nx.n)) + " fills automatically when all judges submit and there is no tie at the cutoff.</div>";
+      }
+    }
+    return out;
   }
   const go = (n) => { follow = n === floorN; viewN = n; lastSig = ""; load(); };
   $("#rPrev").onclick = () => viewN > 1 && go(viewN - 1);
@@ -854,6 +889,16 @@ const Results = (function () {
   $("#rChips").onclick = (e) => { const b = e.target.closest("[data-n]"); if (b) go(+b.dataset.n); };
   $("#rOverall").onclick = (e) => { const b = e.target.closest("[data-n]"); if (b) { go(+b.dataset.n); scrollTo({ top: 0, behavior: "smooth" }); } };
   $("#rBody").onclick = async (e) => {
+    const tb = e.target.closest("[data-tie]");
+    if (tb) {
+      const mode = tb.dataset.tie, what = mode === "include" ? "Include the tied couples" : "Recall only couples strictly above the tie";
+      if (!confirm(what + "?")) return;
+      const x = await fetch("/api/results/resolve-tie", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin, n: viewN, cat: tb.dataset.cat, mode }) });
+      const j = await x.json().catch(() => ({}));
+      toast(x.ok ? "Tie resolved · " + (j.next ? progLabel(j.next.label, j.next.n) + " filled with " + j.next.couples : "next round filled") : (j.error || "Couldn't resolve"));
+      lastSig = ""; load(); return;
+    }
+    const nb = e.target.closest("[data-n]"); if (nb) { go(+nb.dataset.n); return; }
     const b = e.target.closest("[data-unlock]"); if (!b) return;
     if (!confirm("Unlock this judge's marks for " + heatLabelOf(viewN) + "? They can change them and submit again.")) return;
     const r = await get("/api/results?n=" + viewN); if (!r) return;

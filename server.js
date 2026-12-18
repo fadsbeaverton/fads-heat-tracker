@@ -2,6 +2,7 @@
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto"), zlib = require("zlib");
 const store = require("./comp-store");
 const judging = require("./judging");
+const autofill = require("./autofill");
 const JudgeChecks = require("./public/judge-checks.js");
 const A = require("./alerts");
 const PUSH = require("./push");
@@ -10,6 +11,7 @@ const STAFF = require("./staff");
 const NUMBERS = require("./numbers");
 const FLOOR = require("./floor");
 let DATA = store.load();
+autofill.markLaterRoles(DATA);
 const PORT = Number(process.env.PORT || 8787);
 const PIN = String(process.env.STAFF_PIN || "2468");
 const STAFF_TOKEN = String(process.env.STAFF_TOKEN || ""); // unguessable /staff/<token> link; set in the Render env so it survives free-plan sleep; never hardcode
@@ -43,6 +45,16 @@ if (store.lastRecallMap) { // recall spots were just inserted: move the saved fl
 }
 const overall = () => (DATA.multis || []).map((m) => judging.multiResult(DATA, m, (h) => marksOf(h)));
 const multiHeats = () => DATA.heats.filter((h) => judging.dancesOf(h)).map((h) => judging.heatResult(DATA, h, marksOf(h)));
+const afCtx = () => ({ DATA, MARKS, marksOf });
+// Auto-fill the linked next round after judges submit a recall round. Bumps dataVersion when a roster changed.
+function runAutofill(h) {
+  try {
+    const changed = h ? autofill.applyFrom(afCtx(), h) : autofill.applyAll(afCtx());
+    // a filled Semi-final may itself feed a Final later; nothing to do until its own judges submit
+    if (changed) touchData();
+    return changed;
+  } catch (e) { console.error("autofill", e.message); return false; }
+}
 const saveMarks = () => { state.marksVersion = (state.marksVersion || 0) + 1; fs.writeFile(MARKS_FILE, JSON.stringify(MARKS), () => {}); };
 // Judges sign in with their name (as entered in Setup), ignoring case and extra spaces. The old private code still works,
 // so phones signed in before the change stay signed in.
@@ -831,6 +843,7 @@ http.createServer(async (req, res) => {
     let cats; try { cats = cleanMarks(h, b.cats, true); } catch (e) { return json(res, 400, { error: e.message }); }
     rec.judges[j.id] = { submitted: true, at: Date.now(), cats: migrateCats(h, cats) };
     saveMarks(); state.version++; broadcast();
+    runAutofill(h);
     return json(res, 200, { ok: true, heat: judgeHeat(j, h) });
   }
   // Judges' phones keep their submitted marks and re-send them after a reconnect; fills only records the server lost.
@@ -844,14 +857,14 @@ http.createServer(async (req, res) => {
       if (rec.judges[j.id]) continue;
       try { rec.judges[j.id] = { submitted: true, at: Number(it.at) || Date.now(), cats: cleanMarks(h, it.cats, true), restored: true }; restored++; } catch {}
     }
-    if (restored) { saveMarks(); state.version++; broadcast(); }
+    if (restored) { saveMarks(); state.version++; broadcast(); runAutofill(null); }
     return json(res, 200, { ok: true, restored });
   }
   // ---- Results (staff) ----
   if (p === "/api/results" && req.method === "GET") {
     if (!isStaff(req, url)) return json(res, 401, { error: "Wrong PIN" });
     const h = heatN(url.searchParams.get("n") || state.currentHeat); if (!h) return json(res, 404, { error: "Heat not found" });
-    return json(res, 200, judging.heatResult(DATA, h, marksOf(h)));
+    return json(res, 200, { ...judging.heatResult(DATA, h, marksOf(h)), autofill: autofill.statusFor(afCtx(), h) });
   }
   if (p === "/api/results/summary" && req.method === "GET") {
     if (!isStaff(req, url)) return json(res, 401, { error: "Wrong PIN" });
@@ -873,7 +886,7 @@ http.createServer(async (req, res) => {
       if (ps.length) attention.push({ n: h.n, heatLabel: h.label || "", count: ps.length, first: ps[0].text });
     }
     attention.sort((a, b) => a.n - b.n);
-    return json(res, 200, { judges: (DATA.judges || []).map((j) => ({ id: j.id, name: j.name })), heats: rows, attention });
+    return json(res, 200, { judges: (DATA.judges || []).map((j) => ({ id: j.id, name: j.name })), heats: rows, attention, ties: autofill.allTies(afCtx()) });
   }
   if (p === "/api/results/overall" && req.method === "GET") { // championships / scholarships: most 1sts, then 2nds…
     if (!isStaff(req, url)) return json(res, 401, { error: "Wrong PIN" });
@@ -899,11 +912,23 @@ http.createServer(async (req, res) => {
         const dst = MARKS[key] = MARKS[key] || { n: rec.n, round: rec.round, judges: {} };
         for (const [jid, m] of Object.entries(rec.judges)) if (!dst.judges[jid] && m && m.cats) { dst.judges[jid] = m; n++; }
       }
-      saveMarks(); state.version++; broadcast();
+      saveMarks(); state.version++; broadcast(); runAutofill(null);
       return json(res, 200, { ok: true, restored: n });
     } else return json(res, 400, { error: "Unknown action" });
     saveMarks(); state.version++; broadcast();
+    if (b.action === "unlock") { const rec = MARKS[b.key]; const hh = rec && heatN(rec.n); if (hh) runAutofill(hh); }
+    else runAutofill(null);
     return json(res, 200, { ok: true });
+  }
+  if (p === "/api/results/resolve-tie" && req.method === "POST") { // scrutineer resolves a tie at the recall cutoff
+    const b = await body(req);
+    if (String(b.pin) !== PIN) return json(res, 401, { error: "Wrong PIN" });
+    const h = heatN(b.n); if (!h) return json(res, 404, { error: "Heat not found" });
+    try {
+      const t = autofill.resolveTie(afCtx(), h, String(b.cat || ""), String(b.mode || ""));
+      touchData();
+      return json(res, 200, { ok: true, next: { n: t.n, label: t.label || "", couples: (t.entries || []).length } });
+    } catch (e) { return json(res, 400, { error: e.message || "Could not resolve" }); }
   }
   if (p === "/api/results/export" && req.method === "GET") {
     if (!isStaff(req, url)) return json(res, 401, { error: "Wrong PIN" });
