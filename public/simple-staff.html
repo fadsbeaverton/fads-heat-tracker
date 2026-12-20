@@ -237,42 +237,54 @@ body.su-out #suLive,body.su-out #suTabs{display:none!important}
 .su-day:first-child{margin-top:0}
 
 /* up next */
-.su-up{border:2px solid #000;border-radius:16px;padding:13px 16px 0;margin-bottom:14px;background:#fff;cursor:pointer}
+.su-up{border:2px solid #000;border-radius:14px;padding:10px 14px 0;margin-bottom:10px;background:#fff;cursor:pointer;overflow:hidden}
 .su-up .k{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
 .su-up .k .b{background:#000;color:#fff;border-radius:999px;padding:4px 9px;letter-spacing:.04em;white-space:nowrap}
 .su-up .k .b.now{background:var(--suGreen)}
-.su-up .t{display:flex;align-items:baseline;gap:10px;margin-top:8px;flex-wrap:wrap}
+.su-up .t{display:flex;align-items:baseline;gap:10px;margin-top:5px;flex-wrap:wrap}
 .su-up .t b{font-size:26px;font-weight:800;letter-spacing:-.01em}
 .su-up .t span{font-size:16px;color:#333;font-weight:600}
 .su-up .e{font-size:16px;font-weight:600;margin-top:3px;line-height:1.3}
 .su-up .m{font-size:13.5px;color:var(--suMut);margin-top:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .su-up .m:empty{display:none}
-.su-up .w{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 0 12px;border-top:1px solid #e8e8e8;flex-wrap:wrap}
+.su-up .w{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 0 9px;border-top:1px solid #e8e8e8;flex-wrap:wrap}
 .su-up .w .wl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--suMut)}
 .su-up .w .wn{font-size:17px;font-weight:800}
 .su-up.done{padding-bottom:14px;cursor:default}
 
 /* pills */
-.su-pills{display:flex;gap:7px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.su-pills{display:flex;gap:7px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .su-pills::-webkit-scrollbar{display:none}
-.su-pills button{flex:none;height:34px;padding:0 15px;border:1px solid var(--suLine);border-radius:999px;font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#333;background:#fff;white-space:nowrap;cursor:pointer}
+.su-pills button{flex:none;height:32px;padding:0 15px;border:1px solid var(--suLine);border-radius:999px;font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#333;background:#fff;white-space:nowrap;cursor:pointer}
 .su-pills button.on{background:#000;border-color:#000;color:#fff}
 .su-pills button small{font-weight:700;opacity:.65;margin-left:3px;font-size:12px}
 
 /* heat cards */
-.su-heat{display:flex;align-items:stretch;border:1px solid var(--suLine);border-radius:14px;background:#fff;margin-bottom:9px;overflow:hidden;min-height:70px;cursor:pointer}
-.su-heat .blk{width:70px;flex:none;background:var(--suSoft);border-right:1px solid var(--suLine);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;text-align:center}
-.su-heat .blk small{font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--suMut);text-transform:uppercase;max-width:100%;overflow-wrap:anywhere}
-.su-heat .blk b{font-size:23px;font-weight:800;line-height:1.1}
+.su-heat{display:flex;align-items:stretch;border:1px solid var(--suLine);border-radius:12px;background:#fff;margin-bottom:6px;overflow:hidden;cursor:pointer}
+.su-heat:has(> .su-hh),.su-heat:has(> .su-hx){display:block}
+.su-heat .su-hh{display:flex;align-items:stretch;min-height:54px}
+.su-heat .blk{width:58px;flex:none;background:var(--suSoft);border-right:1px solid var(--suLine);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 3px;text-align:center}
+.su-heat .blk small{font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--suMut);text-transform:uppercase;max-width:100%;overflow-wrap:anywhere}
+.su-heat .blk b{font-size:20px;font-weight:800;line-height:1.1}
 .su-heat .blk b.txt{font-size:13px;line-height:1.2}
-.su-heat .body{flex:1;min-width:0;padding:10px 4px 10px 13px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.su-heat .body{flex:1;min-width:0;padding:6px 4px 6px 11px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .su-heat .r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.su-heat .r1 .ev{font-size:14.5px;font-weight:600;line-height:1.25;min-width:0}
+.su-heat .r1 .ev{font-size:14.5px;font-weight:600;line-height:1.25;min-width:0;padding:0;border:0;display:block;gap:0;white-space:normal;overflow-wrap:break-word}
+.su-round{display:inline-flex;align-items:center;height:18px;padding:0 7px;border:1px solid #000;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#000;background:#fff;white-space:nowrap;flex:none}
+.su-up .e .su-round{vertical-align:2px;margin-left:4px}
+.su-heat .r2.sev{align-items:baseline;row-gap:1px}
+#suMine .su-heat .r1{justify-content:flex-start}
+#suMine .su-heat .r1 .su-round{margin-left:auto}
+.su-heat .blk small.pro{letter-spacing:.02em;font-size:8.5px;white-space:nowrap}
+.su-heat .r2.sev .stu{line-height:1.3}
+.su-heat .r2.sev .tw{white-space:nowrap;font-weight:600;color:#000}
+.su-heat .r2.sev .tw::before{content:"\00b7";margin-right:7px;color:var(--suMut);font-weight:400}
 .su-heat .r2{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--suMut);flex-wrap:wrap}
 .su-heat .r2 .tm{font-size:13px;font-weight:700;color:#000;white-space:nowrap}
 .su-heat .r2 .stu{font-weight:800;color:#000;font-size:13.5px}
 .su-heat .r3{font-size:12.5px;color:var(--suMut)}
-.su-heat .cv{flex:none;width:26px;display:grid;place-items:center;color:#b0b0b0;font-size:20px}
+.su-heat .cv{flex:none;width:24px;display:grid;place-items:center;color:#b0b0b0;font-size:19px;transition:transform .2s ease}
+.su-heat.open>.su-hh>.cv{transform:rotate(90deg);color:#000}
 .su-pill{display:inline-flex;align-items:center;height:21px;padding:0 8px;border:1px solid var(--suLine);border-radius:999px;font-size:12px;font-weight:700;color:#000;background:#fff;white-space:nowrap}
 .su-badge{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.03em;background:#000;color:#fff;white-space:nowrap;flex:none}
 .su-tag{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid #cfcfcf;color:#333;background:#fff;white-space:nowrap;flex:none}
@@ -324,6 +336,29 @@ body.su-out #suLive,body.su-out #suTabs{display:none!important}
 #studioList .row.su-recall{border:1.5px solid #000}
 #studioList .row.su-recall .hname{font-weight:800}
 #studioList .su-rectag{margin:0 0 5px}
+/* slim cards + inline expansion */
+.su-hx{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease}
+.su-heat.open>.su-hx,.su-up.open>.su-hx{grid-template-rows:1fr}
+.su-hxi{overflow:hidden;min-height:0}
+.su-heat.open>.su-hx>.su-hxi,.su-up.open>.su-hx>.su-hxi{border-top:1px solid #ececec}
+.su-hx .xh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 12px 3px;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--suMut)}
+.su-hx .xh .xm{font-weight:600;letter-spacing:0;text-transform:none;font-size:12px;text-align:right}
+.su-hx .xc{display:flex;align-items:baseline;gap:8px;padding:5px 12px;font-size:14px;border-top:1px solid #f4f4f4}
+.su-hx .xc .no{min-width:30px;font-weight:800;color:#000}
+.su-hx .xc .nm{flex:1;min-width:0}
+.su-hx .xc .lv{font-size:12px;color:var(--suMut)}
+.su-hx .xc.me{font-weight:800;background:#fafafa}
+.su-hx .xc.muted{color:var(--suMut)}
+.su-hx .xr{padding:6px 12px 0;font-size:12.5px;color:var(--suMut)}
+.su-heat.open>.su-hx .xc:last-child,.su-up.open>.su-hx .xc:last-child{padding-bottom:8px}
+.su-up .su-hx .xh,.su-up .su-hx .xc,.su-up .su-hx .xr{padding-left:0;padding-right:0}
+.su-up .su-hx .xc.me{background:none}
+.su-pill{height:19px}
+#studioList .row{padding:7px 12px;margin-bottom:6px;border-radius:12px;cursor:pointer}
+#studioList .row.onfloor{padding:7px 12px;margin:0 0 6px}
+#studioList .hpairs{margin-top:4px;font-size:13.5px;gap:2px}
+#studioList .row:not(.open) .hpairs{display:none}
+#studioList .row.open .hpairs{padding-top:5px;border-top:1px solid #ececec}
 
 /* schedule */
 #sched{padding-top:0}
@@ -3865,7 +3900,7 @@ var qrcode = function() {
 <script>
 /* ===== New Staff UI layer: renders the approved design from the same data the existing staff logic loads. ===== */
 (() => {
-  const SU = { tab: "heats", stuMode: "mine", filter: "all", q: "", sess: null, studioPlaced: false, compName: "", venue: "" };
+  const SU = { openHeats: {}, openUp: false, openStudio: {}, tab: "heats", stuMode: "mine", filter: "all", q: "", sess: null, studioPlaced: false, compName: "", venue: "" };
   window.SU = SU;
   const bellSvg = '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
   const compTitle = () => SU.compName || ($("#hdr") && $("#hdr").textContent) || "";
@@ -3878,11 +3913,48 @@ var qrcode = function() {
   const isRecallHeat = (h) => !!(h && (h.recall || /recall|final|semi/i.test(String(h.label || "")) && /recall/i.test(String(h.label || ""))));
   const recallWord = (h) => { const l = String((h && h.label) || ""); const m = l.split(" · ").slice(1).join(" · "); return m || "Recall"; };
   const curN = () => (live ? live.currentHeat : 1);
-  const labelNum = (h) => { const m = String(heatName(h)).match(/^(.*?)(\d+)\s*$/); return m ? { pre: m[1].trim(), num: m[2] } : { pre: String(heatName(h)), num: "" }; };
+  const labelNum = (h) => { const m = String(heatName(h)).split(" \u00b7 ")[0].match(/^(.*?)(\d+)\s*$/); return m ? { pre: m[1].trim(), num: m[2] } : { pre: String(heatName(h)), num: "" }; };
   function danceText(h) {
     const od = withLevelWord(ownDance(h), h && h.level);
     return abbr(od || (h && h.dance) || "");
   }
+  // Full event name: the entry's own event (h.level) carries the full name for multi-dance and pro events
+  // (e.g. "Professional Rising Star American Smooth (W/T/F/VW)"); for single dances it is the level words
+  // ("Open Bronze Am."), so the heat's dance is added. Never abbreviated or cut mid-word.
+  function fullEvent(h) {
+    if (!h) return "";
+    const lv = String(h.level || "").replace(/\s+/g, " ").trim();
+    let dn = String(h.dance || "").replace(/\s+/g, " ").trim();
+    const multi = !!(window.Dances && Dances.parse(dn)) || /\(/.test(dn);
+    if (lv) {
+      if (/\(/.test(lv) || /^professional\b/i.test(lv)) return lv;
+      if (dn && lv.toLowerCase().includes(dn.replace(/\s*\+\d+$/, "").toLowerCase())) return lv;
+      if (multi) return lv + " " + abbr(dn);
+      dn = dn.replace(/east coast swing/gi, "E.C. Swing");
+      return dn ? lv + " " + dn : lv;
+    }
+    return abbr(dn);
+  }
+  const isProHeat = (h) => /^pro\b/i.test(String((h && h.label) || "")) || /^professional\b/i.test(String((h && h.level) || ""));
+  // Round of a multi-round heat: QUARTER / SEMI / FINAL, or "" for a plain heat.
+  function roundTag(h) {
+    if (!h) return "";
+    const lab = String(h.label || ""), st = String(h.style || "");
+    const tail = lab.includes(" \u00b7 ") ? lab.split(" \u00b7 ").slice(1).join(" ") : "";
+    if (/quarter/i.test(st) || /quarter/i.test(tail)) return "Quarter";
+    if (/semi/i.test(st) || /semi/i.test(tail)) return "Semi";
+    if (/\bfinal\b/i.test(tail)) return "Final";
+    if (h.recall || /recall/i.test(tail)) {
+      const m = tail.match(/recall\s*(\d+)/i);
+      if (m) return Number(m[1]) >= 2 ? "Final" : "Semi";
+      return "Final";
+    }
+    const rs = (h.recalls || []).map((r) => String(r.label || ""));
+    if (rs.length) return rs.some((l) => /recall\s*[12]/i.test(l)) && rs.length > 1 ? "Quarter" : "Semi";
+    return "";
+  }
+  const roundPill = (h) => { const r = roundTag(h); return r ? '<span class="su-round">' + r + '</span>' : ""; };
+  const blkLabel = (h, ln) => isProHeat(h) ? "Pro heat" : (ln.pre || "Heat");
   function statusOf(h) { // position relative to the floor
     const cur = curN();
     if (!live) return { k: null };
@@ -3966,6 +4038,7 @@ var qrcode = function() {
 
   // ---- heats tab ----
   function heatCard(h, opts) {
+    heatCard.seq = (heatCard.seq || 0) + 1;
     opts = opts || {};
     const past = h.n < curN();
     const ln = labelNum(h);
@@ -3976,16 +4049,35 @@ var qrcode = function() {
     const cls = ["su-heat", rec ? "recall" : "", past && !opts.keepPast ? "past" : "", h.scratched ? "scr" : "", opts.cls || ""].filter(Boolean).join(" ");
     const badges = [];
     if (rec) badges.push('<span class="su-badge">' + (/final|semi/i.test(recallWord(h)) ? esc(recallWord(h)) + " · " : "") + 'Recalled!</span>');
-    if (opts.b2b) badges.push('<span class="su-tag">Back-to-back</span>');
     if (h.maybe) badges.push('<span class="su-tag">Maybe</span>');
     if (opts.tag) badges.push('<span class="su-tag deck">' + esc(opts.tag) + '</span>');
     const rl = (h.recalls || []).filter((r) => !live || r.n >= live.currentHeat).map((r) => (String(r.label || "").split(" · ").pop() || "Recall") + (r.time ? " ~" + upT(r.time) : ""));
-    return '<div class="' + cls + '" data-n="' + h.n + '"' + (opts.attr || "") + ' role="button" tabindex="0">' +
-      '<div class="blk"><small>' + esc(ln.pre || "Heat") + '</small>' + (ln.num ? '<b>' + esc(ln.num) + '</b>' : '<b class="txt">' + esc(heatName(h)) + '</b>') + '</div>' +
-      '<div class="body"><div class="r1"><span class="ev">' + esc(danceText(h)) + '</span>' + badges.join("") + '</div>' +
-        '<div class="r2">' + (t ? '<span class="tm">' + esc(t) + '</span>' : "") + (stu ? (t ? "<span>·</span>" : "") + '<span class="stu">' + esc(stu) + '</span>' : "") + (b ? '<span class="su-pill">#' + esc(b) + '</span>' : "") + (room ? '<span>· ' + esc(room) + '</span>' : "") + '</div>' +
+    const open = !!SU.openHeats[heatCard.seq + ":" + String(h.n)];
+    return '<div class="' + cls + (open ? " open" : "") + '" data-n="' + h.n + '" data-k="' + heatCard.seq + ":" + h.n + '"' + (opts.attr || "") + ' role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '"><div class="su-hh">' +
+      '<div class="blk"><small' + (isProHeat(h) ? ' class="pro"' : '') + '>' + esc(blkLabel(h, ln)) + '</small>' + (ln.num ? '<b>' + esc(ln.num) + '</b>' : '<b class="txt">' + esc(heatName(h)) + '</b>') + '</div>' +
+      '<div class="body"><div class="r1"><span class="ev">' + esc(fullEvent(h)) + '</span>' + roundPill(h) + badges.join("") + '</div>' +
+        '<div class="r2">' + (t ? '<span class="tm">' + esc(t) + '</span>' : "") + ((stu || b) && t ? "<span>·</span>" : "") + (b ? '<span class="su-pill">#' + esc(b) + '</span>' : "") + (stu ? '<span class="stu">' + esc(stu) + '</span>' : "") + (room ? '<span>· ' + esc(room) + '</span>' : "") + '</div>' +
         (rl.length && !past ? '<div class="r3">' + esc(rl.join(" · ")) + ' (if called back)</div>' : "") + (heatNote(h) ? '<div class="r3">' + esc(heatNote(h)) + '</div>' : "") + '</div>' +
-      '<div class="cv">›</div></div>';
+      '<div class="cv">›</div></div>' + expandHtml(h) + '</div>';
+  }
+  // Inline dancer list shown inside the heat bubble when it is tapped open.
+  function expandHtml(h) {
+    const cs = h.couples || [];
+    const b = bib(h);
+    let rows;
+    if (isRecallHeat(h) && !cs.length) rows = '<div class="xc muted">Callbacks announced on the floor</div>';
+    else if (!cs.length) rows = '<div class="xc muted">No couples listed yet</div>';
+    else rows = cs.map((c) => {
+      const num = c && c.number != null ? String(c.number).replace(/^#+/, "") : "";
+      const names = [c.lead, c.follow].filter(Boolean).join(" & ");
+      const lvl = c.level && c.level !== h.level ? c.level : "";
+      return '<div class="xc' + (b && num === b ? " me" : "") + '"><span class="no">' + esc(num) + '</span><span class="nm">' + (c.scratched ? "<s>" + esc(names) + "</s>" : esc(names)) + '</span>' + (lvl ? '<span class="lv">' + esc(lvl) + '</span>' : "") + '</div>';
+    }).join("");
+    const past = h.n < curN();
+    const rl = (h.recalls || []).filter((r) => !live || r.n >= live.currentHeat).map((r) => (String(r.label || "").split(" \u00b7 ").pop() || "Recall") + (r.time ? " \u00b7 " + upT(r.time) : ""));
+    const meta = [h.level && h.level !== h.dance ? h.level : "", h.day || ""].filter(Boolean).map(esc).join(" \u00b7 ");
+    return '<div class="su-hx"><div class="su-hxi"><div class="xh"><span>' + (cs.length ? cs.length + (cs.length === 1 ? " couple" : " couples") : "Dancers") + '</span>' + (meta ? '<span class="xm">' + meta + '</span>' : "") + '</div>' + rows +
+      (rl.length && !past ? '<div class="xr">' + esc(rl.join(" \u00b7 ")) + ' (if called back)</div>' : "") + '</div></div>';
   }
   function headerHtml() {
     const on = $("#menuAlertTog") && $("#menuAlertTog").classList.contains("on");
@@ -3994,6 +4086,7 @@ var qrcode = function() {
   }
   function renderHeats() {
     const root = $("#suHeats"); if (!root || !me) return;
+    heatCard.seq = 0;
     const all = myHeats();
     const cur = curN();
     const upcoming = all.filter((h) => h.n >= cur && !h.scratched);
@@ -4007,9 +4100,10 @@ var qrcode = function() {
       const stu = studentName(nx), b = bib(nx);
       html += '<div class="su-up" data-n="' + nx.n + '" role="button" tabindex="0"><div class="k"><span>Up next</span><span class="b' + (s.k === 0 ? " now" : "") + '">' + esc(upLabel(nx)) + '</span></div>' +
         '<div class="t"><b>' + esc(heatName(nx)) + '</b><span>' + esc(upT(displayTime(nx, false))) + '</span></div>' +
-        '<div class="e">' + esc(danceText(nx)) + '</div>' +
+        '<div class="e">' + esc(fullEvent(nx)) + (roundTag(nx) ? " " + roundPill(nx) : "") + '</div>' +
         '<div class="m">' + [room, isRecallHeat(nx) ? recallWord(nx) : ""].filter(Boolean).map(esc).join(" · ") + '</div>' +
-        (stu || b ? '<div class="w"><span class="wl">With</span><span class="wn">' + esc(stu) + '</span>' + (b ? '<span class="su-pill">#' + esc(b) + '</span>' : "") + '</div>' : '<div class="w"></div>') + '</div>';
+        (stu || b ? '<div class="w"><span class="wl">With</span>' + (b ? '<span class="su-pill">#' + esc(b) + '</span>' : "") + '<span class="wn">' + esc(stu) + '</span></div>' : '<div class="w"></div>') + expandHtml(nx) + '</div>';
+      if (SU.openUp) html = html.replace('<div class="su-up" data-n="' + nx.n + '" role="button" tabindex="0">', '<div class="su-up open" data-n="' + nx.n + '" role="button" tabindex="0" aria-expanded="true">');
     } else {
       html += '<div class="su-up done"><div class="k"><span>All done</span></div><div class="e" style="margin-top:8px">No more heats for you' + (all.length ? " — great dancing!" : " yet.") + '</div><div class="w"></div></div>';
     }
@@ -4018,14 +4112,12 @@ var qrcode = function() {
         studs.map((s) => '<button type="button" data-f="' + esc(s.name) + '" class="' + (SU.filter === s.name ? "on" : "") + '">' + esc(studs.length > 3 ? firstName(s.name) : s.name) + '</button>').join("") + '</div>';
     }
     const list = SU.filter === "all" ? all : all.filter((h) => studentName(h) === SU.filter);
-    const ns = new Set(all.filter((h) => !h.scratched).map((h) => h.n));
     let day = null;
     if (!list.length) html += '<div class="su-empty">No heats to show.</div>';
     for (const h of list) {
       const d = h.day || dayOf(h.n) || "";
       if (d && d !== day) { day = d; html += '<div class="su-day">' + esc(d) + '</div>'; }
-      const b2b = !h.scratched && ns.has(h.n + 1);
-      html += heatCard(h, { b2b, cls: nx && h.n === nx.n ? "next" : "" });
+      html += heatCard(h, { cls: nx && h.n === nx.n ? "next" : "" });
     }
     if (nx) {
       const later = awards.filter((a) => a.afterHeat >= cur).sort((a, b) => a.afterHeat - b.afterHeat)[0];
@@ -4047,7 +4139,7 @@ var qrcode = function() {
       if (!nx) {
         const last = s.heats[s.heats.length - 1];
         return '<div class="su-heat past" data-stu="' + esc(s.name) + '" role="button" tabindex="0"><div class="blk"><small>DONE</small><b>✓</b></div>' +
-          '<div class="body"><div class="r1"><span style="font-size:15.5px;font-weight:800">' + esc(s.name) + '</span>' + (bib(last) ? '<span class="su-pill">#' + esc(bib(last)) + '</span>' : "") + '</div>' +
+          '<div class="body"><div class="r1">' + (bib(last) ? '<span class="su-pill">#' + esc(bib(last)) + '</span>' : "") + '<span style="font-size:15.5px;font-weight:800">' + esc(s.name) + '</span>' + '</div>' +
           '<div class="r2">All heats done</div></div><div class="cv">›</div></div>';
       }
       const st = statusOf(nx), rec = isRecallHeat(nx);
@@ -4059,9 +4151,9 @@ var qrcode = function() {
       else if (!floor) cd.push(esc(countdown(nx)));
       if (rec) cd.push('<span class="su-badge">Recalled' + (/final|semi/i.test(recallWord(nx)) ? " " + esc(recallWord(nx)) : "") + '!</span>');
       cd.push(left + (left === 1 ? " heat" : " heats") + " left");
-      return '<div class="' + cls + '" data-stu="' + esc(s.name) + '" role="button" tabindex="0"><div class="blk"><small>' + (floor ? "ON FLOOR" : "NEXT") + '</small><b>' + esc(ln.num || heatName(nx)) + '</b></div>' +
-        '<div class="body"><div class="r1"><span style="font-size:15.5px;font-weight:800">' + esc(s.name) + '</span>' + (bib(nx) ? '<span class="su-pill">#' + esc(bib(nx)) + '</span>' : "") + '</div>' +
-        '<div class="r2"><span class="stu" style="font-weight:700">' + esc(danceText(nx)) + '</span>' + (floor ? "" : '<span class="tw" style="white-space:nowrap"><span style="margin-right:7px">·</span>' + esc(upT(displayTime(nx, false))) + '</span>') + '</div>' +
+      return '<div class="' + cls + '" data-stu="' + esc(s.name) + '" role="button" tabindex="0"><div class="blk"><small' + (!floor && isProHeat(nx) ? ' class="pro"' : '') + '>' + (floor ? "ON FLOOR" : isProHeat(nx) ? "PRO HEAT" : "NEXT") + '</small><b>' + esc(ln.num || heatName(nx)) + '</b></div>' +
+        '<div class="body"><div class="r1">' + (bib(nx) ? '<span class="su-pill">#' + esc(bib(nx)) + '</span>' : "") + '<span style="font-size:15.5px;font-weight:800">' + esc(s.name) + '</span>' + roundPill(nx) + '</div>' +
+        '<div class="r2 sev"><span class="stu" style="font-weight:700">' + esc(fullEvent(nx)) + '</span>' + (floor ? "" : '<span class="tw">' + esc(upT(displayTime(nx, false))) + '</span>') + '</div>' +
         '<div class="r2" style="font-size:12.5px">' + cd.filter(Boolean).join(" · ") + '</div></div><div class="cv">›</div></div>';
     }).join("");
   }
@@ -4228,6 +4320,16 @@ var qrcode = function() {
     const b = bib(h);
     return cs.map((c) => { const num = c && c.number != null ? String(c.number).replace(/^#+/, "") : ""; const names = [c.lead, c.follow].filter(Boolean).join(" & "); return '<div class="cp' + (b && num === b ? " me" : "") + (c.scratched ? " scr" : "") + '"><span class="no">' + esc(num) + '</span><span>' + (c.scratched ? "<s>" + esc(names) + "</s>" : esc(names)) + '</span></div>'; }).join("") || '<div class="cp">No one listed yet</div>';
   }
+  function toggleHeat(card) {
+    const n = String(card.dataset.n);
+    const open = !card.classList.contains("open");
+    card.classList.toggle("open", open);
+    card.setAttribute("aria-expanded", open ? "true" : "false");
+    if (card.closest("#suHeats")) {
+      if (card.classList.contains("su-up")) SU.openUp = open;
+      else { const k = card.dataset.k; if (open) SU.openHeats[k] = true; else delete SU.openHeats[k]; }
+    }
+  }
   function heatSheet(n) {
     const h = myHeats().find((x) => x.n === Number(n)) || ((studioData && studioData.heats) || []).find((x) => x.n === Number(n));
     if (!h) return;
@@ -4317,7 +4419,10 @@ var qrcode = function() {
 
   const _show = show; show = function () { _show(); if (view === "sched" && me) SU.tab = "schedule"; if (view === "map" && me) SU.tab = "map"; if (view === "studio" && me) { SU.tab = "students"; SU.stuMode = "studio"; } paint(); };
   const _render = render; render = function () { _render(); paint(); };
-  const _renderStudio = renderStudio; renderStudio = function () { _renderStudio(); markStudioRecalls(); paint(); };
+  const _renderStudio = renderStudio; renderStudio = function () { _renderStudio(); markStudioRecalls(); restoreStudioOpen(); paint(); };
+  function restoreStudioOpen() {
+    document.querySelectorAll("#studioList .row[data-n]").forEach((row) => { const o = !!SU.openStudio[String(row.dataset.n)]; row.classList.toggle("open", o); row.setAttribute("aria-expanded", o ? "true" : "false"); });
+  }
   // Recalled semi/final spots in the Studio Heats list get the same black styling as the Heats tab.
   function markStudioRecalls() {
     const byN = new Map(((studioData && studioData.heats) || []).filter((h) => h.recall).map((h) => [String(h.n), h]));
@@ -4349,7 +4454,8 @@ var qrcode = function() {
     const sc = e.target.closest("#suMine .su-heat[data-stu]"); if (sc) { studentSheet(sc.dataset.stu); return; }
     const sid = e.target.closest("[data-sid]"); if (sid) { studioStudent = sid.dataset.sid; SU.stuMode = "studio"; openStudio().then(() => { renderStudio(); paint(); }); return; }
     const ff = e.target.closest("[data-filter]"); if (ff) { SU.filter = ff.dataset.filter; go("heats"); return; }
-    const hc = e.target.closest(".su-heat[data-n], .su-up[data-n]"); if (hc) { heatSheet(hc.dataset.n); return; }
+    const hc = e.target.closest("#suHeats .su-heat[data-n], #suHeats .su-up[data-n], #suSheet .su-heat[data-n]"); if (hc) { toggleHeat(hc); return; }
+    const sr = e.target.closest("#studioList .row[data-n]"); if (sr) { sr.classList.toggle("open"); if (sr.classList.contains("open")) SU.openStudio[String(sr.dataset.n)] = true; else delete SU.openStudio[String(sr.dataset.n)]; sr.setAttribute("aria-expanded", sr.classList.contains("open") ? "true" : "false"); return; }
     const sp = e.target.closest("#schedList .su-sessions button[data-s]"); if (sp) { SU.sess = sp.dataset.s; renderSchedNew(); return; }
     const hp = e.target.closest(".su-hp[data-from]"); if (hp) { rangeSheet(hp.dataset.from, hp.dataset.to, hp.dataset.title); return; }
     if (e.target.closest("#suSignOut") || e.target.closest("#suSheetOut")) { closeSheet(); $("#menuOut").click(); SU.tab = "heats"; SU.filter = "all"; SU.sess = null; return; }
