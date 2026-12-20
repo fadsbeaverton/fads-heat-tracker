@@ -221,6 +221,11 @@ body.su-out #suLive,body.su-out #suTabs{display:none!important}
 #signin .err{min-height:18px;margin-top:10px;font-size:14px}
 #schedFromSignin{margin-top:8px;color:var(--suMut);font-size:14px}
 
+/* Option 1: highlighted next heat card with slim black UP NEXT bar */
+.su-heat.su-nx{border:2px solid #000;border-radius:12px}
+.su-nxbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#000;color:#fff;padding:5px 12px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;line-height:1.25}
+.su-nxbar .r{letter-spacing:.04em;font-weight:700;white-space:nowrap}
+.su-done{font-size:13.5px;color:var(--suMut);font-weight:600;margin:0 2px 10px}
 /* headers */
 .su-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 #suLive{background:#fff!important}
@@ -3977,6 +3982,16 @@ var qrcode = function() {
     const m = mins(s.k).replace(/^about /, "~");
     return "In " + s.k + (s.k === 1 ? " heat" : " heats") + " · " + m;
   }
+  // Slim black bar across the top of the highlighted next heat card in the Heats list.
+  function nxBarHtml(h) {
+    const lab = upLabel(h);
+    const s = statusOf(h);
+    let left = "Up next", right = lab;
+    if (s.k === 0 && lab === "Dancing now") { left = "Dancing now"; right = ""; }
+    else if (s.k === 1 && lab === "On deck") { left = "On deck"; right = ""; }
+    else if (!/^In /.test(lab)) right = "";
+    return '<div class="su-nxbar"><span>' + esc(left) + '</span>' + (right ? '<span class="r">' + esc(right) + '</span>' : "") + '</div>';
+  }
   function countdown(h) {
     const s = statusOf(h);
     if (s.k === 0) return "Dancing now";
@@ -4108,30 +4123,25 @@ var qrcode = function() {
     const studs = myStudents();
     if (SU.filter !== "all" && !studs.some((s) => s.name === SU.filter)) SU.filter = "all";
     let html = "";
-    if (nx) {
-      const s = statusOf(nx);
-      const room = heatRoom(nx);
-      const stu = studentName(nx), b = bib(nx);
-      html += '<div class="su-up" data-n="' + nx.n + '" role="button" tabindex="0"><div class="k"><span>Up next</span><span class="b' + (s.k === 0 ? " now" : "") + '">' + esc(upLabel(nx)) + '</span></div>' +
-        '<div class="t"><b>' + esc(heatName(nx)) + '</b><span>' + esc(upT(displayTime(nx, false))) + '</span></div>' +
-        '<div class="e">' + esc(fullEvent(nx)) + (roundTag(nx) ? " " + roundPill(nx) : "") + '</div>' +
-        '<div class="m">' + [room, isRecallHeat(nx) ? recallWord(nx) : ""].filter(Boolean).map(esc).join(" · ") + '</div>' +
-        (stu || b ? '<div class="w"><span class="wl">With</span>' + (b ? '<span class="su-pill">#' + esc(b) + '</span>' : "") + '<span class="wn">' + esc(stu) + '</span></div>' : '<div class="w"></div>') + expandHtml(nx) + '</div>';
-      if (SU.openUp) html = html.replace('<div class="su-up" data-n="' + nx.n + '" role="button" tabindex="0">', '<div class="su-up open" data-n="' + nx.n + '" role="button" tabindex="0" aria-expanded="true">');
-    } else {
-      html += '<div class="su-up done"><div class="k"><span>All done</span></div><div class="e" style="margin-top:8px">No more heats for you' + (all.length ? " — great dancing!" : " yet.") + '</div><div class="w"></div></div>';
+    // Option 1: no standalone Up Next box; the next heat in the shown list carries a slim UP NEXT bar.
+    if (!nx) {
+      html += '<div class="su-done">' + (all.length ? "All done — no more heats for you. Great dancing!" : "No heats for you yet.") + '</div>';
     }
     if (studs.length) {
       html += '<div class="su-pills" id="suFilters"><button type="button" data-f="all" class="' + (SU.filter === "all" ? "on" : "") + '">All <small>' + all.length + '</small></button>' +
         studs.map((s) => '<button type="button" data-f="' + esc(s.name) + '" class="' + (SU.filter === s.name ? "on" : "") + '">' + esc(studs.length > 3 ? firstName(s.name) : s.name) + '</button>').join("") + '</div>';
     }
     const list = SU.filter === "all" ? all : all.filter((h) => studentName(h) === SU.filter);
+    const nxShown = list.find((h) => h.n >= cur && !h.scratched) || null;
     let day = null;
     if (!list.length) html += '<div class="su-empty">No heats to show.</div>';
     for (const h of list) {
       const d = h.day || dayOf(h.n) || "";
       if (d && d !== day) { day = d; html += '<div class="su-day">' + esc(d) + '</div>'; }
-      html += heatCard(h, { cls: nx && h.n === nx.n ? "next" : "" });
+      const isNx = !!nxShown && h === nxShown;
+      let card = heatCard(h, { cls: isNx ? "next su-nx" : "" });
+      if (isNx) card = card.replace('<div class="su-hh">', nxBarHtml(h) + '<div class="su-hh">');
+      html += card;
     }
     if (nx) {
       const later = awards.filter((a) => a.afterHeat >= cur).sort((a, b) => a.afterHeat - b.afterHeat)[0];
