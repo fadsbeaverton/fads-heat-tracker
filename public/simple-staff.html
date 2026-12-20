@@ -223,6 +223,12 @@ body.su-out #suLive,body.su-out #suTabs{display:none!important}
 
 /* headers */
 .su-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#suLive{background:#fff!important}
+#suLive #suIdent{margin:0;padding:5px 14px 6px 16px;border-top:1px solid #f0f0f0;background:#fff}
+#suLive #suIdent:empty{display:none}
+#suLive #suIdent .su-bell{width:36px;height:36px}
+:root{--suIdent:67px}
+.wrap{padding-top:calc(var(--suTop) + var(--suIdent) + 12px)}
 .su-hdr .who{font-size:14px;color:var(--suMut);font-weight:500;min-width:0}
 .su-hdr .who{display:block;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
 .su-hdr .who b{color:#000;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -495,6 +501,7 @@ body.su-out #suLive,body.su-out #suTabs{display:none!important}
     <span class="now" id="suNow">Now on Floor: –</span>
     <span class="chip" id="suChip"><span class="g"></span><span id="suChipTxt">On time</span><span class="cv">▼</span></span>
   </div>
+  <div class="su-hdr" id="suIdent"></div>
   <div id="suPeek"></div>
 </div>
 <nav id="suTabs" aria-label="Main">
@@ -4079,6 +4086,13 @@ var qrcode = function() {
     return '<div class="su-hx"><div class="su-hxi"><div class="xh"><span>' + (cs.length ? cs.length + (cs.length === 1 ? " couple" : " couples") : "Dancers") + '</span>' + (meta ? '<span class="xm">' + meta + '</span>' : "") + '</div>' + rows +
       (rl.length && !past ? '<div class="xr">' + esc(rl.join(" \u00b7 ")) + ' (if called back)</div>' : "") + '</div></div>';
   }
+  // Identity row lives inside the pinned #suLive header, under the Now on Floor strip, on every tab.
+  function renderIdent(signedIn) {
+    const el = $("#suIdent"); if (!el) return;
+    if (!signedIn || !me) { if (el.innerHTML) el.innerHTML = ""; return; }
+    const html = headerHtml();
+    if (el.innerHTML !== html) el.innerHTML = html;
+  }
   function headerHtml() {
     const on = $("#menuAlertTog") && $("#menuAlertTog").classList.contains("on");
     return '<div class="su-hdr"><div class="who"><span class="cn">' + esc(compTitle()) + '</span><span class="sep">·</span><b>' + esc(me.name) + '</b><span class="sep">·</span><span class="rl">Staff</span></div>' +
@@ -4093,7 +4107,7 @@ var qrcode = function() {
     const nx = upcoming[0];
     const studs = myStudents();
     if (SU.filter !== "all" && !studs.some((s) => s.name === SU.filter)) SU.filter = "all";
-    let html = headerHtml();
+    let html = "";
     if (nx) {
       const s = statusOf(nx);
       const room = heatRoom(nx);
@@ -4403,6 +4417,7 @@ var qrcode = function() {
     const signedIn = !!me;
     document.body.classList.toggle("su-out", !signedIn);
     renderLive();
+    renderIdent(signedIn);
     const tab = signedIn ? SU.tab : null;
     $("#suHeats").classList.toggle("hidden", tab !== "heats");
     $("#suStudents").classList.toggle("hidden", tab !== "students");
