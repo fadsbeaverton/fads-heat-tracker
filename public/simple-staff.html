@@ -638,7 +638,6 @@ body.kb-open #suWallCompose .sheet{padding-bottom:16px;max-height:100%}
 /* ---- keyboard open in a DM / Comp Wall thread: lock the thread to the visible (visualViewport) area ---- */
 .dm-msgs{display:contents}
 body.kb-open.su-dmthread #suWall,body.kb-open.su-wallthread #suWall{position:fixed;top:var(--vvTop,0px);left:50%;right:auto;bottom:auto;transform:translateX(-50%);margin:0;width:100%;max-width:var(--suMax);height:var(--vvH,100dvh);z-index:60;background:#fff;display:flex;flex-direction:column;padding:0;overflow:hidden;overscroll-behavior:contain}
-body.kb-open.su-dmthread #suWall .dm-ch{flex:0 0 auto;padding-top:10px;padding-bottom:10px}
 body.kb-open.su-dmthread #suWall .dm-msgs{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 0 8px}
 body.kb-open.su-dmthread #suWall{padding-bottom:var(--kbBarH,57px)}
 body.kb-open.su-dmthread #suDmBar{top:calc(var(--vvTop,0px) + var(--vvH,100dvh) - var(--kbBarH,57px));bottom:auto;z-index:61;padding-bottom:8px}
@@ -657,6 +656,19 @@ body.kb-open.su-dmthread #suWall,body.kb-open.su-wallthread #suWall{bottom:auto}
 /* underlying tab keeps its exact layout while Chat is open */
 body.su-wallfeed .wrap,body.su-wallthread .wrap,body.su-dmthread .wrap,body.kb-open.su-dmthread .wrap,body.kb-open.su-wallthread .wrap{padding-top:calc(var(--suTop) + var(--suIdent) + 12px);padding-bottom:calc(var(--suNav) + 22px)}
 body.su-wallfeed.su-out .wrap{padding-top:calc(24px + env(safe-area-inset-top))}
+
+/* ---- Chat is its own dedicated screen: hide the underlying tab content while Chat is open ---- */
+body.su-wall #suHeats,body.su-wall #suStudents,body.su-wall #suPass,body.su-wall #sched,body.su-wall #map,body.su-wall #studio,body.su-wall #banner{visibility:hidden!important}
+/* ---- iMessage-style 1-on-1 DM thread: one fixed flex column whether the keyboard is open or closed ---- */
+:root{--dmBarH:60px}
+body.su-dmthread #suTabs{display:none!important}
+body.su-dmthread #suWall:not(.hidden),body.kb-open.su-dmthread #suWall:not(.hidden){position:fixed;left:50%;right:auto;transform:translateX(-50%);width:100%;max-width:var(--suMax);margin:0;top:calc(var(--vvTop,0px) + var(--nowH,calc(var(--suTop) + var(--suIdent))));bottom:auto;height:calc(var(--vvH,100dvh) - var(--nowH,calc(var(--suTop) + var(--suIdent))) - var(--dmBarH,60px));display:flex;flex-direction:column;overflow:hidden;background:#fff;z-index:40;padding:0}
+body.su-dmthread #suWall .dm-ch{flex:0 0 auto}
+body.su-dmthread #suWall .dm-msgs,body.kb-open.su-dmthread #suWall .dm-msgs{display:flex;flex-direction:column;justify-content:flex-start;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 0 12px;gap:0}
+body.su-dmthread #suDmBar,body.kb-open.su-dmthread #suDmBar{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:var(--suMax);bottom:auto;top:calc(var(--vvTop,0px) + var(--vvH,100dvh) - var(--dmBarH,60px));z-index:41;padding:8px 12px max(10px,env(safe-area-inset-bottom))}
+body.kb-open.su-dmthread #suDmBar{padding-bottom:10px}
+body.su-dmthread #suDmBar textarea{border-radius:22px}
+body.su-dmthread #suDmBar .send{border-color:#111827;background:#111827}
 </style>
 </head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
@@ -4820,9 +4832,9 @@ var qrcode = function() {
   function scheduleDmThread() { clearTimeout(dmThreadT); dmThreadT = setTimeout(() => loadDmThread(false), 120); }
   function dmScrollBottom() {
     requestAnimationFrame(() => {
-      if (document.body.classList.contains("kb-open") && document.body.classList.contains("su-dmthread")) {
+      if (document.body.classList.contains("su-dmthread")) {
         const m = document.getElementById("suDmMsgs");
-        if (m) { m.scrollTop = m.scrollHeight; return; }
+        if (m) { if (m.dataset.kbStuck !== "0") m.scrollTop = m.scrollHeight; return; }
       }
       if (document.body.classList.contains("kb-open") && document.body.classList.contains("su-wallthread")) {
         const w = document.getElementById("suWall");
@@ -4894,13 +4906,12 @@ var qrcode = function() {
       }).join("");
     }
     html += '</div>';
-    const kbLock = document.body.classList.contains("kb-open");
-    const prevMsgs = kbLock ? $("#suDmMsgs") : null;
+    const prevMsgs = $("#suDmMsgs");
     const keepTop = prevMsgs ? prevMsgs.scrollTop : 0;
     const atBottom = prevMsgs ? prevMsgs.scrollHeight - prevMsgs.scrollTop - prevMsgs.clientHeight < 24 : true;
     if (root.innerHTML !== html) {
       root.innerHTML = html;
-      const nm = kbLock ? $("#suDmMsgs") : null;
+      const nm = $("#suDmMsgs");
       if (nm) nm.scrollTop = atBottom ? nm.scrollHeight : keepTop;
     }
     const bar = $("#suDmBar");
@@ -4980,16 +4991,25 @@ var qrcode = function() {
     kbRaf = 0;
     const vv = window.visualViewport;
     const root = document.documentElement;
-    if (!vv) { root.style.setProperty("--kbInset", "0px"); return; }
+    if (!vv) {
+      root.style.setProperty("--kbInset", "0px");
+      root.style.setProperty("--vvTop", "0px");
+      root.style.setProperty("--vvH", window.innerHeight + "px");
+      root.style.setProperty("--vvHeight", window.innerHeight + "px");
+    } else {
     const inset = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
     root.style.setProperty("--kbInset", Math.round(inset) + "px");
     root.style.setProperty("--vvTop", Math.round(vv.offsetTop) + "px");
     root.style.setProperty("--vvH", Math.round(vv.height) + "px");
     root.style.setProperty("--vvHeight", Math.round(vv.height) + "px");
+    }
     const rb = document.getElementById("suWallReply");
     if (rb && !rb.classList.contains("hidden")) root.style.setProperty("--kbReplyH", rb.offsetHeight + "px");
     const db = document.getElementById("suDmBar");
-    if (db && !db.classList.contains("hidden")) root.style.setProperty("--kbBarH", db.offsetHeight + "px");
+    if (db && !db.classList.contains("hidden")) {
+      root.style.setProperty("--kbBarH", db.offsetHeight + "px");
+      root.style.setProperty("--dmBarH", db.offsetHeight + "px");
+    }
     kbSyncLock();
     nowMeasure();
   }
@@ -5001,10 +5021,16 @@ var qrcode = function() {
   if (window.ResizeObserver) { const liveEl = document.getElementById("suLive"); if (liveEl) new ResizeObserver(() => nowMeasure()).observe(liveEl); }
   window.addEventListener("resize", nowMeasure);
   setTimeout(nowMeasure, 0);
+  if (window.ResizeObserver) {
+    const dmBarEl = document.getElementById("suDmBar");
+    if (dmBarEl) new ResizeObserver(() => {
+      if (!dmBarEl.classList.contains("hidden") && dmBarEl.offsetHeight) document.documentElement.style.setProperty("--dmBarH", dmBarEl.offsetHeight + "px");
+    }).observe(dmBarEl);
+  }
   // Keep the newest DM messages in view whenever the message area changes size (keyboard animation, pinned header height).
   if (window.ResizeObserver) {
     const kbMsgsRO = new ResizeObserver(() => {
-      if (!document.body.classList.contains("kb-open") || !document.body.classList.contains("su-dmthread")) return;
+      if (!document.body.classList.contains("su-dmthread")) return;
       const m = document.getElementById("suDmMsgs");
       if (m && m.dataset.kbStuck !== "0") m.scrollTop = m.scrollHeight;
     });
@@ -5070,6 +5096,8 @@ var qrcode = function() {
     window.visualViewport.addEventListener("scroll", kbSchedule);
   }
   window.addEventListener("resize", kbSchedule);
+  kbMeasure();
+  window.addEventListener("load", kbMeasure);
   window.addEventListener("scroll", kbSchedule, { passive: true });
   // Track whether the user scrolled the DM message list away from the bottom, so keyboard resizes don't yank it back.
   document.addEventListener("scroll", (e) => {
