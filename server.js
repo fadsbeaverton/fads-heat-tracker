@@ -362,6 +362,64 @@ function broadcastWall(kind, id) {
   for (const res of clients) { try { res.write(msg); } catch {} }
 }
 
+// ---- Direct messages: private 1-on-1 chats between people at the comp (persisted in dms.json next to state.json) ----
+const DMS_FILE = path.join(__dirname, "dms.json");
+const DM_MAX_TEXT = 1000, DM_MAX_MESSAGES = 20000;
+let DMS = { messages: [] };
+try { const d = JSON.parse(fs.readFileSync(DMS_FILE, "utf8")); if (d && Array.isArray(d.messages)) DMS = { messages: d.messages }; } catch {}
+let dmSaveT = null;
+const saveDms = () => { if (dmSaveT) return; dmSaveT = setTimeout(() => { dmSaveT = null; const tmp = DMS_FILE + ".tmp"; try { fs.writeFileSync(tmp, JSON.stringify(DMS)); fs.renameSync(tmp, DMS_FILE); } catch (e) { console.error("dms save failed", e && e.message); } }, 50); };
+const dmKey = (name) => String(name == null ? "" : name).replace(/\s+/g, " ").trim().toLowerCase();
+function dmPeople() {
+  const out = new Map();
+  const add = (name, role, studio, number) => {
+    const k = dmKey(name);
+    if (!k || out.has(k)) return;
+    out.set(k, { name: String(name).replace(/\s+/g, " ").trim(), role: role || "", studio: studio || "", number: number || "" });
+  };
+  add("NWDC Organizers", "Organizer", "", "");
+  for (const x of DATA.pros || []) add(x.name, "Staff", STUDIO.studioOf(x), NUMBERS.leadNumberOf(x) || "");
+  for (const x of DATA.students || []) add(x.name, "Student", STUDIO.studioOf(x), NUMBERS.leadNumberOf(x) || "");
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+}
+function dmPerson(name, role, studio) {
+  const k = dmKey(name);
+  const known = dmPeople().find((x) => dmKey(x.name) === k);
+  if (known) return known;
+  return { name: String(name).replace(/\s+/g, " ").trim(), role: role || "", studio: studio || "", number: "" };
+}
+function dmConversations(meKey) {
+  const conv = new Map();
+  for (const m of DMS.messages) {
+    if (m.fromKey !== meKey && m.toKey !== meKey) continue;
+    const peerKey = m.fromKey === meKey ? m.toKey : m.fromKey;
+    let c = conv.get(peerKey);
+    if (!c) { c = { peerKey, last: m, unreadCount: 0, peerName: "", peerRole: "", peerStudio: "" }; conv.set(peerKey, c); }
+    if ((m.createdAt || 0) >= (c.last.createdAt || 0)) c.last = m;
+    if (m.toKey === meKey && !m.read) c.unreadCount++;
+    if (m.fromKey === peerKey) { c.peerName = m.from; c.peerRole = m.fromRole || c.peerRole; c.peerStudio = m.fromStudio || c.peerStudio; }
+    else { c.peerName = m.to; c.peerRole = m.toRole || c.peerRole; c.peerStudio = m.toStudio || c.peerStudio; }
+  }
+  const list = [...conv.values()].map((c) => {
+    const p = dmPerson(c.peerName, c.peerRole, c.peerStudio);
+    return { peer: p.name, peerRole: p.role || c.peerRole || "", peerStudio: p.studio || c.peerStudio || "", peerNumber: p.number || "", lastMessage: c.last.text, lastFrom: c.last.from, lastFromMe: c.last.fromKey === meKey, lastAt: c.last.createdAt, unreadCount: c.unreadCount };
+  });
+  list.sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+  return list;
+}
+const dmUnread = (meKey) => DMS.messages.filter((m) => m.toKey === meKey && !m.read).length;
+function dmMarkRead(meKey, peerKey) {
+  let n = 0;
+  for (const m of DMS.messages) if (m.toKey === meKey && m.fromKey === peerKey && !m.read) { m.read = true; n++; }
+  if (n) saveDms();
+  return n;
+}
+function broadcastDm(m) {
+  const msg = "event: dm_message\ndata: " + JSON.stringify({ id: m.id, from: m.from, to: m.to, text: m.text, createdAt: m.createdAt }) + "\n\n";
+  for (const res of clients) { try { res.write(msg); } catch {} }
+}
+const dmPub = (m) => ({ id: m.id, from: m.from, to: m.to, text: m.text, createdAt: m.createdAt, read: !!m.read });
+
 const clients = new Set();
 setInterval(() => broadcast(), 30000); // keeps "minutes behind" fresh while a heat runs long
 function broadcast() {
@@ -1009,6 +1067,49 @@ http.createServer(async (req, res) => {
     return res.end(csv);
   }
   // Comp Wall
+  // Direct messages
+  if (p === "/api/dms/people" && req.method === "GET") {
+    return json(res, 200, { people: dmPeople() });
+  }
+  if (p === "/api/dms" && req.method === "GET") {
+    const me = wstr(url.searchParams.get("me"), 81);
+    if (!me) return json(res, 400, { error: "Missing name" });
+    const k = dmKey(me);
+    return json(res, 200, { conversations: dmConversations(k), totalUnread: dmUnread(k) });
+  }
+  if (p === "/api/dms/thread" && req.method === "GET") {
+    const me = wstr(url.searchParams.get("me"), 81), peer = wstr(url.searchParams.get("with"), 81);
+    if (!me || !peer) return json(res, 400, { error: "Missing name" });
+    const mk = dmKey(me), pk = dmKey(peer);
+    const messages = DMS.messages.filter((m) => (m.fromKey === mk && m.toKey === pk) || (m.fromKey === pk && m.toKey === mk)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map(dmPub);
+    const info = dmPerson(peer, "", "");
+    return json(res, 200, { peer: info, messages });
+  }
+  if (p === "/api/dms" && req.method === "POST") {
+    const b = await body(req);
+    if (!b || typeof b !== "object" || Array.isArray(b)) return json(res, 400, { error: "Invalid message" });
+    const from = wstr(typeof b.from === "string" ? b.from : "", 81), to = wstr(typeof b.to === "string" ? b.to : "", 81);
+    const text = wstr(typeof b.text === "string" ? b.text : "", DM_MAX_TEXT + 1);
+    if (!from || !to) return json(res, 400, { error: "Sender and recipient required" });
+    if (from.length > 80 || to.length > 80) return json(res, 400, { error: "Name is too long" });
+    if (dmKey(from) === dmKey(to)) return json(res, 400, { error: "You can't message yourself" });
+    if (!text) return json(res, 400, { error: "Write a message first" });
+    if (text.length > DM_MAX_TEXT) return json(res, 400, { error: "Message is too long (max 1000 characters)" });
+    const f = dmPerson(from, wstr(b.fromRole, 30), wstr(b.fromStudio, 60)), t = dmPerson(to, wstr(b.toRole, 30), wstr(b.toStudio, 60));
+    const m = { id: wallId(), from: f.name, fromKey: dmKey(from), fromRole: f.role, fromStudio: f.studio, to: t.name, toKey: dmKey(to), toRole: t.role, toStudio: t.studio, text, createdAt: Date.now(), read: false };
+    DMS.messages.push(m);
+    if (DMS.messages.length > DM_MAX_MESSAGES) DMS.messages = DMS.messages.slice(-DM_MAX_MESSAGES);
+    saveDms(); broadcastDm(m);
+    return json(res, 200, { ok: true, message: dmPub(m) });
+  }
+  if (p === "/api/dms/read" && req.method === "POST") {
+    const b = await body(req);
+    const me = wstr(b && typeof b.me === "string" ? b.me : "", 81), peer = wstr(b && typeof b.with === "string" ? b.with : "", 81);
+    if (!me || !peer) return json(res, 400, { error: "Missing name" });
+    const k = dmKey(me);
+    const n = dmMarkRead(k, dmKey(peer));
+    return json(res, 200, { ok: true, marked: n, totalUnread: dmUnread(k) });
+  }
   if (p === "/api/wall" && req.method === "GET") {
     return json(res, 200, { posts: wallSorted() });
   }
