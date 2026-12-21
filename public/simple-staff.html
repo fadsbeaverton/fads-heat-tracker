@@ -4346,12 +4346,21 @@ var qrcode = function() {
   function toggleHeat(card) {
     const n = String(card.dataset.n);
     const open = !card.classList.contains("open");
-    card.classList.toggle("open", open);
-    card.setAttribute("aria-expanded", open ? "true" : "false");
-    if (card.closest("#suHeats")) {
-      if (card.classList.contains("su-up")) SU.openUp = open;
-      else { const k = card.dataset.k; if (open) SU.openHeats[k] = true; else delete SU.openHeats[k]; }
+    const setOpen = (c, o) => {
+      c.classList.toggle("open", o);
+      c.setAttribute("aria-expanded", o ? "true" : "false");
+      if (c.classList.contains("su-up")) SU.openUp = o;
+      else if (c.dataset.k) { if (o) SU.openHeats[c.dataset.k] = true; else delete SU.openHeats[c.dataset.k]; }
+    };
+    // Accordion: only one heat card is expanded at a time, across the Heats list and any open sheet.
+    if (open) {
+      document.querySelectorAll("#suHeats .su-heat.open, #suHeats .su-up.open, #suSheet .su-heat.open").forEach((c) => { if (c !== card) setOpen(c, false); });
+      // Forget remembered open states for cards not currently on screen (e.g. hidden by a student filter).
+      const keep = card.classList.contains("su-up") ? null : card.dataset.k;
+      Object.keys(SU.openHeats).forEach((k) => { if (k !== keep) delete SU.openHeats[k]; });
+      if (card.classList.contains("su-up") === false) SU.openUp = false;
     }
+    setOpen(card, open);
   }
   function heatSheet(n) {
     const h = myHeats().find((x) => x.n === Number(n)) || ((studioData && studioData.heats) || []).find((x) => x.n === Number(n));
