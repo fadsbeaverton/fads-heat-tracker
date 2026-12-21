@@ -628,6 +628,15 @@ body.kb-open.su-dmthread .wrap{padding-bottom:84px}
 body.kb-open.su-wallthread .wrap{padding-bottom:80px}
 body.kb-open #suWallCompose{top:var(--vvTop,0px);bottom:auto;height:var(--vvH,100%)}
 body.kb-open #suWallCompose .sheet{padding-bottom:16px;max-height:100%}
+/* ---- keyboard open in a DM / Comp Wall thread: lock the thread to the visible (visualViewport) area ---- */
+.dm-msgs{display:contents}
+body.kb-open.su-dmthread #suWall,body.kb-open.su-wallthread #suWall{position:fixed;top:var(--vvTop,0px);left:0;right:0;margin:0 auto;width:100%;max-width:var(--suMax);height:var(--vvH,100dvh);z-index:60;background:#fff;display:flex;flex-direction:column;padding:0;overflow:hidden;overscroll-behavior:contain}
+body.kb-open.su-dmthread #suWall .dm-ch{flex:0 0 auto;padding-top:10px;padding-bottom:10px}
+body.kb-open.su-dmthread #suWall .dm-msgs{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 0 8px}
+body.kb-open.su-dmthread #suWall{padding-bottom:var(--kbBarH,57px)}
+body.kb-open.su-dmthread #suDmBar{top:calc(var(--vvTop,0px) + var(--vvH,100dvh) - var(--kbBarH,57px));bottom:auto;z-index:61;padding-bottom:8px}
+body.kb-open.su-wallthread #suWall{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:var(--kbReplyH,64px)}
+body.kb-open.su-wallthread #suWallReply{top:calc(var(--vvTop,0px) + var(--vvH,100dvh) - var(--kbReplyH,64px));bottom:auto;z-index:61;padding-bottom:8px}
 </style>
 </head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
@@ -4789,7 +4798,19 @@ var qrcode = function() {
     } catch {}
   }
   function scheduleDmThread() { clearTimeout(dmThreadT); dmThreadT = setTimeout(() => loadDmThread(false), 120); }
-  function dmScrollBottom() { requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight)); }
+  function dmScrollBottom() {
+    requestAnimationFrame(() => {
+      if (document.body.classList.contains("kb-open") && document.body.classList.contains("su-dmthread")) {
+        const m = document.getElementById("suDmMsgs");
+        if (m) { m.scrollTop = m.scrollHeight; return; }
+      }
+      if (document.body.classList.contains("kb-open") && document.body.classList.contains("su-wallthread")) {
+        const w = document.getElementById("suWall");
+        if (w) { w.scrollTop = w.scrollHeight; return; }
+      }
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+  }
   function chatSwitcher() {
     const tabBtn = (id, label, extra) => '<button type="button" role="tab" data-cp="' + id + '" class="' + (DM.pane === id ? "on" : "") + '" aria-selected="' + (DM.pane === id) + '">' + label + (extra || "") + '</button>';
     return '<div class="w-title"><h1>Chat</h1></div>' +
@@ -4833,9 +4854,10 @@ var qrcode = function() {
   function renderDmThread(root) {
     const info = DM.peerInfo || { name: DM.peer };
     const name = info.name || DM.peer;
-    let html = '<div class="dm-ch"><button type="button" class="back" data-dmback aria-label="Back to Messages"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>' +
+    let html = '<div class="dm-ch" id="suDmHead"><button type="button" class="back" data-dmback aria-label="Back to Messages"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>' +
       '<span class="w-av' + (info.role === "Organizer" ? " org" : "") + '">' + esc(wallInitials(name).toUpperCase()) + '</span><div class="who"><b>' + esc(name) + '</b>' + (dmSub(info) ? '<small>' + dmSub(info) + '</small>' : "") + '</div></div>';
     const msgs = DM.loadedFor === DM.peer ? DM.msgs : null;
+    html += '<div class="dm-msgs" id="suDmMsgs">';
     if (msgs == null) html += '<div class="dm-empty">Loading\u2026</div>';
     else if (!msgs.length) html += '<div class="dm-empty">No messages yet. Say hi to ' + esc(dmFirst(name)) + '!</div>';
     else {
@@ -4848,7 +4870,16 @@ var qrcode = function() {
         return pre + '<div class="dm-msg ' + (out ? "out" : "in") + '" data-dmid="' + esc(m.id) + '"><div class="dm-bub">' + esc(m.text) + '</div><span class="dm-ts">' + esc(dmClock(m.createdAt)) + '</span></div>';
       }).join("");
     }
-    if (root.innerHTML !== html) root.innerHTML = html;
+    html += '</div>';
+    const kbLock = document.body.classList.contains("kb-open");
+    const prevMsgs = kbLock ? $("#suDmMsgs") : null;
+    const keepTop = prevMsgs ? prevMsgs.scrollTop : 0;
+    const atBottom = prevMsgs ? prevMsgs.scrollHeight - prevMsgs.scrollTop - prevMsgs.clientHeight < 24 : true;
+    if (root.innerHTML !== html) {
+      root.innerHTML = html;
+      const nm = kbLock ? $("#suDmMsgs") : null;
+      if (nm) nm.scrollTop = atBottom ? nm.scrollHeight : keepTop;
+    }
     const bar = $("#suDmBar");
     if (bar.dataset.for !== DM.peer) {
       bar.dataset.for = DM.peer;
@@ -4931,16 +4962,38 @@ var qrcode = function() {
     root.style.setProperty("--kbInset", Math.round(inset) + "px");
     root.style.setProperty("--vvTop", Math.round(vv.offsetTop) + "px");
     root.style.setProperty("--vvH", Math.round(vv.height) + "px");
+    root.style.setProperty("--vvHeight", Math.round(vv.height) + "px");
+    const rb = document.getElementById("suWallReply");
+    if (rb && !rb.classList.contains("hidden")) root.style.setProperty("--kbReplyH", rb.offsetHeight + "px");
+    const db = document.getElementById("suDmBar");
+    if (db && !db.classList.contains("hidden")) root.style.setProperty("--kbBarH", db.offsetHeight + "px");
+    kbSyncLock();
   }
   function kbSchedule() { if (!kbRaf) kbRaf = requestAnimationFrame(kbMeasure); }
+  // While the keyboard is open, the DM thread is locked to the visible area and the composer bar
+  // (still position:fixed, so focus is never disturbed) is pinned to the bottom edge of that area.
+  let kbLocked = false;
+  function kbSyncLock() {
+    const locked = document.body.classList.contains("kb-open") && (document.body.classList.contains("su-dmthread") || document.body.classList.contains("su-wallthread"));
+    if (locked && !kbLocked) { kbLocked = true; dmScrollBottom(); }
+    else if (!locked && kbLocked) { kbLocked = false; requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight)); }
+    else if (locked && document.body.classList.contains("su-dmthread")) {
+      const m = document.getElementById("suDmMsgs");
+      if (m && m.dataset.kbStuck !== "0") m.scrollTop = m.scrollHeight;
+    }
+  }
   function kbOpen() {
     clearTimeout(kbOutT);
     const was = document.body.classList.contains("kb-open");
     document.body.classList.add("kb-open");
     kbMeasure();
+    kbSyncLock();
     if (!was && document.body.classList.contains("su-dmthread")) dmScrollBottom();
     if (!was && document.body.classList.contains("su-wallthread")) dmScrollBottom();
-    setTimeout(kbMeasure, 350);
+    requestAnimationFrame(kbMeasure);
+    setTimeout(kbMeasure, 100);
+    setTimeout(kbMeasure, 300);
+    setTimeout(kbMeasure, 600);
   }
   function kbCloseSoon() {
     clearTimeout(kbOutT);
@@ -4948,6 +5001,7 @@ var qrcode = function() {
       if (kbIsChatInput(document.activeElement)) return;
       document.body.classList.remove("kb-open");
       document.documentElement.style.setProperty("--kbInset", "0px");
+      kbSyncLock();
     }, 150);
   }
   document.addEventListener("focusin", (e) => { if (kbIsChatInput(e.target)) kbOpen(); });
@@ -4964,6 +5018,12 @@ var qrcode = function() {
     window.visualViewport.addEventListener("scroll", kbSchedule);
   }
   window.addEventListener("resize", kbSchedule);
+  window.addEventListener("scroll", kbSchedule, { passive: true });
+  // Track whether the user scrolled the DM message list away from the bottom, so keyboard resizes don't yank it back.
+  document.addEventListener("scroll", (e) => {
+    const m = e.target;
+    if (m && m.id === "suDmMsgs") m.dataset.kbStuck = (m.scrollHeight - m.scrollTop - m.clientHeight < 24) ? "1" : "0";
+  }, true);
 
   // ================= Comp Wall =================
   const WALL_REACTS = ["\u{1F44F}", "\u2764\uFE0F"];
