@@ -548,10 +548,10 @@ body.su-wallthread .wrap{padding-top:calc(var(--suTop) + var(--suIdent));padding
 #suWallCompose .foot.near{color:var(--nwGoldD)}
 
 /* ---- Direct messages ---- */
-#suWall .c-sw{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #e5e7eb;margin-top:4px}
-#suWall .c-sw button{position:relative;height:46px;border:0;background:none;font:600 15px/1 inherit;color:#6b6b6b;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+#suWall .c-sw{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #e5e7eb;margin-top:4px}
+#suWall .c-sw button{position:relative;height:46px;border:0;background:none;font:600 14.5px/1 inherit;color:#6b6b6b;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;white-space:nowrap;padding:0 4px}
 #suWall .c-sw button.on{color:#000;font-weight:800}
-#suWall .c-sw button.on::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:72px;height:3px;border-radius:3px 3px 0 0;background:#000}
+#suWall .c-sw button.on::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:56px;height:3px;border-radius:3px 3px 0 0;background:#000}
 .c-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--nwGold);color:#fff;font-size:11px;font-weight:800}
 #suWall .w-sub{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid #e5e7eb}
 #suWall .w-sub button{height:30px;padding:0 13px;border:1px solid #e3e3e3;border-radius:999px;background:#fff;font:600 13px/1 inherit;color:#555;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
@@ -4782,10 +4782,10 @@ var qrcode = function() {
   function scheduleDmThread() { clearTimeout(dmThreadT); dmThreadT = setTimeout(() => loadDmThread(false), 120); }
   function dmScrollBottom() { requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight)); }
   function chatSwitcher() {
-    const msg = DM.pane === "messages";
+    const tabBtn = (id, label, extra) => '<button type="button" role="tab" data-cp="' + id + '" class="' + (DM.pane === id ? "on" : "") + '" aria-selected="' + (DM.pane === id) + '">' + label + (extra || "") + '</button>';
     return '<div class="w-title"><h1>Chat</h1></div>' +
-      '<div class="c-sw" id="suChatSwitch" role="tablist"><button type="button" role="tab" data-cp="wall" class="' + (msg ? "" : "on") + '" aria-selected="' + (!msg) + '">Comp Wall</button>' +
-      '<button type="button" role="tab" data-cp="messages" class="' + (msg ? "on" : "") + '" aria-selected="' + msg + '">Messages' + (DM.unread > 0 ? ' <span class="c-badge">' + (DM.unread > 99 ? "99+" : DM.unread) + '</span>' : "") + '</button></div>';
+      '<div class="c-sw" id="suChatSwitch" role="tablist">' + tabBtn("wall", "Comp Wall") + tabBtn("announcements", "Announcements") +
+      tabBtn("messages", "Messages", (DM.unread > 0 ? ' <span class="c-badge">' + (DM.unread > 99 ? "99+" : DM.unread) + '</span>' : "")) + '</div>';
   }
   function dmConvRow(c) {
     const unread = c.unreadCount > 0;
@@ -5018,7 +5018,7 @@ var qrcode = function() {
     const inThread = wallOn && !!SU.wallThread && (SU.wallPosts || []).some((x) => x.id === SU.wallThread);
     if (!wallOn && SU.wallCompose) closeWallCompose(false);
     const onWallPane = DM.pane !== "messages";
-    const fab = $("#suWallFab"); if (fab) fab.classList.toggle("hidden", !(wallOn && onWallPane && !inThread && !SU.wallCompose));
+    const fab = $("#suWallFab"); if (fab) fab.classList.toggle("hidden", !(wallOn && DM.pane === "wall" && !inThread && !SU.wallCompose));
     const inbox = wallOn && !onWallPane && !DM.peer;
     const dmFab = $("#suDmFab"); if (dmFab) dmFab.classList.toggle("hidden", !(inbox && !DM.picker));
     const dmBar = $("#suDmBar"); if (dmBar && !(wallOn && !onWallPane && DM.peer)) dmBar.classList.add("hidden");
@@ -5089,11 +5089,11 @@ var qrcode = function() {
     document.body.classList.remove("su-wallthread");
     const all = posts || [];
     const anns = all.filter((x) => x.kind === "announcement" || x.pinned);
-    const list = SU.wallFilter === "ann" ? anns : all;
-    let html = chatSwitcher() +
-      '<div class="w-sub" id="suWallFilters" role="tablist"><button type="button" role="tab" data-wf="all" class="' + (SU.wallFilter === "all" ? "on" : "") + '" aria-selected="' + (SU.wallFilter === "all") + '">All' + (all.length ? ' <small>' + all.length + '</small>' : "") + '</button><button type="button" role="tab" data-wf="ann" class="' + (SU.wallFilter === "ann" ? "on" : "") + '" aria-selected="' + (SU.wallFilter === "ann") + '">Announcements' + (anns.length ? ' <small>' + anns.length + '</small>' : "") + '</button></div>';
+    const annOnly = DM.pane === "announcements";
+    const list = annOnly ? anns : all;
+    let html = chatSwitcher();
     if (posts == null) html += '<div class="w-empty">Loading\u2026</div>';
-    else if (!list.length) html += '<div class="w-empty">' + (SU.wallFilter === "ann" ? "No announcements yet." : "No posts yet \u2014 tap + to share an update or shoutout.") + '</div>';
+    else if (!list.length) html += '<div class="w-empty">' + (annOnly ? "No announcements yet." : "No posts yet \u2014 tap + to share an update or shoutout.") + '</div>';
     else html += '<div class="w-feed">' + list.map((x) => wallCard(x)).join("") + '</div>';
     if (root.innerHTML !== html) root.innerHTML = html;
     syncWallChrome();
