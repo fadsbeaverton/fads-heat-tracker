@@ -165,11 +165,12 @@ h2.nextH{font-size:13px;color:var(--mut);font-weight:700;text-transform:uppercas
 
 .floor .fpairs .rmh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:6px 0 1px}.floor .fpairs .rmh:first-child{margin-top:0}
 
-/* Floating "Back to current" pill on the Heats tab (soft white style) */
-#suBackCur{position:fixed;left:50%;transform:translate(-50%,6px);bottom:calc(var(--suNav) + 12px);z-index:19;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px 0 13px;border:1px solid #d4d4d4;border-radius:999px;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#111;font:600 13.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:.01em;box-shadow:0 4px 14px rgba(0,0,0,.10),0 1px 2px rgba(0,0,0,.06);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* Floating "Back to current" circular chevron button on the Heats tab */
+#suBackCur{position:fixed;left:50%;transform:translate(-50%,6px);bottom:calc(var(--suNav) + 12px);z-index:19;display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid #d4d4d4;border-radius:50%;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#111;box-shadow:0 4px 14px rgba(0,0,0,.10),0 1px 2px rgba(0,0,0,.06);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #suBackCur.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 #suBackCur:active{background:#f3f3f3}
-#suBackCur .ar{font-size:15px;font-weight:700;line-height:1}
+#suBackCur svg{width:20px;height:20px;fill:none;stroke:#111;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+#suBackCur.down svg{transform:rotate(180deg)}
 </style>
 
 <style id="su-css">
@@ -516,7 +517,7 @@ body.su-out #suLive,body.su-out #suTabs{display:none!important}
   <div class="su-hdr" id="suIdent"></div>
   <div id="suPeek"></div>
 </div>
-<button type="button" id="suBackCur" aria-label="Back to current heat"><span class="ar">↑</span><span>Back to current</span></button>
+<button type="button" id="suBackCur" aria-label="Back to current" title="Back to current"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14.5 12 8.5l6 6"/></svg></button>
 <nav id="suTabs" aria-label="Main">
   <button type="button" data-t="heats"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg>Heats</button>
   <button type="button" data-t="students"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.6"/><path d="M16.5 14.6c2.2.2 3.7 1.8 4.1 4.4"/></svg>Students</button>
@@ -4517,7 +4518,7 @@ var qrcode = function() {
       }
       el.classList.toggle("on", show);
       el.setAttribute("aria-hidden", show ? "false" : "true");
-      const a = el.querySelector(".ar"); const t = dir === "up" ? "↑" : "↓"; if (a.textContent !== t) a.textContent = t;
+      el.classList.toggle("down", dir === "down");
     }
     el.addEventListener("click", () => {
       const top = target(); if (top == null) return;
