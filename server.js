@@ -332,6 +332,36 @@ function heatFloor(h) {
 }
 
 
+// ---- Comp Wall: shared message board for everyone at the comp (persisted in wall.json next to state.json) ----
+const WALL_FILE = path.join(__dirname, "wall.json");
+const WALL_MAX_POSTS = 200, WALL_MAX_REPLIES = 200;
+const WALL_EMOJIS = ["\u{1F44F}", "\u2764\uFE0F", "\u{1F525}"];
+let WALL = { posts: [] };
+try { const w = JSON.parse(fs.readFileSync(WALL_FILE, "utf8")); if (w && Array.isArray(w.posts)) WALL = { posts: w.posts }; } catch {}
+let wallSaveT = null;
+const saveWall = () => { if (wallSaveT) return; wallSaveT = setTimeout(() => { wallSaveT = null; fs.writeFile(WALL_FILE, JSON.stringify(WALL), () => {}); }, 50); };
+const wallId = () => Date.now().toString(36) + crypto.randomBytes(4).toString("hex");
+const wstr = (v, max) => String(v == null ? "" : v).replace(/\r\n?/g, "\n").trim().slice(0, max);
+function wallSorted() {
+  return WALL.posts.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.ts || 0) - (a.ts || 0));
+}
+function wallCap() {
+  if (WALL.posts.length <= WALL_MAX_POSTS) return;
+  // Never drop pinned posts to make room; drop the oldest unpinned ones first.
+  const pinned = WALL.posts.filter((x) => x.pinned);
+  const rest = wallSorted().filter((x) => !x.pinned).slice(0, Math.max(0, WALL_MAX_POSTS - pinned.length));
+  const ids = new Set([...pinned, ...rest].map((x) => x.id));
+  WALL.posts = WALL.posts.filter((x) => ids.has(x.id));
+}
+function wallPinOk(req, url, b) {
+  const got = String((b && b.pin) || req.headers["x-staff-pin"] || url.searchParams.get("pin") || "");
+  return got.length > 0 && got === PIN;
+}
+function broadcastWall(kind, id) {
+  const msg = `event: wall\ndata: ${JSON.stringify({ kind, id: id || null, at: Date.now() })}\n\n`;
+  for (const res of clients) { try { res.write(msg); } catch {} }
+}
+
 const clients = new Set();
 setInterval(() => broadcast(), 30000); // keeps "minutes behind" fresh while a heat runs long
 function broadcast() {
@@ -977,6 +1007,70 @@ http.createServer(async (req, res) => {
     const csv = store.exportCsv(DATA);
     res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=comp.csv", "Cache-Control": "no-store" });
     return res.end(csv);
+  }
+  // Comp Wall
+  if (p === "/api/wall" && req.method === "GET") {
+    return json(res, 200, { posts: wallSorted() });
+  }
+  if (p === "/api/wall" && req.method === "POST") {
+    const b = await body(req);
+    const text = wstr(b.text, 601), author = wstr(b.author, 81);
+    if (!text) return json(res, 400, { error: "Write something first" });
+    if (text.length > 600) return json(res, 400, { error: "Post is too long (max 600 characters)" });
+    if (!author) return json(res, 400, { error: "Author required" });
+    if (author.length > 80) return json(res, 400, { error: "Author is too long" });
+    const admin = wallPinOk(req, url, b);
+    const wantsAnn = b.kind === "announcement" || b.pinned === true;
+    const ann = wantsAnn && admin; // announcements/pins need the admin PIN; everyone else posts a normal post
+    const post = { id: wallId(), author, role: ann ? (wstr(b.role, 30) || "Organizer") : wstr(b.role, 30), studio: wstr(b.studio, 60), text, kind: ann ? "announcement" : "post", pinned: ann && b.pinned !== false, ts: Date.now(), reactions: {}, replies: [] };
+    WALL.posts.push(post);
+    wallCap(); saveWall(); broadcastWall("post", post.id);
+    return json(res, 200, { ok: true, post });
+  }
+  {
+    const m = p.match(/^\/api\/wall\/([A-Za-z0-9_-]{1,40})(?:\/(reply|react))?$/);
+    if (m && (req.method === "POST" || req.method === "DELETE")) {
+      const post = WALL.posts.find((x) => x.id === m[1]);
+      if (!post) return json(res, 404, { error: "Post not found" });
+      if (req.method === "DELETE" && !m[2]) {
+        const b = await body(req).catch(() => ({}));
+        const author = wstr((b && b.author) || url.searchParams.get("author") || "", 81);
+        if (!wallPinOk(req, url, b) && !(author && author === post.author)) return json(res, 403, { error: "You can only delete your own posts" });
+        WALL.posts = WALL.posts.filter((x) => x.id !== post.id);
+        saveWall(); broadcastWall("delete", post.id);
+        return json(res, 200, { ok: true });
+      }
+      if (req.method === "POST" && m[2] === "reply") {
+        const b = await body(req);
+        const text = wstr(b.text, 401), author = wstr(b.author, 81);
+        if (!text) return json(res, 400, { error: "Write a reply first" });
+        if (text.length > 400) return json(res, 400, { error: "Reply is too long (max 400 characters)" });
+        if (!author) return json(res, 400, { error: "Author required" });
+        if (author.length > 80) return json(res, 400, { error: "Author is too long" });
+        const reply = { id: wallId(), author, role: wstr(b.role, 30), studio: wstr(b.studio, 60), text, ts: Date.now() };
+        post.replies = Array.isArray(post.replies) ? post.replies : [];
+        post.replies.push(reply);
+        if (post.replies.length > WALL_MAX_REPLIES) post.replies = post.replies.slice(-WALL_MAX_REPLIES);
+        saveWall(); broadcastWall("reply", post.id);
+        return json(res, 200, { ok: true, reply, post });
+      }
+      if (req.method === "POST" && m[2] === "react") {
+        const b = await body(req);
+        const author = wstr(b.author, 81);
+        let emoji = String(b.emoji || "");
+        if (emoji === "\u2764") emoji = "\u2764\uFE0F";
+        if (!author) return json(res, 400, { error: "Author required" });
+        if (!WALL_EMOJIS.includes(emoji)) return json(res, 400, { error: "Unsupported reaction" });
+        post.reactions = post.reactions && typeof post.reactions === "object" ? post.reactions : {};
+        const list = Array.isArray(post.reactions[emoji]) ? post.reactions[emoji] : [];
+        const i = list.indexOf(author);
+        let on;
+        if (i >= 0) { list.splice(i, 1); on = false; } else { list.push(author); on = true; }
+        if (list.length) post.reactions[emoji] = list; else delete post.reactions[emoji];
+        saveWall(); broadcastWall("react", post.id);
+        return json(res, 200, { ok: true, on, post });
+      }
+    }
   }
   // Staff name login is only at /staff/<STAFF_TOKEN>. Guessable paths, including /simple-staff.html, 404.
   if (p === "/staff" || p.startsWith("/staff/")) {

@@ -468,6 +468,62 @@ body::before{background:url(/nwdc-crest.png) center/contain no-repeat!important;
 .su-pass .nw-passcrest img{width:64px;height:auto;display:block}
 .su-pass .nw-passcrest i{display:block;width:120px;height:1px;margin-top:10px;background:var(--nwGoldLine)}
 .su-pass .ptop{padding-top:10px}
+
+/* ---- Comp Wall ---- */
+#suLive #suIdent .su-hbtns{display:flex;align-items:center;gap:8px;flex:none}
+#suWallBtn{position:relative;cursor:pointer}
+#suWallBtn.on{background:#000;border-color:#000!important;box-shadow:none!important}
+#suWallBtn.on svg{stroke:#fff}
+#suWallBtn.unread::after{content:"";position:absolute;top:1px;right:1px;width:8px;height:8px;border-radius:50%;background:var(--nwGold);border:1.5px solid #fff}
+#suWall .w-title{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 10px}
+#suWall .w-title h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+#suWall .w-title small{font-size:12px;color:var(--suMut);font-weight:600}
+#suWall .su-pills{margin:0 0 10px}
+#suWall .composer{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 5px 4px 6px;border:1px solid var(--suLine);border-radius:23px;background:#fff;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+#suWall .composer .av{width:34px;height:34px}
+#suWall .composer textarea{flex:1;min-width:0;border:0;outline:none;resize:none;font:400 16px/1.35 inherit;color:#111;background:none;padding:6px 0;max-height:120px}
+#suWall .composer textarea::placeholder,#suWallReply .ph::placeholder{color:#8a8a8a}
+#suWall .composer .post{height:36px;padding:0 15px;border:0;border-radius:999px;background:#000;color:#fff;font:700 13.5px/1 inherit;flex:none;cursor:pointer}
+#suWall .composer .post:disabled{opacity:.35}
+.w-card{position:relative;border:1px solid var(--suLine);border-radius:14px;background:#fff;padding:12px 14px 10px;margin-bottom:8px;overflow:hidden}
+.w-card.pinned{border-color:#d9d9d9}
+.w-card.pinned::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--nwGoldD),var(--nwGoldL),var(--nwGoldD))}
+.w-tag{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--nwGoldD);margin-bottom:7px}
+.w-tag svg{width:12px;height:12px;stroke:var(--nwGoldD);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.w-head{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.w-av{width:32px;height:32px;border-radius:50%;background:var(--suSoft);border:1px solid #ececec;display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#444;flex:none}
+.w-av.org{background:#000;border-color:#000;color:#fff}
+.w-who{min-width:0;flex:1;line-height:1.25}
+.w-who b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-who small{font-size:12px;color:var(--suMut);font-weight:500}
+.w-time{font-size:12px;color:#9a9a9a;font-weight:500;flex:none}
+.w-txt{font-size:15px;line-height:1.42;color:#111;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.w-acts{display:flex;align-items:center;gap:6px;margin-top:10px}
+.w-pill{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:1px solid #e8e8e8;border-radius:999px;background:#fafafa;font:600 13px/1 inherit;color:#333;cursor:pointer}
+.w-pill.mine{border-color:#d9c79c;background:#fbf8f1}
+.w-del{border:0;background:none;color:#a0a0a0;font:600 12.5px/1 inherit;padding:6px 4px;cursor:pointer}
+.w-rep{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--suMut)}
+.w-rep svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.w-open{cursor:pointer}
+.w-empty{text-align:center;color:var(--suMut);font-size:14.5px;font-weight:500;padding:38px 20px;border:1px dashed #dcdcdc;border-radius:14px;background:rgba(255,255,255,.7)}
+.w-back{display:inline-flex;align-items:center;gap:4px;font:600 14px/1 inherit;color:#333;margin:0 0 10px 0;padding:4px 0;border:0;background:none;cursor:pointer}
+.w-back svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.w-card.focus{border-color:#cfcfcf}
+.w-thread{margin:2px 0 8px 22px;padding-left:14px;border-left:1px solid #e6e6e6}
+.w-reply{padding:9px 0;border-bottom:1px solid #f1f1f1}
+.w-reply:last-child{border-bottom:0}
+.w-reply .w-head{margin-bottom:4px}
+.w-reply .w-av{width:26px;height:26px;font-size:10px}
+.w-reply .w-who b{font-size:13.5px}
+.w-reply .w-txt{font-size:14.5px}
+.w-noreply{font-size:13.5px;color:var(--suMut);padding:8px 0}
+#suWallReply{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--suNav);width:100%;max-width:var(--suMax);z-index:19;background:rgba(255,255,255,.97);border-top:1px solid #eee;padding:8px 16px}
+#suWallReply .inner{display:flex;align-items:center;gap:8px;min-height:42px;padding:4px 5px 4px 14px;border:1px solid var(--suLine);border-radius:21px;background:#fff}
+#suWallReply textarea{flex:1;min-width:0;border:0;outline:none;resize:none;font:400 16px/1.35 inherit;color:#111;background:none;padding:5px 0;max-height:100px}
+#suWallReply .send{width:32px;height:32px;border:0;border-radius:50%;background:#000;display:grid;place-items:center;flex:none;cursor:pointer;padding:0}
+#suWallReply .send:disabled{opacity:.35}
+#suWallReply .send svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.su-wallthread .wrap{padding-bottom:calc(var(--suNav) + 72px)}
 </style>
 </head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
@@ -526,6 +582,8 @@ body::before{background:url(/nwdc-crest.png) center/contain no-repeat!important;
   <div id="suStudioSlot"></div>
 </div>
 <div id="suPass" class="hidden"></div>
+<div id="suWall" class="hidden"></div>
+<div id="suWallReply" class="hidden"></div>
 </div>
 
 <div id="suLive">
@@ -3941,8 +3999,9 @@ var qrcode = function() {
 <script>
 /* ===== New Staff UI layer: renders the approved design from the same data the existing staff logic loads. ===== */
 (() => {
-  const SU = { openHeats: {}, openUp: false, openStudio: {}, tab: "heats", stuMode: "mine", filter: "all", q: "", sess: null, studioPlaced: false, compName: "", venue: "" };
+  const SU = { wall: false, wallUnread: false, wallPosts: null, wallFilter: "all", wallThread: null, openHeats: {}, openUp: false, openStudio: {}, tab: "heats", stuMode: "mine", filter: "all", q: "", sess: null, studioPlaced: false, compName: "", venue: "" };
   window.SU = SU;
+  const wallSvg = '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-4.5 4v-4H5.5A1.5 1.5 0 0 1 4 14.5z"/><path d="M8 8.5h8M8 11.5h5"/></svg>';
   const bellSvg = '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
   const compTitle = () => SU.compName || ($("#hdr") && $("#hdr").textContent) || "";
   const upT = (t) => String(t || "").replace(/\s*(am|pm)$/i, (m, x) => x.toUpperCase());
@@ -4131,7 +4190,7 @@ var qrcode = function() {
   function headerHtml() {
     const on = $("#menuAlertTog") && $("#menuAlertTog").classList.contains("on");
     return '<div class="su-hdr"><div class="who"><span class="cn">' + esc(compTitle()) + '</span><span class="sep">·</span><b>' + esc(me.name) + '</b><span class="sep">·</span><span class="rl">Staff</span></div>' +
-      '<button type="button" class="su-bell' + (on ? " on" : "") + '" id="suBell" aria-label="Heat alerts">' + bellSvg + '</button></div>';
+      '<div class="su-hbtns"><button type="button" class="su-bell su-wallbtn' + (SU.wall ? " on" : "") + (SU.wallUnread && !SU.wall ? " unread" : "") + '" id="suWallBtn" aria-label="Comp Wall" aria-pressed="' + (SU.wall ? "true" : "false") + '">' + wallSvg + '</button><button type="button" class="su-bell' + (on ? " on" : "") + '" id="suBell" aria-label="Heat alerts">' + bellSvg + '</button></div></div>';
   }
   function renderHeats() {
     const root = $("#suHeats"); if (!root || !me) return;
@@ -4435,6 +4494,7 @@ var qrcode = function() {
   // ---- tabs / visibility ----
   async function go(tab) {
     SU.tab = tab;
+    if (SU.wall) { SU.wall = false; SU.wallThread = null; }
     togglePeek(false);
     closeSheet();
     if (!studioData) loadStudio().then(() => { if (SU.tab === "schedule" || SU.tab === "students" || SU.tab === "pass") paint(); });
@@ -4459,9 +4519,16 @@ var qrcode = function() {
     const tab = signedIn ? SU.tab : null;
     $("#suHeats").classList.toggle("hidden", tab !== "heats");
     $("#suStudents").classList.toggle("hidden", tab !== "students");
-    $("#suPass").classList.toggle("hidden", tab !== "pass");
-    document.querySelectorAll("#suTabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
-    if (!signedIn) return;
+    $("#suPass").classList.toggle("hidden", tab !== "pass" || SU.wall);
+    const wallOn = signedIn && SU.wall;
+    $("#suWall").classList.toggle("hidden", !wallOn);
+    const inThread = wallOn && !!SU.wallThread && (SU.wallPosts || []).some((x) => x.id === SU.wallThread);
+    $("#suWallReply").classList.toggle("hidden", !inThread);
+    document.body.classList.toggle("su-wallthread", !!inThread);
+    if (wallOn) { $("#suHeats").classList.add("hidden"); $("#suStudents").classList.add("hidden"); }
+    document.querySelectorAll("#suTabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab && !wallOn));
+    if (!signedIn) { SU.wall = false; SU.wallThread = null; return; }
+    if (wallOn) { renderWall(); return; }
     if (tab === "heats") renderHeats();
     if (tab === "students") renderStudents();
     if (tab === "schedule") renderSchedNew();
@@ -4522,6 +4589,169 @@ var qrcode = function() {
   });
   setInterval(() => { const b = $("#suBell"), t = $("#menuAlertTog"); if (b && t) b.classList.toggle("on", t.classList.contains("on")); const d = $("#suDot"), o = $("#dot"); if (d && o) { const st = (o.className.match(/\b(on|re|off)\b/) || [])[1] || ""; d.className = "su-dot" + (st ? " " + st : ""); } }, 1500);
   paint();
+
+  // ================= Comp Wall =================
+  const WALL_REACTS = ["\u{1F44F}", "\u2764\uFE0F"];
+  const wallChatSvg = '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+  const wallPinSvg = '<svg viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg>';
+  let wallSeenTs = Number(localStorage.getItem("suWallSeen") || 0) || 0;
+  let wallLoaded = false, wallFetchT = null;
+  const wallMe = () => (me && me.name) || "";
+  const wallStudio = () => (studioData && studioData.defaultStudio) || "";
+  function wallInitials(name) {
+    const w = String(name || "").trim().split(/\s+/).filter(Boolean);
+    return ((w[0] || "")[0] || "") + (w.length > 1 ? (w[w.length - 1][0] || "") : "") || "?";
+  }
+  function wallTime(ts) {
+    const d = new Date(ts || 0), now = new Date();
+    if (now - d < 60 * 1000) return "Just now";
+    const t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s/g, "");
+    if (d.toDateString() === now.toDateString()) return t;
+    return d.toLocaleDateString("en-US", { weekday: "short" }) + " " + t;
+  }
+  function wallRole(x) {
+    return [x.role, x.studio].filter(Boolean).map(esc).join(" \u00b7 ");
+  }
+  async function loadWall() {
+    try {
+      const r = await fetch("/api/wall", { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      SU.wallPosts = Array.isArray(d.posts) ? d.posts : [];
+      wallLoaded = true;
+      const newest = SU.wallPosts.reduce((m, x) => Math.max(m, x.ts || 0, ...((x.replies || []).map((y) => y.ts || 0))), 0);
+      if (!wallSeenTs) { wallSeenTs = newest; localStorage.setItem("suWallSeen", String(wallSeenTs)); }
+      const fromOthers = SU.wallPosts.some((x) => ((x.ts || 0) > wallSeenTs && x.author !== wallMe()) || (x.replies || []).some((y) => (y.ts || 0) > wallSeenTs && y.author !== wallMe()));
+      SU.wallUnread = !SU.wall && fromOthers;
+      if (SU.wall) markWallSeen();
+      if (me) { renderIdent(true); if (SU.wall) renderWall(); }
+    } catch {}
+  }
+  function scheduleWallLoad() { clearTimeout(wallFetchT); wallFetchT = setTimeout(loadWall, 120); }
+  function markWallSeen() {
+    const newest = (SU.wallPosts || []).reduce((m, x) => Math.max(m, x.ts || 0, ...((x.replies || []).map((y) => y.ts || 0))), Date.now());
+    wallSeenTs = Math.max(wallSeenTs, newest, Date.now() - 1000);
+    localStorage.setItem("suWallSeen", String(wallSeenTs));
+    SU.wallUnread = false;
+  }
+  try {
+    const wes = new EventSource("/api/stream");
+    wes.addEventListener("wall", () => scheduleWallLoad());
+    wes.addEventListener("open", () => { if (wallLoaded) scheduleWallLoad(); });
+  } catch {}
+  setInterval(() => { if (me && !document.hidden) loadWall(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && me) loadWall(); });
+
+  function wallCard(x, opts) {
+    opts = opts || {};
+    const mine = x.author === wallMe();
+    const pinned = !!x.pinned || x.kind === "announcement";
+    const org = x.role === "Organizer" || pinned;
+    const rx = x.reactions || {};
+    const pills = WALL_REACTS.map((e) => {
+      const list = Array.isArray(rx[e]) ? rx[e] : [];
+      const on = list.includes(wallMe());
+      return '<button type="button" class="w-pill' + (on ? " mine" : "") + '" data-wreact="' + esc(x.id) + '" data-emoji="' + e + '" aria-pressed="' + (on ? "true" : "false") + '">' + e + (list.length ? " " + list.length : "") + '</button>';
+    }).join("");
+    const n = (x.replies || []).length;
+    return '<article class="w-card' + (pinned ? " pinned" : "") + (opts.focus ? " focus" : "") + '" data-wid="' + esc(x.id) + '">' +
+      (pinned ? '<div class="w-tag">' + wallPinSvg + (x.pinned ? "Pinned \u00b7 " : "") + 'Organizer</div>' : "") +
+      '<div class="w-head"><span class="w-av' + (org ? " org" : "") + '">' + esc(wallInitials(x.author).toUpperCase()) + '</span><div class="w-who"><b>' + esc(x.author) + '</b>' + (wallRole(x) ? '<small>' + wallRole(x) + '</small>' : "") + '</div><span class="w-time">' + esc(wallTime(x.ts)) + '</span></div>' +
+      '<p class="w-txt' + (opts.focus ? "" : " w-open") + '"' + (opts.focus ? "" : ' data-wopen="' + esc(x.id) + '"') + '>' + esc(x.text) + '</p>' +
+      '<div class="w-acts">' + pills + (mine ? '<button type="button" class="w-del" data-wdel="' + esc(x.id) + '">Delete</button>' : "") +
+      '<span class="w-rep' + (opts.focus ? "" : " w-open") + '"' + (opts.focus ? "" : ' data-wopen="' + esc(x.id) + '"') + '>' + wallChatSvg + (opts.focus ? n + (n === 1 ? " reply" : " replies") : (n ? n + (n === 1 ? " reply" : " replies") : "Reply")) + '</span></div>' +
+      '</article>';
+  }
+  function renderWall() {
+    const root = $("#suWall"); if (!root || !me) return;
+    const posts = SU.wallPosts;
+    if (SU.wallThread) {
+      const x = (posts || []).find((y) => y.id === SU.wallThread);
+      if (!x) { SU.wallThread = null; }
+      else {
+        const replies = (x.replies || []).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        const html = '<button type="button" class="w-back" data-wback><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Comp Wall</button>' +
+          wallCard(x, { focus: true }) +
+          '<div class="w-thread">' + (replies.length ? replies.map((y) => '<div class="w-reply"><div class="w-head"><span class="w-av' + (y.role === "Organizer" ? " org" : "") + '">' + esc(wallInitials(y.author).toUpperCase()) + '</span><div class="w-who"><b>' + esc(y.author) + '</b>' + (wallRole(y) ? '<small>' + wallRole(y) + '</small>' : "") + '</div><span class="w-time">' + esc(wallTime(y.ts)) + '</span></div><p class="w-txt">' + esc(y.text) + '</p></div>').join("") : '<div class="w-noreply">No replies yet. Be the first to reply!</div>') + '</div>';
+        if (root.innerHTML !== html) root.innerHTML = html;
+        const rb = $("#suWallReply");
+        const first = String(x.author || "").trim().split(/\s+/)[0] || "";
+        if (!rb.dataset.for || rb.dataset.for !== x.id) {
+          rb.dataset.for = x.id;
+          rb.innerHTML = '<div class="inner"><textarea class="ph" id="suWallReplyText" rows="1" maxlength="400" placeholder="Reply to ' + esc(first) + '\u2026" aria-label="Reply"></textarea><button type="button" class="send" id="suWallReplySend" aria-label="Send reply" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button></div>';
+        }
+        rb.classList.remove("hidden");
+        document.body.classList.add("su-wallthread");
+        return;
+      }
+    }
+    $("#suWallReply").classList.add("hidden");
+    document.body.classList.remove("su-wallthread");
+    const all = posts || [];
+    const anns = all.filter((x) => x.kind === "announcement" || x.pinned);
+    const list = SU.wallFilter === "ann" ? anns : all;
+    const prevText = ($("#suWallText") || {}).value || "";
+    let html = '<div class="w-title"><h1>Comp Wall</h1><small>Everyone at the comp</small></div>' +
+      '<div class="su-pills" id="suWallFilters"><button type="button" data-wf="all" class="' + (SU.wallFilter === "all" ? "on" : "") + '">All <small>' + all.length + '</small></button><button type="button" data-wf="ann" class="' + (SU.wallFilter === "ann" ? "on" : "") + '">Announcements <small>' + anns.length + '</small></button></div>' +
+      '<div class="composer"><span class="w-av">' + esc(wallInitials(wallMe()).toUpperCase()) + '</span><textarea id="suWallText" rows="1" maxlength="600" placeholder="Share an update or shoutout\u2026" aria-label="Share an update or shoutout"></textarea><button type="button" class="post" id="suWallPost"' + (prevText.trim() ? "" : " disabled") + '>Post</button></div>';
+    if (posts == null) html += '<div class="w-empty">Loading\u2026</div>';
+    else if (!list.length) html += '<div class="w-empty">' + (SU.wallFilter === "ann" ? "No announcements yet." : "No posts yet \u2014 share the first update or shoutout!") + '</div>';
+    else html += list.map((x) => wallCard(x)).join("");
+    if (root.innerHTML !== html || !$("#suWallText")) root.innerHTML = html;
+    const ta = $("#suWallText"); if (ta && ta.value !== prevText) { ta.value = prevText; wallGrow(ta); }
+  }
+  function wallGrow(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 120) + "px"; }
+  async function wallApi(path, method, payload) {
+    const r = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) });
+    let d = {}; try { d = await r.json(); } catch {}
+    return { ok: r.ok, status: r.status, d };
+  }
+  async function wallPost() {
+    const ta = $("#suWallText"); if (!ta) return;
+    const text = ta.value.trim(); if (!text) return;
+    const btn = $("#suWallPost"); if (btn) btn.disabled = true;
+    const res = await wallApi("/api/wall", "POST", { author: wallMe(), role: "Staff", studio: wallStudio(), text }).catch(() => ({ ok: false }));
+    if (res.ok) { ta.value = ""; await loadWall(); window.scrollTo(0, 0); }
+    else { if (btn) btn.disabled = false; alert((res.d && res.d.error) || "Could not post. Please try again."); }
+  }
+  async function wallReply() {
+    const ta = $("#suWallReplyText"); if (!ta || !SU.wallThread) return;
+    const text = ta.value.trim(); if (!text) return;
+    const btn = $("#suWallReplySend"); if (btn) btn.disabled = true;
+    const res = await wallApi("/api/wall/" + encodeURIComponent(SU.wallThread) + "/reply", "POST", { author: wallMe(), role: "Staff", studio: wallStudio(), text }).catch(() => ({ ok: false }));
+    if (res.ok) { ta.value = ""; ta.style.height = "auto"; await loadWall(); }
+    else { if (btn) btn.disabled = false; alert((res.d && res.d.error) || "Could not send. Please try again."); }
+  }
+  function openWall(on) {
+    if (on && !SU.wall) {
+      SU.wallFrom = SU.tab;
+      if (view !== "home") { view = "home"; studioSeenFloor = null; show(); }
+      SU.wall = true; SU.wallThread = null;
+      markWallSeen();
+      loadWall();
+    } else if (!on && SU.wall) {
+      SU.wall = false; SU.wallThread = null;
+    }
+    togglePeek(false); closeSheet();
+    paint();
+    window.scrollTo(0, 0);
+  }
+  SU.openWall = openWall;
+
+  document.addEventListener("click", (e) => {
+    const wb = e.target.closest("#suWallBtn"); if (wb) { openWall(!SU.wall); return; }
+    const f = e.target.closest("#suWallFilters button[data-wf]"); if (f) { SU.wallFilter = f.dataset.wf; renderWall(); return; }
+    if (e.target.closest("#suWallPost")) { wallPost(); return; }
+    const rc = e.target.closest("[data-wreact]"); if (rc) { wallApi("/api/wall/" + encodeURIComponent(rc.dataset.wreact) + "/react", "POST", { author: wallMe(), emoji: rc.dataset.emoji }).then(() => loadWall()).catch(() => {}); return; }
+    const dl = e.target.closest("[data-wdel]"); if (dl) { if (!confirm("Delete your post?")) return; wallApi("/api/wall/" + encodeURIComponent(dl.dataset.wdel) + "?author=" + encodeURIComponent(wallMe()), "DELETE", { author: wallMe() }).then(() => { if (SU.wallThread === dl.dataset.wdel) SU.wallThread = null; return loadWall(); }).then(() => paint()).catch(() => {}); return; }
+    if (e.target.closest("[data-wback]")) { SU.wallThread = null; paint(); window.scrollTo(0, 0); return; }
+    const op = e.target.closest("[data-wopen]"); if (op && SU.wall) { SU.wallThread = op.dataset.wopen; paint(); window.scrollTo(0, 0); return; }
+    if (e.target.closest("#suWallReplySend")) { wallReply(); return; }
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "suWallText") { wallGrow(e.target); const b = $("#suWallPost"); if (b) b.disabled = !e.target.value.trim(); }
+    if (e.target.id === "suWallReplyText") { wallGrow(e.target); const b = $("#suWallReplySend"); if (b) b.disabled = !e.target.value.trim(); }
+  });
 
   // Floating "Back to current" pill. Never moves the scroll by itself; only on tap.
   (function backToCurrent() {
