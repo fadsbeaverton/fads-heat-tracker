@@ -619,6 +619,15 @@ body.su-wallthread .wrap{padding-top:calc(var(--suTop) + var(--suIdent));padding
 #suDmBar .send:disabled{opacity:.4}
 #suDmBar .send svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 body.su-dmthread .wrap{padding-top:calc(var(--suTop) + var(--suIdent));padding-bottom:calc(var(--suNav) + 76px)}
+
+/* ---- iOS keyboard docking for chat composers ---- */
+:root{--kbInset:0px}
+body.kb-open #suTabs{display:none!important}
+body.kb-open #suDmBar,body.kb-open #suWallReply{bottom:var(--kbInset,0px);padding-bottom:8px}
+body.kb-open.su-dmthread .wrap{padding-bottom:84px}
+body.kb-open.su-wallthread .wrap{padding-bottom:80px}
+body.kb-open #suWallCompose{top:var(--vvTop,0px);bottom:auto;height:var(--vvH,100%)}
+body.kb-open #suWallCompose .sheet{padding-bottom:16px;max-height:100%}
 </style>
 </head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
@@ -4906,6 +4915,55 @@ var qrcode = function() {
     const box = $("#suDmPicker"); if (box) box.classList.add("hidden");
     syncWallChrome();
   }
+
+
+  // ---- iOS keyboard docking: while a chat composer is focused, hide the bottom tab bar and
+  // pin the composer to the bottom of the visible area (above the keyboard). ----
+  const KB_INPUTS = ["suDmText", "suWallReplyText", "suWallText"];
+  let kbOutT = null, kbRaf = 0;
+  const kbIsChatInput = (el) => !!el && KB_INPUTS.includes(el.id);
+  function kbMeasure() {
+    kbRaf = 0;
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    if (!vv) { root.style.setProperty("--kbInset", "0px"); return; }
+    const inset = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+    root.style.setProperty("--kbInset", Math.round(inset) + "px");
+    root.style.setProperty("--vvTop", Math.round(vv.offsetTop) + "px");
+    root.style.setProperty("--vvH", Math.round(vv.height) + "px");
+  }
+  function kbSchedule() { if (!kbRaf) kbRaf = requestAnimationFrame(kbMeasure); }
+  function kbOpen() {
+    clearTimeout(kbOutT);
+    const was = document.body.classList.contains("kb-open");
+    document.body.classList.add("kb-open");
+    kbMeasure();
+    if (!was && document.body.classList.contains("su-dmthread")) dmScrollBottom();
+    if (!was && document.body.classList.contains("su-wallthread")) dmScrollBottom();
+    setTimeout(kbMeasure, 350);
+  }
+  function kbCloseSoon() {
+    clearTimeout(kbOutT);
+    kbOutT = setTimeout(() => {
+      if (kbIsChatInput(document.activeElement)) return;
+      document.body.classList.remove("kb-open");
+      document.documentElement.style.setProperty("--kbInset", "0px");
+    }, 150);
+  }
+  document.addEventListener("focusin", (e) => { if (kbIsChatInput(e.target)) kbOpen(); });
+  document.addEventListener("focusout", (e) => { if (kbIsChatInput(e.target)) kbCloseSoon(); });
+  // Keep focus in the composer when tapping Send/Post so the bar doesn't move before the click lands.
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target.closest && e.target.closest("#suDmSend, #suWallReplySend, #suWallPost") && kbIsChatInput(document.activeElement)) e.preventDefault();
+  });
+  document.addEventListener("mousedown", (e) => {
+    if (e.target.closest && e.target.closest("#suDmSend, #suWallReplySend, #suWallPost") && kbIsChatInput(document.activeElement)) e.preventDefault();
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", kbSchedule);
+    window.visualViewport.addEventListener("scroll", kbSchedule);
+  }
+  window.addEventListener("resize", kbSchedule);
 
   // ================= Comp Wall =================
   const WALL_REACTS = ["\u{1F44F}", "\u2764\uFE0F"];
