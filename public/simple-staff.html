@@ -449,6 +449,25 @@ body.su-out #suLive,body.su-out #suTabs{display:none!important}
 .su-linkrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;border:0;border-bottom:1px solid #f0f0f0;background:#fff;font-size:15px;font-weight:600;cursor:pointer;padding:0}
 .su-linkrow.danger{color:var(--suRed)}
 @media (min-width:700px){ .su-heat .r1 .ev{font-size:15.5px} }
+
+/* NWDC theme: white-marble crest + restrained brushed-gold accents on the pinned bars */
+:root{--nwGold:#C5A059;--nwGoldD:#B8934A;--nwGoldL:#D4B475;--nwGoldLine:linear-gradient(90deg,rgba(184,147,74,0) 0%,rgba(184,147,74,.55) 18%,#C5A059 50%,rgba(212,180,117,.55) 82%,rgba(212,180,117,0) 100%)}
+body::before{background:url(/nwdc-crest.png) center/contain no-repeat!important;opacity:.05!important}
+#suLive{border-bottom:0!important}
+#suLive::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--nwGoldLine);pointer-events:none}
+#suLive #suIdent .su-bell{border-color:var(--nwGold);box-shadow:0 0 0 1px rgba(197,160,89,.18)}
+#suTabs{border-top:0!important}
+#suTabs::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--nwGoldLine);pointer-events:none}
+#suTabs button{position:relative}
+#suTabs button.on{color:#8E6E2E}
+#suTabs button.on svg{stroke:#A37F3C}
+#suTabs button.on::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:28px;height:2px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,var(--nwGoldD),var(--nwGoldL),var(--nwGoldD))}
+#signin .nw-crest{display:block;width:118px;height:auto;margin:0 auto 12px}
+#signin.signin{padding-top:20px}
+.su-pass .nw-passcrest{display:flex;flex-direction:column;align-items:center;padding:14px 16px 0;background:#fff}
+.su-pass .nw-passcrest img{width:64px;height:auto;display:block}
+.su-pass .nw-passcrest i{display:block;width:120px;height:1px;margin-top:10px;background:var(--nwGoldLine)}
+.su-pass .ptop{padding-top:10px}
 </style>
 </head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
@@ -456,6 +475,7 @@ body.su-out #suLive,body.su-out #suTabs{display:none!important}
 <div id="banner" class="annstack hidden" role="status"></div>
 
 <div id="signin" class="signin hidden">
+  <img class="nw-crest" src="/nwdc-crest.png" alt="Northwest Dance Championships">
   <h1>Staff sign in</h1>
   <p>Tap the box and choose your name to sign in.</p>
   <div class="staffbox" id="staffGate">
@@ -4279,7 +4299,7 @@ var qrcode = function() {
     const root = $("#suPass"); if (!root || !me) return;
     const sid = localStorage.getItem("simpleStaffId") || "";
     const studio = (studioData && studioData.defaultStudio) || "";
-    root.innerHTML = '<div class="su-pass"><div class="ptop"><small>' + esc(compTitle()) + '</small><b>Staff &amp; Pro Pass</b></div>' +
+    root.innerHTML = '<div class="su-pass"><div class="nw-passcrest"><img src="/nwdc-crest.png" alt="Northwest Dance Championships"><i></i></div><div class="ptop"><small>' + esc(compTitle()) + '</small><b>Staff &amp; Pro Pass</b></div>' +
       '<div class="nm">' + esc(me.name) + '</div>' +
       '<div><span class="no">Staff / Pro' + (studio ? " · " + esc(studio) : "") + '</span></div>' +
       '<div><span class="access">All-Access Floor &amp; Ballroom</span></div>' +
