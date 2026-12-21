@@ -221,10 +221,8 @@ body.su-out #suLive,body.su-out #suTabs{display:none!important}
 #signin .err{min-height:18px;margin-top:10px;font-size:14px}
 #schedFromSignin{margin-top:8px;color:var(--suMut);font-size:14px}
 
-/* Option 1: highlighted next heat card with slim black UP NEXT bar */
+/* Next upcoming heat card in the Heats list: bold black border only */
 .su-heat.su-nx{border:2px solid #000;border-radius:12px}
-.su-nxbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#000;color:#fff;padding:5px 12px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;line-height:1.25}
-.su-nxbar .r{letter-spacing:.04em;font-weight:700;white-space:nowrap}
 .su-done{font-size:13.5px;color:var(--suMut);font-weight:600;margin:0 2px 10px}
 /* headers */
 .su-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
@@ -296,6 +294,7 @@ body.su-out #suLive,body.su-out #suTabs{display:none!important}
 .su-heat .r2 .tm{font-size:13px;font-weight:700;color:#000;white-space:nowrap}
 .su-heat .r2 .stu{font-weight:800;color:#000;font-size:13.5px}
 .su-heat .r3{font-size:12.5px;color:var(--suMut)}
+.su-heat .r2 .rm{white-space:nowrap}
 .su-heat .cv{flex:none;width:24px;display:grid;place-items:center;color:#b0b0b0;font-size:19px;transition:transform .2s ease}
 .su-heat.open>.su-hh>.cv{transform:rotate(90deg);color:#000}
 .su-pill{display:inline-flex;align-items:center;height:21px;padding:0 8px;border:1px solid var(--suLine);border-radius:999px;font-size:12px;font-weight:700;color:#000;background:#fff;white-space:nowrap}
@@ -3984,16 +3983,6 @@ var qrcode = function() {
     const m = mins(s.k).replace(/^about /, "~");
     return "In " + s.k + (s.k === 1 ? " heat" : " heats") + " · " + m;
   }
-  // Slim black bar across the top of the highlighted next heat card in the Heats list.
-  function nxBarHtml(h) {
-    const lab = upLabel(h);
-    const s = statusOf(h);
-    let left = "Up next", right = lab;
-    if (s.k === 0 && lab === "Dancing now") { left = "Dancing now"; right = ""; }
-    else if (s.k === 1 && lab === "On deck") { left = "On deck"; right = ""; }
-    else if (!/^In /.test(lab)) right = "";
-    return '<div class="su-nxbar"><span>' + esc(left) + '</span>' + (right ? '<span class="r">' + esc(right) + '</span>' : "") + '</div>';
-  }
   function countdown(h) {
     const s = statusOf(h);
     if (s.k === 0) return "Dancing now";
@@ -4080,7 +4069,8 @@ var qrcode = function() {
     return '<div class="' + cls + (open ? " open" : "") + '" data-n="' + h.n + '" data-k="' + heatCard.seq + ":" + h.n + '"' + (opts.attr || "") + ' role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '"><div class="su-hh">' +
       '<div class="blk"><small' + (isProHeat(h) ? ' class="pro"' : '') + '>' + esc(blkLabel(h, ln)) + '</small>' + (ln.num ? '<b>' + esc(ln.num) + '</b>' : '<b class="txt">' + esc(heatName(h)) + '</b>') + '</div>' +
       '<div class="body"><div class="r1"><span class="ev">' + esc(fullEvent(h)) + '</span>' + roundPill(h) + badges.join("") + '</div>' +
-        '<div class="r2">' + (t ? '<span class="tm">' + esc(t) + '</span>' : "") + ((stu || b) && t ? "<span>·</span>" : "") + (b ? '<span class="su-pill">#' + esc(b) + '</span>' : "") + (stu ? '<span class="stu">' + esc(stu) + '</span>' : "") + (room ? '<span>· ' + esc(room) + '</span>' : "") + '</div>' +
+        '<div class="r2">' + (t ? '<span class="tm">' + esc(t) + '</span>' : "") + ((stu || b) && t ? "<span>·</span>" : "") + (b ? '<span class="su-pill">#' + esc(b) + '</span>' : "") + (room ? ((b || t) ? "<span>·</span>" : "") + '<span class="rm">' + esc(room) + '</span>' : "") + '</div>' +
+        (stu ? '<div class="r2 r2n"><span class="stu">' + esc(stu) + '</span></div>' : "") +
         (rl.length && !past ? '<div class="r3">' + esc(rl.join(" · ")) + ' (if called back)</div>' : "") + (heatNote(h) ? '<div class="r3">' + esc(heatNote(h)) + '</div>' : "") + '</div>' +
       '<div class="cv">›</div></div>' + expandHtml(h) + '</div>';
   }
@@ -4142,7 +4132,6 @@ var qrcode = function() {
       if (d && d !== day) { day = d; html += '<div class="su-day">' + esc(d) + '</div>'; }
       const isNx = !!nxShown && h === nxShown;
       let card = heatCard(h, { cls: isNx ? "next su-nx" : "" });
-      if (isNx) card = card.replace('<div class="su-hh">', nxBarHtml(h) + '<div class="su-hh">');
       html += card;
     }
     if (nx) {
