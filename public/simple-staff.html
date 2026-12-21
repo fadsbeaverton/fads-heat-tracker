@@ -581,7 +581,7 @@ body.su-wallthread .wrap{padding-top:calc(var(--suTop) + var(--suIdent));padding
 #suDmFab svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #suDmPicker{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.32);display:flex;justify-content:center;align-items:flex-end}
 #suDmPicker.hidden{display:none}
-#suDmPicker .sheet{width:100%;max-width:var(--suMax);background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);height:min(78vh,680px);display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+#suDmPicker .sheet{width:100%;max-width:var(--suMax);background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);height:min(78vh,680px);max-height:calc(100% - 12px);display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
 #suDmPicker .bar{display:flex;align-items:center;justify-content:space-between;height:54px;padding:0 16px;border-bottom:1px solid #f0f0f0;flex:none}
 #suDmPicker .bar b{font-size:16px;font-weight:800}
 #suDmPicker .cancel{border:0;background:none;font:500 15px/1 inherit;color:#111;padding:8px 0;cursor:pointer;min-width:56px;text-align:left}
@@ -637,6 +637,13 @@ body.kb-open.su-dmthread #suWall{padding-bottom:var(--kbBarH,57px)}
 body.kb-open.su-dmthread #suDmBar{top:calc(var(--vvTop,0px) + var(--vvH,100dvh) - var(--kbBarH,57px));bottom:auto;z-index:61;padding-bottom:8px}
 body.kb-open.su-wallthread #suWall{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:var(--kbReplyH,64px)}
 body.kb-open.su-wallthread #suWallReply{top:calc(var(--vvTop,0px) + var(--vvH,100dvh) - var(--kbReplyH,64px));bottom:auto;z-index:61;padding-bottom:8px}
+/* ---- keep the pinned "Now on Floor" header (#suLive) glued to the top of the visible area on every view ---- */
+:root{--nowH:0px}
+#suLive{top:var(--vvTop,0px)!important;z-index:95!important}
+.su-sheetbg,#suWallCompose,#suDmPicker,.prompt{top:calc(var(--vvTop,0px) + var(--nowH,0px))}
+.su-sheet{max-height:calc(100% - 12px)}
+body.kb-open.su-dmthread #suWall,body.kb-open.su-wallthread #suWall{top:calc(var(--vvTop,0px) + var(--nowH,0px));height:calc(var(--vvH,100dvh) - var(--nowH,0px))}
+body.kb-open #suWallCompose{top:calc(var(--vvTop,0px) + var(--nowH,0px));height:calc(var(--vvH,100dvh) - var(--nowH,0px))}
 </style>
 </head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
@@ -4968,6 +4975,30 @@ var qrcode = function() {
     const db = document.getElementById("suDmBar");
     if (db && !db.classList.contains("hidden")) root.style.setProperty("--kbBarH", db.offsetHeight + "px");
     kbSyncLock();
+    nowMeasure();
+  }
+  function nowMeasure() {
+    const live = document.getElementById("suLive");
+    const h = live && !document.body.classList.contains("su-out") ? live.offsetHeight : 0;
+    document.documentElement.style.setProperty("--nowH", h + "px");
+  }
+  if (window.ResizeObserver) { const liveEl = document.getElementById("suLive"); if (liveEl) new ResizeObserver(() => nowMeasure()).observe(liveEl); }
+  window.addEventListener("resize", nowMeasure);
+  setTimeout(nowMeasure, 0);
+  // Keep the newest DM messages in view whenever the message area changes size (keyboard animation, pinned header height).
+  if (window.ResizeObserver) {
+    const kbMsgsRO = new ResizeObserver(() => {
+      if (!document.body.classList.contains("kb-open") || !document.body.classList.contains("su-dmthread")) return;
+      const m = document.getElementById("suDmMsgs");
+      if (m && m.dataset.kbStuck !== "0") m.scrollTop = m.scrollHeight;
+    });
+    const kbWatchMsgs = () => {
+      const m = document.getElementById("suDmMsgs");
+      if (m && m !== kbMsgsRO._el) { if (kbMsgsRO._el) kbMsgsRO.unobserve(kbMsgsRO._el); kbMsgsRO.observe(m); kbMsgsRO._el = m; }
+    };
+    const wallRoot = document.getElementById("suWall");
+    if (wallRoot) new MutationObserver(kbWatchMsgs).observe(wallRoot, { childList: true });
+    kbWatchMsgs();
   }
   function kbSchedule() { if (!kbRaf) kbRaf = requestAnimationFrame(kbMeasure); }
   // While the keyboard is open, the DM thread is locked to the visible area and the composer bar
