@@ -477,6 +477,13 @@ body::before{background:url(/nwdc-crest.png) center/contain no-repeat!important;
 #suWallBtn.unread::after{content:"";position:absolute;top:1px;right:1px;width:8px;height:8px;border-radius:50%;background:var(--nwGold);border:1.5px solid #fff}
 body.su-wallfeed .wrap{padding-top:calc(var(--suTop) + var(--suIdent))}
 #suWall{margin:0 -16px}
+/* Chat as a fixed panel over the untouched underlying tab (no page reflow / scroll jump) */
+#suWall:not(.hidden){position:fixed;top:calc(var(--vvTop,0px) + var(--nowH,calc(var(--suTop) + var(--suIdent))));bottom:var(--suNav);left:50%;transform:translateX(-50%);width:100%;max-width:var(--suMax);margin:0;z-index:30;background:#fff;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+body.su-wallthread #suWall:not(.hidden){padding-bottom:72px}
+body.su-dmthread #suWall:not(.hidden){padding-bottom:76px}
+body.su-wall #suBackCur{display:none!important}
+.su-sheetbg,#suWallCompose,#suDmPicker{z-index:70}
+.prompt{z-index:70}.menu-bg{z-index:72}.menu{z-index:73}
 #suWall .w-title{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px}
 #suWall .w-title h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em}
 #suWall .w-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #e5e7eb;margin-top:4px}
@@ -630,7 +637,7 @@ body.kb-open #suWallCompose{top:var(--vvTop,0px);bottom:auto;height:var(--vvH,10
 body.kb-open #suWallCompose .sheet{padding-bottom:16px;max-height:100%}
 /* ---- keyboard open in a DM / Comp Wall thread: lock the thread to the visible (visualViewport) area ---- */
 .dm-msgs{display:contents}
-body.kb-open.su-dmthread #suWall,body.kb-open.su-wallthread #suWall{position:fixed;top:var(--vvTop,0px);left:0;right:0;margin:0 auto;width:100%;max-width:var(--suMax);height:var(--vvH,100dvh);z-index:60;background:#fff;display:flex;flex-direction:column;padding:0;overflow:hidden;overscroll-behavior:contain}
+body.kb-open.su-dmthread #suWall,body.kb-open.su-wallthread #suWall{position:fixed;top:var(--vvTop,0px);left:50%;right:auto;bottom:auto;transform:translateX(-50%);margin:0;width:100%;max-width:var(--suMax);height:var(--vvH,100dvh);z-index:60;background:#fff;display:flex;flex-direction:column;padding:0;overflow:hidden;overscroll-behavior:contain}
 body.kb-open.su-dmthread #suWall .dm-ch{flex:0 0 auto;padding-top:10px;padding-bottom:10px}
 body.kb-open.su-dmthread #suWall .dm-msgs{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 0 8px}
 body.kb-open.su-dmthread #suWall{padding-bottom:var(--kbBarH,57px)}
@@ -644,6 +651,12 @@ body.kb-open.su-wallthread #suWallReply{top:calc(var(--vvTop,0px) + var(--vvH,10
 .su-sheet{max-height:calc(100% - 12px)}
 body.kb-open.su-dmthread #suWall,body.kb-open.su-wallthread #suWall{top:calc(var(--vvTop,0px) + var(--nowH,0px));height:calc(var(--vvH,100dvh) - var(--nowH,0px))}
 body.kb-open #suWallCompose{top:calc(var(--vvTop,0px) + var(--nowH,0px));height:calc(var(--vvH,100dvh) - var(--nowH,0px))}
+body.kb-open.su-dmthread #suWall,body.kb-open.su-wallthread #suWall{bottom:auto}
+#suTabs{z-index:38}
+#suWallReply,#suDmBar,#suWallFab,#suDmFab{z-index:39}
+/* underlying tab keeps its exact layout while Chat is open */
+body.su-wallfeed .wrap,body.su-wallthread .wrap,body.su-dmthread .wrap,body.kb-open.su-dmthread .wrap,body.kb-open.su-wallthread .wrap{padding-top:calc(var(--suTop) + var(--suIdent) + 12px);padding-bottom:calc(var(--suNav) + 22px)}
+body.su-wallfeed.su-out .wrap{padding-top:calc(24px + env(safe-area-inset-top))}
 </style>
 </head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
@@ -4645,13 +4658,13 @@ var qrcode = function() {
     const tab = signedIn ? SU.tab : null;
     $("#suHeats").classList.toggle("hidden", tab !== "heats");
     $("#suStudents").classList.toggle("hidden", tab !== "students");
-    $("#suPass").classList.toggle("hidden", tab !== "pass" || SU.wall);
+    $("#suPass").classList.toggle("hidden", tab !== "pass");
     const wallOn = signedIn && SU.wall;
     $("#suWall").classList.toggle("hidden", !wallOn);
     const inThread = wallOn && !!SU.wallThread && (SU.wallPosts || []).some((x) => x.id === SU.wallThread);
     $("#suWallReply").classList.toggle("hidden", !inThread);
     document.body.classList.toggle("su-wallthread", !!inThread);
-    if (wallOn) { $("#suHeats").classList.add("hidden"); $("#suStudents").classList.add("hidden"); }
+    document.body.classList.toggle("su-wall", !!wallOn);
     document.querySelectorAll("#suTabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab && !wallOn));
     syncWallChrome();
     if (!signedIn) { SU.wall = false; SU.wallThread = null; syncWallChrome(); return; }
@@ -4815,9 +4828,12 @@ var qrcode = function() {
         const w = document.getElementById("suWall");
         if (w) { w.scrollTop = w.scrollHeight; return; }
       }
+      const w = document.getElementById("suWall");
+      if (w && !w.classList.contains("hidden") && (document.body.classList.contains("su-dmthread") || document.body.classList.contains("su-wallthread"))) { w.scrollTop = w.scrollHeight; return; }
       window.scrollTo(0, document.documentElement.scrollHeight);
     });
   }
+  function wallPanelTop() { const w = document.getElementById("suWall"); if (w) w.scrollTop = 0; }
   function chatSwitcher() {
     const tabBtn = (id, label, extra) => '<button type="button" role="tab" data-cp="' + id + '" class="' + (DM.pane === id ? "on" : "") + '" aria-selected="' + (DM.pane === id) + '">' + label + (extra || "") + '</button>';
     return '<div class="w-title"><h1>Chat</h1></div>' +
@@ -4914,12 +4930,12 @@ var qrcode = function() {
     DM.msgs = null; DM.loadedFor = "";
     SU.wallThread = null;
     paint();
-    window.scrollTo(0, 0);
+    wallPanelTop();
     loadDmThread(true);
   }
   function closeDmThread() {
     DM.peer = null; DM.peerInfo = null; DM.msgs = null; DM.loadedFor = "";
-    paint(); window.scrollTo(0, 0);
+    paint(); wallPanelTop();
     loadDms();
   }
   function renderDmPicker() {
@@ -5007,7 +5023,12 @@ var qrcode = function() {
   function kbSyncLock() {
     const locked = document.body.classList.contains("kb-open") && (document.body.classList.contains("su-dmthread") || document.body.classList.contains("su-wallthread"));
     if (locked && !kbLocked) { kbLocked = true; dmScrollBottom(); }
-    else if (!locked && kbLocked) { kbLocked = false; requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight)); }
+    else if (!locked && kbLocked) {
+      kbLocked = false;
+      requestAnimationFrame(() => {
+        if (document.body.classList.contains("su-dmthread") || document.body.classList.contains("su-wallthread")) dmScrollBottom();
+      });
+    }
     else if (locked && document.body.classList.contains("su-dmthread")) {
       const m = document.getElementById("suDmMsgs");
       if (m && m.dataset.kbStuck !== "0") m.scrollTop = m.scrollHeight;
@@ -5258,7 +5279,7 @@ var qrcode = function() {
     const text = ta.value.trim(); if (!text) return;
     const btn = $("#suWallPost"); if (btn) btn.disabled = true;
     const res = await wallApi("/api/wall", "POST", { author: wallMe(), role: "Staff", studio: wallStudio(), text }).catch(() => ({ ok: false }));
-    if (res.ok) { ta.value = ""; closeWallCompose(); await loadWall(); window.scrollTo(0, 0); }
+    if (res.ok) { ta.value = ""; closeWallCompose(); await loadWall(); wallPanelTop(); }
     else { if (btn) btn.disabled = false; alert((res.d && res.d.error) || "Could not post. Please try again."); }
   }
   async function wallReply() {
@@ -5272,7 +5293,6 @@ var qrcode = function() {
   function openWall(on) {
     if (on && !SU.wall) {
       SU.wallFrom = SU.tab;
-      if (view !== "home") { view = "home"; studioSeenFloor = null; show(); }
       SU.wall = true; SU.wallThread = null;
       markWallSeen();
       loadWall();
@@ -5282,7 +5302,7 @@ var qrcode = function() {
     if (on) { DM.peer = null; loadDms(); }
     togglePeek(false); closeSheet();
     paint();
-    window.scrollTo(0, 0);
+    if (on) wallPanelTop();
   }
   SU.openWall = openWall;
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && SU.wallCompose) closeWallCompose(); });
@@ -5290,7 +5310,7 @@ var qrcode = function() {
 
   document.addEventListener("click", (e) => {
     const wb = e.target.closest("#suWallBtn"); if (wb) { openWall(!SU.wall); return; }
-    const cp = e.target.closest("#suChatSwitch button[data-cp]"); if (cp) { DM.pane = cp.dataset.cp; DM.peer = null; SU.wallThread = null; paint(); window.scrollTo(0, 0); if (DM.pane === "messages") { loadDms(); loadDmPeople().then(() => { if (SU.wall && DM.pane === "messages") renderWall(); }); } return; }
+    const cp = e.target.closest("#suChatSwitch button[data-cp]"); if (cp) { DM.pane = cp.dataset.cp; DM.peer = null; SU.wallThread = null; paint(); wallPanelTop(); if (DM.pane === "messages") { loadDms(); loadDmPeople().then(() => { if (SU.wall && DM.pane === "messages") renderWall(); }); } return; }
     if (e.target.closest("#suDmFab")) { openDmPicker(); return; }
     if (e.target.closest("#suDmPickCancel") || e.target.id === "suDmPicker") { closeDmPicker(); return; }
     const dp = e.target.closest("[data-dmpeer]"); if (dp && SU.wall) { openDmThread(dp.dataset.dmpeer); return; }
@@ -5302,8 +5322,8 @@ var qrcode = function() {
     if (e.target.closest("#suWallCancel") || (e.target.id === "suWallCompose")) { closeWallCompose(); return; }
     const rc = e.target.closest("[data-wreact]"); if (rc) { wallApi("/api/wall/" + encodeURIComponent(rc.dataset.wreact) + "/react", "POST", { author: wallMe(), emoji: rc.dataset.emoji }).then(() => loadWall()).catch(() => {}); return; }
     const dl = e.target.closest("[data-wdel]"); if (dl) { if (!confirm("Delete your post?")) return; wallApi("/api/wall/" + encodeURIComponent(dl.dataset.wdel) + "?author=" + encodeURIComponent(wallMe()), "DELETE", { author: wallMe() }).then(() => { if (SU.wallThread === dl.dataset.wdel) SU.wallThread = null; return loadWall(); }).then(() => paint()).catch(() => {}); return; }
-    if (e.target.closest("[data-wback]")) { SU.wallThread = null; paint(); window.scrollTo(0, 0); return; }
-    const op = e.target.closest("[data-wopen]"); if (op && SU.wall) { SU.wallThread = op.dataset.wopen; paint(); window.scrollTo(0, 0); return; }
+    if (e.target.closest("[data-wback]")) { SU.wallThread = null; paint(); wallPanelTop(); return; }
+    const op = e.target.closest("[data-wopen]"); if (op && SU.wall) { SU.wallThread = op.dataset.wopen; paint(); wallPanelTop(); return; }
     if (e.target.closest("#suWallReplySend")) { wallReply(); return; }
   });
   document.addEventListener("input", (e) => {
