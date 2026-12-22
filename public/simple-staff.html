@@ -680,6 +680,10 @@ body.su-dmthread #suWall .dm-msgs,body.kb-open.su-dmthread #suWall .dm-msgs{padd
 body.su-dmthread #suDmBar,body.kb-open.su-dmthread #suDmBar{top:calc(var(--vvTop,0px) + var(--nowH,calc(var(--suTop) + var(--suIdent))) + var(--dmHeadH,53px));bottom:auto;padding:8px 12px;border-top:0;border-bottom:1px solid #e5e7eb;transition:none}
 body.su-dmthread.dm-slide #suDmBar,body.su-dmthread.dm-slide #suWall{transition:none}
 body.su-dmthread #suWall .dm-day{margin:12px 0 2px}
+/* ---- normal-flow DM composer: #suDmBar lives inside #suWall between the thread header and the messages, exactly like the Messages search bar ---- */
+body.su-dmthread #suWall:not(.hidden),body.kb-open.su-dmthread #suWall:not(.hidden){display:flex;flex-direction:column;overflow:hidden;bottom:0;height:auto;padding:0}
+body.su-dmthread #suWall > #suDmBar,body.kb-open.su-dmthread #suWall > #suDmBar{position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none;width:100%;max-width:none;flex:0 0 auto;z-index:auto;padding:8px 12px;border-top:0;border-bottom:1px solid #e5e7eb;transition:none}
+body.su-dmthread #suWall .dm-msgs,body.kb-open.su-dmthread #suWall .dm-msgs{padding:4px 0 calc(24px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){body.su-dmthread.dm-slide #suDmBar,body.su-dmthread.dm-slide #suWall,body.su-wallthread.wt-slide #suWallReply{transition:none}}
 </style>
 </head><body>
@@ -4891,6 +4895,7 @@ var qrcode = function() {
         if (!shown.length && !ppl.length) html += '<div class="dm-none">No matches for \u201c' + esc(DM.q.trim()) + '\u201d</div>';
       }
     }
+    dmDetachBar();
     const active = document.activeElement && document.activeElement.id === "suDmSearch";
     const pos = active ? document.activeElement.selectionStart : null;
     if (root.innerHTML !== html) {
@@ -4898,13 +4903,18 @@ var qrcode = function() {
       if (active) { const inp = $("#suDmSearch"); if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} } }
     }
   }
+  // Move the DM composer back out of #suWall before another view rewrites #suWall's contents.
+  function dmDetachBar() {
+    const bar = document.getElementById("suDmBar"), root = document.getElementById("suWall");
+    if (bar && root && bar.parentNode === root) root.parentNode.insertBefore(bar, root.nextSibling);
+  }
   function renderDmThread(root) {
     const info = DM.peerInfo || { name: DM.peer };
     const name = info.name || DM.peer;
-    let html = '<div class="dm-ch" id="suDmHead"><button type="button" class="back" data-dmback aria-label="Back to Messages"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>' +
+    let headHtml = '<div class="dm-ch" id="suDmHead"><button type="button" class="back" data-dmback aria-label="Back to Messages"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>' +
       '<span class="w-av' + (info.role === "Organizer" ? " org" : "") + '">' + esc(wallInitials(name).toUpperCase()) + '</span><div class="who"><b>' + esc(name) + '</b>' + (dmSub(info) ? '<small>' + dmSub(info) + '</small>' : "") + '</div></div>';
     const msgs = DM.loadedFor === DM.peer ? DM.msgs : null;
-    html += '<div class="dm-msgs" id="suDmMsgs">';
+    let html = '';
     if (msgs == null) html += '<div class="dm-empty">Loading\u2026</div>';
     else if (!msgs.length) html += '<div class="dm-empty">No messages yet. Say hi to ' + esc(dmFirst(name)) + '!</div>';
     else {
@@ -4917,17 +4927,28 @@ var qrcode = function() {
         return pre + '<div class="dm-msg ' + (out ? "out" : "in") + '" data-dmid="' + esc(m.id) + '"><div class="dm-bub">' + esc(m.text) + '</div><span class="dm-ts">' + esc(dmClock(m.createdAt)) + '</span></div>';
       }).join("");
     }
-    html += '</div>';
     const prevMsgs = $("#suDmMsgs");
     const keepTop = prevMsgs ? prevMsgs.scrollTop : 0;
     const atTop = prevMsgs ? prevMsgs.scrollTop < 24 : true;
-    if (root.innerHTML !== html) {
-      root.innerHTML = html;
-      const nm = $("#suDmMsgs");
-      if (nm) nm.scrollTop = atTop ? 0 : keepTop;
-    }
-    dmPlaceBar();
     const bar = $("#suDmBar");
+    // Keep the composer as a normal in-flow child of #suWall, between the header and the messages.
+    let head = root.querySelector(":scope > #suDmHead");
+    let box = root.querySelector(":scope > #suDmMsgs");
+    if (!head || !box || bar.parentNode !== root) {
+      if (bar.parentNode === root) root.parentNode.insertBefore(bar, root.nextSibling);
+      root.innerHTML = headHtml + '<div class="dm-msgs" id="suDmMsgs"></div>';
+      head = root.querySelector(":scope > #suDmHead");
+      box = root.querySelector(":scope > #suDmMsgs");
+      root.insertBefore(bar, box);
+      root.scrollTop = 0;
+    } else if (head.outerHTML !== headHtml) {
+      head.outerHTML = headHtml;
+    }
+    if (box.innerHTML !== html) {
+      box.innerHTML = html;
+      box.scrollTop = atTop ? 0 : keepTop;
+    }
+
     if (bar.dataset.for !== DM.peer) {
       bar.dataset.for = DM.peer;
       bar.innerHTML = '<textarea id="suDmText" rows="1" maxlength="1000" placeholder="Message ' + esc(dmFirst(name)) + '\u2026" aria-label="Message"></textarea><button type="button" class="send" id="suDmSend" aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>';
@@ -4997,7 +5018,9 @@ var qrcode = function() {
 
   // ---- iOS keyboard docking: while a chat composer is focused, hide the bottom tab bar and
   // pin the composer to the bottom of the visible area (above the keyboard). ----
-  const KB_INPUTS = ["suDmText", "suWallReplyText", "suWallText"];
+  // #suDmText is intentionally excluded: the DM composer is an in-flow field near the top (like #suDmSearch),
+  // so the bottom-docked keyboard hacks (kb-open) must not run for it.
+  const KB_INPUTS = ["suWallReplyText", "suWallText"];
   let kbOutT = null, kbRaf = 0;
   const kbIsChatInput = (el) => !!el && KB_INPUTS.includes(el.id);
   function kbMeasure() {
@@ -5108,10 +5131,10 @@ var qrcode = function() {
   document.addEventListener("focusout", (e) => { if (kbIsChatInput(e.target)) kbCloseSoon(); });
   // Keep focus in the composer when tapping Send/Post so the bar doesn't move before the click lands.
   document.addEventListener("pointerdown", (e) => {
-    if (e.target.closest && e.target.closest("#suDmSend, #suWallReplySend, #suWallPost") && kbIsChatInput(document.activeElement)) e.preventDefault();
+    if ((e.target.closest && e.target.closest("#suWallReplySend, #suWallPost") && kbIsChatInput(document.activeElement)) || (e.target.closest && e.target.closest("#suDmSend") && document.activeElement && document.activeElement.id === "suDmText")) e.preventDefault();
   });
   document.addEventListener("mousedown", (e) => {
-    if (e.target.closest && e.target.closest("#suDmSend, #suWallReplySend, #suWallPost") && kbIsChatInput(document.activeElement)) e.preventDefault();
+    if ((e.target.closest && e.target.closest("#suWallReplySend, #suWallPost") && kbIsChatInput(document.activeElement)) || (e.target.closest && e.target.closest("#suDmSend") && document.activeElement && document.activeElement.id === "suDmText")) e.preventDefault();
   });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", kbSchedule);
@@ -5297,6 +5320,7 @@ var qrcode = function() {
       return;
     }
     $("#suDmBar").classList.add("hidden");
+    dmDetachBar();
     const posts = SU.wallPosts;
     if (SU.wallThread) {
       const x = (posts || []).find((y) => y.id === SU.wallThread);
