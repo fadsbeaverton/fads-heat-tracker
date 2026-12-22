@@ -669,6 +669,11 @@ body.su-dmthread #suDmBar,body.kb-open.su-dmthread #suDmBar{position:fixed;left:
 body.kb-open.su-dmthread #suDmBar{padding-bottom:10px}
 body.su-dmthread #suDmBar textarea{border-radius:22px}
 body.su-dmthread #suDmBar .send{border-color:#111827;background:#111827}
+/* ---- smooth glide of the DM composer + thread height when the keyboard opens/closes (enabled one frame after the thread opens) ---- */
+body.su-dmthread.dm-slide #suDmBar{transition:top .22s cubic-bezier(.22,1,.36,1),padding-bottom .22s cubic-bezier(.22,1,.36,1)}
+body.su-dmthread.dm-slide #suWall{transition:height .22s cubic-bezier(.22,1,.36,1)}
+body.su-wallthread.wt-slide #suWallReply{transition:top .22s cubic-bezier(.22,1,.36,1),padding-bottom .22s cubic-bezier(.22,1,.36,1)}
+@media (prefers-reduced-motion:reduce){body.su-dmthread.dm-slide #suDmBar,body.su-dmthread.dm-slide #suWall,body.su-wallthread.wt-slide #suWallReply{transition:none}}
 </style>
 </head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
@@ -5211,6 +5216,18 @@ var qrcode = function() {
     if (s < 7 * 86400) return Math.floor(s / 86400) + "d";
     return new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   }
+  // Enable keyboard slide transitions only after the thread has been painted in place, so opening a thread never slides the composer in from the top.
+  function slideArm(onClass, slideClass) {
+    const on = document.body.classList.contains(onClass);
+    const slideState = slideArm.state || (slideArm.state = {});
+    const st = slideState[slideClass] || (slideState[slideClass] = { on: false });
+    if (!on) { st.on = false; document.body.classList.remove(slideClass); return; }
+    if (st.on) return;
+    st.on = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (document.body.classList.contains(onClass)) document.body.classList.add(slideClass);
+    }));
+  }
   function syncWallChrome() {
     const wallOn = !!me && SU.wall;
     const inThread = wallOn && !!SU.wallThread && (SU.wallPosts || []).some((x) => x.id === SU.wallThread);
@@ -5223,6 +5240,8 @@ var qrcode = function() {
     if (!wallOn && DM.picker) closeDmPicker();
     document.body.classList.toggle("su-wallfeed", !!(wallOn && (onWallPane ? !inThread : true)));
     document.body.classList.toggle("su-dmthread", !!(wallOn && !onWallPane && DM.peer));
+    slideArm("su-dmthread", "dm-slide");
+    slideArm("su-wallthread", "wt-slide");
   }
   function openWallCompose() {
     SU.wallCompose = true;
