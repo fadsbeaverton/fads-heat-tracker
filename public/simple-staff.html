@@ -673,6 +673,13 @@ body.su-dmthread #suDmBar .send{border-color:#111827;background:#111827}
 body.su-dmthread.dm-slide #suDmBar{transition:top .22s cubic-bezier(.22,1,.36,1),padding-bottom .22s cubic-bezier(.22,1,.36,1)}
 body.su-dmthread.dm-slide #suWall{transition:height .22s cubic-bezier(.22,1,.36,1)}
 body.su-wallthread.wt-slide #suWallReply{transition:top .22s cubic-bezier(.22,1,.36,1),padding-bottom .22s cubic-bezier(.22,1,.36,1)}
+/* ---- top-composer DM thread: composer sits directly under the thread header; messages newest-first below it ---- */
+:root{--dmHeadH:53px}
+body.su-dmthread #suWall:not(.hidden),body.kb-open.su-dmthread #suWall:not(.hidden){top:calc(var(--vvTop,0px) + var(--nowH,calc(var(--suTop) + var(--suIdent))));bottom:0;height:auto;padding:0}
+body.su-dmthread #suWall .dm-msgs,body.kb-open.su-dmthread #suWall .dm-msgs{padding:calc(var(--dmBarH,57px) + 4px) 0 calc(24px + env(safe-area-inset-bottom))}
+body.su-dmthread #suDmBar,body.kb-open.su-dmthread #suDmBar{top:calc(var(--vvTop,0px) + var(--nowH,calc(var(--suTop) + var(--suIdent))) + var(--dmHeadH,53px));bottom:auto;padding:8px 12px;border-top:0;border-bottom:1px solid #e5e7eb;transition:none}
+body.su-dmthread.dm-slide #suDmBar,body.su-dmthread.dm-slide #suWall{transition:none}
+body.su-dmthread #suWall .dm-day{margin:12px 0 2px}
 @media (prefers-reduced-motion:reduce){body.su-dmthread.dm-slide #suDmBar,body.su-dmthread.dm-slide #suWall,body.su-wallthread.wt-slide #suWallReply{transition:none}}
 </style>
 </head><body>
@@ -4839,7 +4846,7 @@ var qrcode = function() {
     requestAnimationFrame(() => {
       if (document.body.classList.contains("su-dmthread")) {
         const m = document.getElementById("suDmMsgs");
-        if (m) { if (m.dataset.kbStuck !== "0") m.scrollTop = m.scrollHeight; return; }
+        if (m) { m.scrollTop = 0; return; }
       }
       if (document.body.classList.contains("kb-open") && document.body.classList.contains("su-wallthread")) {
         const w = document.getElementById("suWall");
@@ -4901,11 +4908,11 @@ var qrcode = function() {
     if (msgs == null) html += '<div class="dm-empty">Loading\u2026</div>';
     else if (!msgs.length) html += '<div class="dm-empty">No messages yet. Say hi to ' + esc(dmFirst(name)) + '!</div>';
     else {
-      let lastDay = "";
-      html += msgs.map((m) => {
+      const ordered = msgs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      html += ordered.map((m, i) => {
         const day = new Date(m.createdAt || 0).toDateString();
-        let pre = "";
-        if (day !== lastDay) { pre = '<div class="dm-day">' + esc(dmDayLabel(m.createdAt)) + '</div>'; lastDay = day; }
+        const prevDay = i > 0 ? new Date(ordered[i - 1].createdAt || 0).toDateString() : "";
+        const pre = day !== prevDay ? '<div class="dm-day">' + esc(dmDayLabel(m.createdAt)) + '</div>' : "";
         const out = dmKey(m.from) === dmKey(wallMe());
         return pre + '<div class="dm-msg ' + (out ? "out" : "in") + '" data-dmid="' + esc(m.id) + '"><div class="dm-bub">' + esc(m.text) + '</div><span class="dm-ts">' + esc(dmClock(m.createdAt)) + '</span></div>';
       }).join("");
@@ -4913,12 +4920,13 @@ var qrcode = function() {
     html += '</div>';
     const prevMsgs = $("#suDmMsgs");
     const keepTop = prevMsgs ? prevMsgs.scrollTop : 0;
-    const atBottom = prevMsgs ? prevMsgs.scrollHeight - prevMsgs.scrollTop - prevMsgs.clientHeight < 24 : true;
+    const atTop = prevMsgs ? prevMsgs.scrollTop < 24 : true;
     if (root.innerHTML !== html) {
       root.innerHTML = html;
       const nm = $("#suDmMsgs");
-      if (nm) nm.scrollTop = atBottom ? nm.scrollHeight : keepTop;
+      if (nm) nm.scrollTop = atTop ? 0 : keepTop;
     }
+    dmPlaceBar();
     const bar = $("#suDmBar");
     if (bar.dataset.for !== DM.peer) {
       bar.dataset.for = DM.peer;
@@ -5037,7 +5045,7 @@ var qrcode = function() {
     const kbMsgsRO = new ResizeObserver(() => {
       if (!document.body.classList.contains("su-dmthread")) return;
       const m = document.getElementById("suDmMsgs");
-      if (m && m.dataset.kbStuck !== "0") m.scrollTop = m.scrollHeight;
+      if (m && m.scrollTop < 24) m.scrollTop = 0;
     });
     const kbWatchMsgs = () => {
       const m = document.getElementById("suDmMsgs");
@@ -5046,6 +5054,15 @@ var qrcode = function() {
     const wallRoot = document.getElementById("suWall");
     if (wallRoot) new MutationObserver(kbWatchMsgs).observe(wallRoot, { childList: true });
     kbWatchMsgs();
+  }
+  // Place the DM composer directly under the thread header and keep the message list padded below it.
+  function dmPlaceBar() {
+    if (!document.body.classList.contains("su-dmthread")) return;
+    const root = document.documentElement;
+    const head = document.getElementById("suDmHead");
+    const bar = document.getElementById("suDmBar");
+    if (head && head.offsetHeight) root.style.setProperty("--dmHeadH", head.offsetHeight + "px");
+    if (bar && !bar.classList.contains("hidden") && bar.offsetHeight) root.style.setProperty("--dmBarH", bar.offsetHeight + "px");
   }
   function kbSchedule() { if (!kbRaf) kbRaf = requestAnimationFrame(kbMeasure); }
   // While the keyboard is open, the DM thread is locked to the visible area and the composer bar
@@ -5062,7 +5079,7 @@ var qrcode = function() {
     }
     else if (locked && document.body.classList.contains("su-dmthread")) {
       const m = document.getElementById("suDmMsgs");
-      if (m && m.dataset.kbStuck !== "0") m.scrollTop = m.scrollHeight;
+      if (m && m.scrollTop < 24) m.scrollTop = 0;
     }
   }
   function kbOpen() {
