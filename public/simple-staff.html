@@ -685,6 +685,25 @@ body.su-dmthread #suWall:not(.hidden),body.kb-open.su-dmthread #suWall:not(.hidd
 body.su-dmthread #suWall > #suDmBar,body.kb-open.su-dmthread #suWall > #suDmBar{position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none;width:100%;max-width:none;flex:0 0 auto;z-index:auto;padding:8px 12px;border-top:0;border-bottom:1px solid #e5e7eb;transition:none}
 body.su-dmthread #suWall .dm-msgs,body.kb-open.su-dmthread #suWall .dm-msgs{padding:4px 0 calc(24px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){body.su-dmthread.dm-slide #suDmBar,body.su-dmthread.dm-slide #suWall,body.su-wallthread.wt-slide #suWallReply{transition:none}}
+/* ---- Comp Wall photo posts ---- */
+.w-photo{display:block;position:relative;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #e5e7eb;background:#f6f6f6;cursor:zoom-in;padding:0;width:100%;-webkit-tap-highlight-color:transparent}
+.w-photo img{display:block;width:100%;max-height:360px;object-fit:cover}
+.w-txt:empty{display:none}
+#suWallCompose .foot{justify-content:space-between;align-items:center;gap:10px}
+#suWallCompose .addphoto{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px 0 11px;border:1px solid #e5e7eb;border-radius:999px;font:600 14px/1 inherit;color:#111;background:#fff;cursor:pointer}
+#suWallCompose .addphoto svg{width:20px;height:20px;stroke:#111;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#suWallCompose .addphoto:disabled{opacity:.5}
+#suWallPhotoPrev{position:relative;width:210px;max-width:100%;margin:2px 0 14px}
+#suWallPhotoPrev.hidden,#suWallPhotoIn{display:none}
+#suWallPhotoPrev img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;border:1px solid #e5e7eb;background:#f6f6f6}
+#suWallPhotoPrev .x{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:0;padding:0;background:rgba(17,17,17,.88);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+#suWallPhotoPrev .x svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round}
+#suWallPhotoPrev.busy img{opacity:.6}
+#suWallLightbox{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 8px calc(16px + env(safe-area-inset-bottom))}
+#suWallLightbox.hidden{display:none}
+#suWallLightbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+#suWallLightbox .x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:38px;height:38px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.16);display:grid;place-items:center;cursor:pointer}
+#suWallLightbox .x svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round}
 </style>
 </head><body>
 <div class="top" id="top"><div class="who" id="whoBar"><button type="button" class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="menu"><i></i><i></i><i></i></button><b id="meName"></b></div><span id="hdr">Heat Tracker</span><span class="live"><i class="dot" id="dot"></i><span id="liveTxt">Connecting</span></span></div>
@@ -747,6 +766,7 @@ body.su-dmthread #suWall .dm-msgs,body.kb-open.su-dmthread #suWall .dm-msgs{padd
 <div id="suWallReply" class="hidden"></div>
 <button type="button" id="suWallFab" class="hidden" aria-label="New post"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="suWallCompose" class="hidden"></div>
+<div id="suWallLightbox" class="hidden" role="dialog" aria-modal="true" aria-label="Photo"><img alt="Photo" id="suWallLightboxImg"><button type="button" class="x" id="suWallLightboxX" aria-label="Close photo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <button type="button" id="suDmFab" class="hidden" aria-label="New message"><svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m13.5 6.5 3 3"/></svg></button>
 <div id="suDmBar" class="hidden"></div>
 <div id="suDmPicker" class="hidden"></div>
@@ -5235,7 +5255,8 @@ var qrcode = function() {
       '<span class="w-av' + (org ? " org" : "") + '">' + esc(wallInitials(x.author).toUpperCase()) + '</span><div class="w-body">' +
       (x.pinned ? '<div class="w-pin">' + wallPinSvg + 'Pinned</div>' : "") +
       '<div class="w-meta"' + open + '><b>' + esc(x.author) + '</b>' + (org ? '<span class="w-orgpill">Organizer</span>' : "") + (meta ? '<span class="m">' + meta + '</span>' : "") + '<span class="m">\u00b7 ' + esc(wallRel(x.ts)) + '</span></div>' +
-      '<p class="w-txt"' + open + '>' + esc(x.text) + '</p>' +
+      (x.text ? '<p class="w-txt"' + open + '>' + esc(x.text) + '</p>' : '') +
+      wallPhotoHtml(x) +
       '<div class="w-acts">' +
         '<button type="button" class="w-act rep"' + (opts.focus ? " disabled" : ' data-wopen="' + esc(x.id) + '"') + ' aria-label="' + (n ? n + (n === 1 ? " reply" : " replies") : "Reply") + '">' + wallChatSvg + (n ? "<span>" + n + "</span>" : "") + '</button>' +
         '<button type="button" class="w-act clap' + (clapOn ? " on" : "") + '" data-wreact="' + esc(x.id) + '" data-emoji="\u{1F44F}" aria-pressed="' + (clapOn ? "true" : "false") + '" aria-label="Clap">' + wallClapSvg + (clap.length ? "<span>" + clap.length + "</span>" : "") + '</button>' +
@@ -5243,6 +5264,60 @@ var qrcode = function() {
         (mine ? '<button type="button" class="w-act del" data-wdel="' + esc(x.id) + '" aria-label="Delete your post">' + wallTrashSvg + '</button>' : '<span class="w-act" aria-hidden="true"></span>') +
       '</div>' + prev +
       '</div></article>';
+  }
+  function wallPhotoOk(u) { return typeof u === "string" && /^\/api\/wall\/photo\/[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(u); }
+  function wallPhotoHtml(x) {
+    if (!wallPhotoOk(x.photoUrl)) return "";
+    return '<button type="button" class="w-photo" data-wphoto="' + esc(x.photoUrl) + '" aria-label="View photo"><img src="' + esc(x.photoUrl) + '" alt="Photo from ' + esc(x.author) + '" loading="lazy" decoding="async"></button>';
+  }
+  // Full-screen photo viewer
+  function wallLightboxOpen(src) {
+    if (!wallPhotoOk(src)) return;
+    const lb = $("#suWallLightbox"); lb.querySelector("img").src = src; lb.classList.remove("hidden");
+  }
+  function wallLightboxClose() { const lb = $("#suWallLightbox"); if (!lb) return; lb.classList.add("hidden"); lb.querySelector("img").removeAttribute("src"); }
+  // Compose photo: resized/compressed on the phone before upload.
+  let wallPhotoData = null, wallPhotoBusy = false, wallPosting = false;
+  function wallPhotoClear() {
+    wallPhotoData = null;
+    const pv = $("#suWallPhotoPrev"); if (pv) { pv.classList.add("hidden"); pv.classList.remove("busy"); const im = pv.querySelector("img"); if (im) im.removeAttribute("src"); }
+    const fi = $("#suWallPhotoIn"); if (fi) fi.value = "";
+    wallComposeCount();
+  }
+  function wallPhotoLoad(file) {
+    return new Promise((ok, bad) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); ok(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); bad(new Error("decode")); };
+      img.src = url;
+    });
+  }
+  async function wallPhotoPick(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type || "image/")) { alert("Please choose a photo."); return; }
+    wallPhotoBusy = true; wallComposeCount();
+    const pv = $("#suWallPhotoPrev");
+    try {
+      const img = await wallPhotoLoad(file);
+      const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+      if (!w0 || !h0) throw new Error("decode");
+      const scale = Math.min(1, 1400 / Math.max(w0, h0));
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(w0 * scale)); cv.height = Math.max(1, Math.round(h0 * scale));
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      let data = cv.toDataURL("image/jpeg", 0.82);
+      if (data.length > 2.6e6) data = cv.toDataURL("image/jpeg", 0.7);
+      if (!/^data:image\/jpeg;base64,/.test(data)) throw new Error("encode");
+      wallPhotoData = data;
+      if (pv) { pv.querySelector("img").src = data; pv.classList.remove("hidden"); }
+    } catch (e) {
+      alert("Sorry, that photo could not be read. Please try another one.");
+    }
+    wallPhotoBusy = false; wallComposeCount();
+    const fi = $("#suWallPhotoIn"); if (fi) fi.value = "";
   }
   function wallMeta(x) {
     const s = x.studio || (x.role && x.role !== "Organizer" ? x.role : "");
@@ -5289,11 +5364,13 @@ var qrcode = function() {
     if (!c.dataset.built) {
       c.dataset.built = "1";
       c.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="New post"><div class="bar"><button type="button" class="cancel" id="suWallCancel">Cancel</button><button type="button" class="post" id="suWallPost" disabled>Post</button></div>' +
-        '<div class="row"><span class="w-av" id="suWallComposeAv"></span><div class="col"><div class="as">Posting as <b id="suWallComposeAs"></b></div><textarea id="suWallText" maxlength="600" placeholder="What\u2019s happening at the comp?" aria-label="What\u2019s happening at the comp?"></textarea></div></div>' +
-        '<div class="foot" id="suWallCount">0/600</div></div>';
+        '<div class="row"><span class="w-av" id="suWallComposeAv"></span><div class="col"><div class="as">Posting as <b id="suWallComposeAs"></b></div><textarea id="suWallText" maxlength="600" placeholder="What\u2019s happening at the comp?" aria-label="What\u2019s happening at the comp?"></textarea>' +
+        '<div id="suWallPhotoPrev" class="hidden"><img alt="Photo preview"><button type="button" class="x" id="suWallPhotoX" aria-label="Remove photo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div></div>' +
+        '<div class="foot"><button type="button" class="addphoto" id="suWallPhotoBtn"><svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Add photo</span></button><input type="file" id="suWallPhotoIn" accept="image/*" aria-hidden="true" tabindex="-1"><span id="suWallCount">0/600</span></div></div>';
     }
     $("#suWallComposeAv").textContent = wallInitials(wallMe()).toUpperCase();
     $("#suWallComposeAs").textContent = wallMe();
+    wallPhotoClear();
     c.classList.remove("hidden");
     syncWallChrome();
     const ta = $("#suWallText"); wallComposeCount(); setTimeout(() => ta && ta.focus(), 50);
@@ -5301,12 +5378,14 @@ var qrcode = function() {
   function closeWallCompose(sync) {
     SU.wallCompose = false;
     const c = $("#suWallCompose"); if (c) c.classList.add("hidden");
+    wallPhotoClear();
     if (sync !== false) syncWallChrome();
   }
   function wallComposeCount() {
     const ta = $("#suWallText"), f = $("#suWallCount"), b = $("#suWallPost");
     if (!ta) return;
-    if (b) b.disabled = !ta.value.trim();
+    if (b) { b.disabled = wallPosting || wallPhotoBusy || !(ta.value.trim() || wallPhotoData); b.textContent = wallPosting ? "Posting…" : "Post"; }
+    const pb = $("#suWallPhotoBtn"); if (pb) { pb.disabled = wallPhotoBusy || wallPosting; pb.querySelector("span").textContent = wallPhotoBusy ? "Preparing…" : (wallPhotoData ? "Change photo" : "Add photo"); }
     if (f) { f.textContent = ta.value.length + "/600"; f.classList.toggle("near", ta.value.length > 540); }
     ta.style.height = "auto"; ta.style.height = Math.max(120, Math.min(ta.scrollHeight, 320)) + "px";
   }
@@ -5364,11 +5443,16 @@ var qrcode = function() {
   }
   async function wallPost() {
     const ta = $("#suWallText"); if (!ta) return;
-    const text = ta.value.trim(); if (!text) return;
-    const btn = $("#suWallPost"); if (btn) btn.disabled = true;
-    const res = await wallApi("/api/wall", "POST", { author: wallMe(), role: "Staff", studio: wallStudio(), text }).catch(() => ({ ok: false }));
+    const text = ta.value.trim(); if ((!text && !wallPhotoData) || wallPosting || wallPhotoBusy) return;
+    const btn = $("#suWallPost");
+    wallPosting = true; wallComposeCount();
+    const payload = { author: wallMe(), role: "Staff", studio: wallStudio(), text };
+    if (wallPhotoData) payload.photo = wallPhotoData;
+    const res = await wallApi("/api/wall", "POST", payload).catch(() => ({ ok: false }));
+    wallPosting = false;
     if (res.ok) { ta.value = ""; closeWallCompose(); await loadWall(); wallPanelTop(); }
-    else { if (btn) btn.disabled = false; alert((res.d && res.d.error) || "Could not post. Please try again."); }
+    else { wallComposeCount(); alert((res.d && res.d.error) || "Could not post. Please try again."); }
+    if (btn && !res.ok) btn.disabled = !(ta.value.trim() || wallPhotoData);
   }
   async function wallReply() {
     const ta = $("#suWallReplyText"); if (!ta || !SU.wallThread) return;
@@ -5393,7 +5477,8 @@ var qrcode = function() {
     if (on) wallPanelTop();
   }
   SU.openWall = openWall;
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && SU.wallCompose) closeWallCompose(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#suWallLightbox").classList.contains("hidden")) { wallLightboxClose(); return; } if (e.key === "Escape" && SU.wallCompose) closeWallCompose(); });
+  document.addEventListener("change", (e) => { if (e.target && e.target.id === "suWallPhotoIn") wallPhotoPick(e.target.files && e.target.files[0]); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && DM.picker) closeDmPicker(); if (e.key === "Enter" && !e.shiftKey && e.target.id === "suDmText") { e.preventDefault(); dmSend(); } });
 
   document.addEventListener("click", (e) => {
@@ -5405,6 +5490,10 @@ var qrcode = function() {
     if (e.target.closest("[data-dmback]")) { closeDmThread(); return; }
     if (e.target.closest("#suDmSend")) { dmSend(); return; }
     const f = e.target.closest("#suWallFilters button[data-wf]"); if (f) { SU.wallFilter = f.dataset.wf; renderWall(); return; }
+    if (e.target.closest("#suWallLightbox")) { wallLightboxClose(); return; }
+    const wp = e.target.closest("[data-wphoto]"); if (wp) { e.stopPropagation(); wallLightboxOpen(wp.dataset.wphoto); return; }
+    if (e.target.closest("#suWallPhotoBtn")) { const fi = $("#suWallPhotoIn"); if (fi && !wallPhotoBusy) fi.click(); return; }
+    if (e.target.closest("#suWallPhotoX")) { wallPhotoClear(); return; }
     if (e.target.closest("#suWallPost")) { wallPost(); return; }
     if (e.target.closest("#suWallFab")) { openWallCompose(); return; }
     if (e.target.closest("#suWallCancel") || (e.target.id === "suWallCompose")) { closeWallCompose(); return; }

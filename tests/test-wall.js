@@ -110,6 +110,68 @@ const wall = async () => (await call("GET", "/api/wall")).d.posts;
     ok(Array.isArray(saved.posts) && saved.posts.length === posts.length, "wall.json persisted next to state.json");
   }
 
+
+  // ---- photo posts ----
+  const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 1)]);
+  const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 2)]);
+  const WEBP = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4, 0), Buffer.from("WEBP"), Buffer.alloc(32, 3)]);
+  const durl = (mime, buf) => "data:" + mime + ";base64," + buf.toString("base64");
+  r = await call("POST", "/api/wall", { author: "Kacey Bicking", role: "Staff", text: "Photo post", photo: durl("image/jpeg", JPEG) });
+  ok(r.status === 200 && r.d.post && /^\/api\/wall\/photo\/[A-Za-z0-9_-]+\.jpg$/.test(r.d.post.photoUrl || ""), "text + JPEG photo post returns photoUrl");
+  const ph1 = r.d.post;
+  let g = await fetch(B + ph1.photoUrl);
+  let gb = Buffer.from(await g.arrayBuffer());
+  ok(g.status === 200 && g.headers.get("content-type") === "image/jpeg" && gb.equals(JPEG), "GET photo serves the JPEG with image/jpeg");
+  ok(g.headers.get("x-content-type-options") === "nosniff" && /max-age=86400/.test(g.headers.get("cache-control") || ""), "photo response has nosniff and cache headers");
+  posts = await wall();
+  ok(posts.find((x) => x.id === ph1.id).photoUrl === ph1.photoUrl, "GET /api/wall includes photoUrl");
+
+  r = await call("POST", "/api/wall", { author: "Kacey Bicking", text: "", photo: durl("image/png", PNG) });
+  ok(r.status === 200 && /\.png$/.test(r.d.post.photoUrl || "") && r.d.post.text === "", "photo-only PNG post succeeds");
+  const ph2 = r.d.post;
+  g = await fetch(B + ph2.photoUrl);
+  ok(g.status === 200 && g.headers.get("content-type") === "image/png", "GET photo serves the PNG with image/png");
+  r = await call("POST", "/api/wall", { author: "Kacey Bicking", text: "webp", photo: durl("image/webp", WEBP) });
+  ok(r.status === 200 && /\.webp$/.test(r.d.post.photoUrl || ""), "WebP photo accepted");
+  g = await fetch(B + r.d.post.photoUrl);
+  ok(g.status === 200 && g.headers.get("content-type") === "image/webp", "GET photo serves WebP with image/webp");
+
+  r = await call("POST", "/api/wall", { author: "Kacey Bicking", text: "" });
+  ok(r.status === 400, "empty text without photo still rejected");
+  r = await call("POST", "/api/wall", { author: "Kacey Bicking", text: "fake", photo: durl("image/jpeg", Buffer.from("<svg onload=alert(1)></svg>")) });
+  ok(r.status === 400 && /JPEG, PNG, or WebP/.test(r.d.error || ""), "fake image bytes rejected with 400");
+  r = await call("POST", "/api/wall", { author: "Kacey Bicking", text: "gif", photo: durl("image/gif", JPEG) });
+  ok(r.status === 400, "unsupported declared type rejected");
+  r = await call("POST", "/api/wall", { author: "Kacey Bicking", text: "bad", photo: "not a data url" });
+  ok(r.status === 400, "non data-URL photo rejected");
+  const big = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(2 * 1024 * 1024 + 10, 7)]);
+  r = await call("POST", "/api/wall", { author: "Kacey Bicking", text: "big", photo: durl("image/jpeg", big) });
+  ok(r.status === 400 && /too large/.test(r.d.error || ""), "photo over 2 MB rejected with 400");
+  const huge = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(3 * 1024 * 1024, 7)]);
+  r = await call("POST", "/api/wall", { author: "Kacey Bicking", text: "huge", photo: durl("image/jpeg", huge) });
+  ok(r.status === 400, "oversized request body rejected with 400");
+  r = await call("POST", "/api/wall", { author: "Kacey Bicking", text: "still up" });
+  ok(r.status === 200, "server still answers after oversized upload");
+
+  for (const bad of ["..%2F..%2Fserver.js", "%2e%2e%2fwall.json", "nope.jpg", "abc.exe", "abc.jpg%00.png"]) {
+    g = await fetch(B + "/api/wall/photo/" + bad);
+    ok(g.status === 404 || g.status === 400, "photo path " + bad + " is rejected (" + g.status + ")");
+  }
+  g = await fetch(B + "/api/wall/photo/nonexistent.jpg");
+  ok(g.status === 404, "missing photo is 404");
+
+  if (process.env.WALL_PHOTOS_DIR) {
+    ok(fs.existsSync(path.join(process.env.WALL_PHOTOS_DIR, path.basename(ph1.photoUrl))), "photo file stored in WALL_PHOTOS_DIR");
+  }
+  r = await call("DELETE", "/api/wall/" + ph1.id, { author: "Kacey Bicking" });
+  ok(r.status === 200, "author deletes photo post");
+  g = await fetch(B + ph1.photoUrl);
+  ok(g.status === 404, "deleted post's photo is gone (404)");
+  if (process.env.WALL_PHOTOS_DIR) ok(!fs.existsSync(path.join(process.env.WALL_PHOTOS_DIR, path.basename(ph1.photoUrl))), "photo file removed from disk");
+  posts = await wall();
+  ok(!posts.some((x) => x.id === ph1.id), "deleted photo post is gone from the feed");
+  r = await call("DELETE", "/api/wall/" + ph2.id, { author: "Kacey Bicking" });
+  ok(r.status === 200 && (await fetch(B + ph2.photoUrl)).status === 404, "photo-only post delete removes its photo");
   console.log(n + " wall checks passed");
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

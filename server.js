@@ -334,6 +334,37 @@ function heatFloor(h) {
 
 // ---- Comp Wall: shared message board for everyone at the comp (persisted in wall.json next to state.json) ----
 const WALL_FILE = path.join(__dirname, "wall.json");
+// Comp Wall photos: image files on disk (gitignored), referenced by photoUrl on the post.
+const WALL_PHOTOS_DIR = process.env.WALL_PHOTOS_DIR ? path.resolve(process.env.WALL_PHOTOS_DIR) : path.join(__dirname, "wall-photos");
+const WALL_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+const WALL_PHOTO_NAME = /^[a-zA-Z0-9_-]+\.(jpg|png|webp)$/;
+const WALL_PHOTO_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+function wallPhotoKind(buf) {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "jpg";
+  if (buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return "png";
+  if (buf.length >= 12 && buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP") return "webp";
+  return null;
+}
+// Returns { buf, ext } or { error }.
+function wallPhotoDecode(v) {
+  if (typeof v !== "string") return { error: "Photo must be an image" };
+  const m = v.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/\s]+={0,2})$/);
+  if (!m) return { error: "Photo must be a JPEG, PNG, or WebP image" };
+  const b64 = m[2].replace(/\s+/g, "");
+  if (!b64 || b64.length % 4 !== 0) return { error: "Photo data is not valid" };
+  const buf = Buffer.from(b64, "base64");
+  if (!buf.length) return { error: "Photo data is not valid" };
+  if (buf.length > WALL_PHOTO_MAX_BYTES) return { error: "Photo is too large (max 2 MB)" };
+  const ext = wallPhotoKind(buf);
+  if (!ext) return { error: "Photo must be a JPEG, PNG, or WebP image" };
+  return { buf, ext };
+}
+function wallPhotoDelete(post) {
+  const u = post && typeof post.photoUrl === "string" ? post.photoUrl : "";
+  const file = u.startsWith("/api/wall/photo/") ? u.slice("/api/wall/photo/".length) : "";
+  if (!file || !WALL_PHOTO_NAME.test(file)) return;
+  fs.unlink(path.join(WALL_PHOTOS_DIR, file), () => {});
+}
 const WALL_MAX_POSTS = 200, WALL_MAX_REPLIES = 200;
 const WALL_EMOJIS = ["\u{1F44F}", "\u2764\uFE0F", "\u{1F525}"];
 let WALL = { posts: [] };
@@ -351,6 +382,7 @@ function wallCap() {
   const pinned = WALL.posts.filter((x) => x.pinned);
   const rest = wallSorted().filter((x) => !x.pinned).slice(0, Math.max(0, WALL_MAX_POSTS - pinned.length));
   const ids = new Set([...pinned, ...rest].map((x) => x.id));
+  for (const x of WALL.posts) if (!ids.has(x.id)) wallPhotoDelete(x);
   WALL.posts = WALL.posts.filter((x) => ids.has(x.id));
 }
 function wallPinOk(req, url, b) {
@@ -554,7 +586,7 @@ function sendPub(res, name) {
   });
 }
 
-function body(req) { return new Promise((ok) => { let b = ""; req.on("data", (c) => (b += c).length > 5e6 && req.destroy()); req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch { ok({}); } }); }); }
+function body(req, limit) { return new Promise((ok) => { let b = "", bytes = 0, tooBig = false; const lim = limit || 5e6; req.on("data", (c) => { bytes += c.length; if (bytes > lim) { tooBig = true; b = ""; return; } if (!tooBig) b += c; }); req.on("end", () => { if (tooBig) return ok({ __tooBig: true }); try { ok(JSON.parse(b || "{}")); } catch { ok({}); } }); }); }
 
 // Competitor payload for a dancer (used by code login and staff name login). Never includes codes.
 const ALSO_SEE = {}; // optional per-comp "also sees" lists (lowercase name -> [names]); none for this comp
@@ -1113,10 +1145,26 @@ http.createServer(async (req, res) => {
   if (p === "/api/wall" && req.method === "GET") {
     return json(res, 200, { posts: wallSorted() });
   }
+  if (p.startsWith("/api/wall/photo/") && (req.method === "GET" || req.method === "HEAD")) {
+    let file = "";
+    try { file = decodeURIComponent(p.slice("/api/wall/photo/".length)); } catch { file = ""; }
+    if (!WALL_PHOTO_NAME.test(file)) { res.writeHead(404, { "Content-Type": "text/plain", "X-Content-Type-Options": "nosniff" }); return res.end("Not found"); }
+    return fs.readFile(path.join(WALL_PHOTOS_DIR, file), (err, buf) => {
+      if (err) { res.writeHead(404, { "Content-Type": "text/plain", "X-Content-Type-Options": "nosniff" }); return res.end("Not found"); }
+      res.writeHead(200, { "Content-Type": WALL_PHOTO_TYPES[file.split(".").pop()], "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=86400", "Content-Length": buf.length });
+      res.end(req.method === "HEAD" ? undefined : buf);
+    });
+  }
   if (p === "/api/wall" && req.method === "POST") {
-    const b = await body(req);
+    const b = await body(req, 3.2e6); // photos: up to ~2 MB decoded (~2.7 MB base64)
+    if (b && b.__tooBig) return json(res, 400, { error: "Photo is too large (max 2 MB)" });
     const text = wstr(b.text, 601), author = wstr(b.author, 81);
-    if (!text) return json(res, 400, { error: "Write something first" });
+    let photo = null;
+    if (b.photo != null && b.photo !== "") {
+      photo = wallPhotoDecode(b.photo);
+      if (photo.error) return json(res, 400, { error: photo.error });
+    }
+    if (!text && !photo) return json(res, 400, { error: "Write something or add a photo first" });
     if (text.length > 600) return json(res, 400, { error: "Post is too long (max 600 characters)" });
     if (!author) return json(res, 400, { error: "Author required" });
     if (author.length > 80) return json(res, 400, { error: "Author is too long" });
@@ -1124,6 +1172,12 @@ http.createServer(async (req, res) => {
     const wantsAnn = b.kind === "announcement" || b.pinned === true;
     const ann = wantsAnn && admin; // announcements/pins need the admin PIN; everyone else posts a normal post
     const post = { id: wallId(), author, role: ann ? (wstr(b.role, 30) || "Organizer") : wstr(b.role, 30), studio: wstr(b.studio, 60), text, kind: ann ? "announcement" : "post", pinned: ann && b.pinned !== false, ts: Date.now(), reactions: {}, replies: [] };
+    if (photo) {
+      const fname = post.id + "." + photo.ext;
+      try { fs.mkdirSync(WALL_PHOTOS_DIR, { recursive: true }); fs.writeFileSync(path.join(WALL_PHOTOS_DIR, fname), photo.buf); }
+      catch (e) { console.error("wall photo save failed", e && e.message); return json(res, 500, { error: "Could not save the photo" }); }
+      post.photoUrl = "/api/wall/photo/" + fname;
+    }
     WALL.posts.push(post);
     wallCap(); saveWall(); broadcastWall("post", post.id);
     return json(res, 200, { ok: true, post });
@@ -1138,6 +1192,7 @@ http.createServer(async (req, res) => {
         const author = wstr((b && b.author) || url.searchParams.get("author") || "", 81);
         if (!wallPinOk(req, url, b) && !(author && author === post.author)) return json(res, 403, { error: "You can only delete your own posts" });
         WALL.posts = WALL.posts.filter((x) => x.id !== post.id);
+        wallPhotoDelete(post);
         saveWall(); broadcastWall("delete", post.id);
         return json(res, 200, { ok: true });
       }
