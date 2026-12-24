@@ -109,6 +109,20 @@ const thread = async (me, peer) => (await call("GET", "/api/dms/thread?me=" + en
   const html = fs.readFileSync(require("path").join(__dirname, "..", "public", "simple-staff.html"), "utf8");
   ok(/esc\(m\.text\)/.test(html) && /esc\(c\.peer\)/.test(html) && /esc\(p\.name\)/.test(html), "Staff page escapes DM text and names");
 
+  // Planning Center style staff chat (approved Dec 23, 2026)
+  ok(/id="suDmSearchBtn"/.test(html) && /id="suDmNewBtn"/.test(html), "Chat title row has search and pencil icons");
+  ok(/#suDmFab\{display:none!important\}/.test(html), "floating pencil button is hidden");
+  ok(html.includes(`data-dmfilter="' + id + '"`) && html.includes(`btn("unread", "Unread"`) && html.includes(`btn("messages", "Messages"`) && html.includes(`btn("all", "All"`), "Messages has All, Unread, Messages filters");
+  ok(/class="pc-cnt"/.test(html) && !/dm-udot/.test(html.slice(html.indexOf("function dmConvRow"), html.indexOf("function dmPersonRow"))), "conversation rows use an unread-count bubble, not the dot");
+  ok(/dmRolePill\(c\.peerRole\)/.test(html) && /return "Competitor";/.test(html), "conversation rows show a role label, students as Competitor");
+  ok(!/dmTag\(c\.peerRole/.test(html), "studio tag removed from conversation rows");
+  ok(/<h2>New message<\/h2>/.test(html) && /class="pc-to">To</.test(html) && /function renderDmNew/.test(html), "pencil opens a full New message screen");
+  ok(/function renderDmSearch/.test(html) && /<div class="dm-sect">Messages<\/div>/.test(html) && /dmMark\(/.test(html), "search icon opens a separate search screen with highlighted matches");
+  ok(/<small>DM<\/small>/.test(html), "DM thread header shows DM under the name");
+  ok(/This is the beginning of your conversation/.test(html), "DM thread ends with the beginning-of-conversation note");
+  ok(/b\.createdAt \|\| 0\) - \(a\.createdAt \|\| 0\)/.test(html), "DM thread stays newest first");
+  ok(/#suDmText is intentionally excluded/.test(html), "DM composer keyboard handling unchanged");
+
   console.log(n + " dm checks passed");
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

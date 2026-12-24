@@ -685,6 +685,47 @@ body.su-dmthread #suWall:not(.hidden),body.kb-open.su-dmthread #suWall:not(.hidd
 body.su-dmthread #suWall > #suDmBar,body.kb-open.su-dmthread #suWall > #suDmBar{position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none;width:100%;max-width:none;flex:0 0 auto;z-index:auto;padding:8px 12px;border-top:0;border-bottom:1px solid #e5e7eb;transition:none}
 body.su-dmthread #suWall .dm-msgs,body.kb-open.su-dmthread #suWall .dm-msgs{padding:4px 0 calc(24px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){body.su-dmthread.dm-slide #suDmBar,body.su-dmthread.dm-slide #suWall,body.su-wallthread.wt-slide #suWallReply{transition:none}}
+/* ---- Planning Center style staff chat: title icons, filter row, role labels, unread counts, New message + Search screens ---- */
+#suDmFab{display:none!important}
+#suWall .w-title .pc-acts{display:flex;gap:8px}
+#suWall .pc-ico{width:36px;height:36px;border-radius:50%;border:1px solid #e3e3e3;background:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+#suWall .pc-ico svg{width:18px;height:18px;stroke:#111;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#suWall .pc-filters{display:flex;gap:8px;padding:12px 16px 10px;border-bottom:1px solid #e5e7eb}
+#suWall .pc-filters button{height:30px;padding:0 14px;border:1px solid #e3e3e3;border-radius:999px;background:#fff;font:600 13px/1 inherit;color:#555;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+#suWall .pc-filters button.on{background:#000;border-color:#000;color:#fff}
+#suWall .pc-filters button small{font-size:11px;font-weight:800;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--nwGold);color:#fff;display:inline-grid;place-items:center;line-height:1}
+#suWall .pc-row{display:flex;align-items:flex-start;gap:12px;width:100%;padding:8px 16px;border:0;border-bottom:1px solid #e5e7eb;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer}
+#suWall .pc-row .w-av{width:44px;height:44px;font-size:13px;margin-top:1px}
+#suWall .pc-row .body{flex:1;min-width:0}
+#suWall .pc-row .l1{display:flex;align-items:baseline;gap:8px}
+#suWall .pc-row .l1 b{font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#suWall .pc-row.unread .l1 b{font-weight:800}
+#suWall .pc-row .l1 .t{margin-left:auto;font-size:13px;color:#8a8a8a;flex:none}
+#suWall .pc-row .l2{display:flex;align-items:center;gap:8px;margin-top:2px}
+#suWall .pc-row .prev{flex:1;min-width:0;font-size:14px;line-height:1.35;color:#6b6b6b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#suWall .pc-row.unread .prev{color:#111}
+#suWall .pc-cnt{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--nwGold);color:#fff;font-size:11.5px;font-weight:800;display:inline-grid;place-items:center}
+#suWall .pc-lab,#suWall .pc-sr .pc-lab{display:inline-flex;align-items:center;height:19px;padding:0 8px;margin-top:5px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em;color:#555;background:#f4f4f5;border:1px solid #e6e6e8}
+#suWall .pc-lab.org{color:#8E6E2E;background:#faf6ec;border-color:#e6d7b3}
+#suWall .pc-sub{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 4px;border-bottom:1px solid #e5e7eb;min-height:52px}
+#suWall .pc-sub .back{width:36px;height:36px;border:0;background:none;display:grid;place-items:center;padding:0;flex:none;cursor:pointer}
+#suWall .pc-sub .back svg{width:22px;height:22px;stroke:#000;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#suWall .pc-sub h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em;text-transform:none;color:#000}
+#suWall .pc-sub .dm-search{flex:1;padding:0 8px 0 4px;border:0}
+#suWall .pc-to{padding:14px 16px 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8a8a8a}
+#suWall .pc-new > .dm-search{border-bottom:0;padding-bottom:4px}
+#suWall .pc-sr{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 16px;border:0;border-bottom:1px solid #e5e7eb;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer}
+#suWall .pc-sr .w-av{width:44px;height:44px;font-size:13px}
+#suWall .pc-sr .body{flex:1;min-width:0}
+#suWall .pc-sr .l1{display:flex;align-items:baseline;gap:8px}
+#suWall .pc-sr .l1 b{font-size:16px;font-weight:700}
+#suWall .pc-sr .l1 .t{margin-left:auto;font-size:13px;color:#8a8a8a}
+#suWall .pc-sr .txt{display:block;margin-top:2px;font-size:14.5px;line-height:1.38;color:#6b6b6b}
+#suWall .pc-sr mark{background:#f3ead3;color:#000;font-weight:700;border-radius:3px;padding:0 1px}
+#suWall .pc-sr .pc-lab{margin-top:6px}
+#suWall .pc-hint{padding:28px 16px;text-align:center;color:var(--suMut);font-size:14px}
+body.su-dmthread #suWall .dm-ch .who{display:block!important}
+.pc-begin{text-align:center;padding:18px 24px 8px;font-size:13.5px;color:#8a8a8a}
 /* ---- Comp Wall photo posts ---- */
 .w-photo{display:block;position:relative;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #e5e7eb;background:#f6f6f6;cursor:zoom-in;padding:0;width:100%;-webkit-tap-highlight-color:transparent}
 .w-photo img{display:block;width:100%;max-height:360px;object-fit:cover}
@@ -4185,7 +4226,7 @@ var qrcode = function() {
 <script>
 /* ===== New Staff UI layer: renders the approved design from the same data the existing staff logic loads. ===== */
 (() => {
-  const DM = { pane: "wall", peer: null, peerInfo: null, convs: null, unread: 0, q: "", people: null, pickQ: "", msgs: null, loadedFor: "", picker: false, sending: false };
+  const DM = { pane: "wall", peer: null, peerInfo: null, convs: null, unread: 0, q: "", people: null, pickQ: "", msgs: null, loadedFor: "", picker: false, sending: false, filter: "all", search: false };
   const SU = { wall: false, wallUnread: false, wallPosts: null, wallFilter: "all", wallThread: null, openHeats: {}, openUp: false, openStudio: {}, tab: "heats", stuMode: "mine", filter: "all", q: "", sess: null, studioPlaced: false, compName: "", venue: "" };
   window.SU = SU;
   const wallSvg = '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-4.5 4v-4H5.5A1.5 1.5 0 0 1 4 14.5z"/><path d="M8 8.5h8M8 11.5h5"/></svg>';
@@ -4824,6 +4865,31 @@ var qrcode = function() {
     if (info.number) parts.push("#" + info.number);
     return parts.map(esc).join(" \u00b7 ");
   }
+  const dmBackSvg = '<svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>';
+  // Role label shown under a person: Staff, Competitor (students) or Organizer.
+  function dmRoleLabel(role) {
+    if (role === "Organizer") return "Organizer";
+    if (role === "Staff") return "Staff";
+    if (!role) return "";
+    return "Competitor";
+  }
+  function dmRolePill(role) {
+    const r = dmRoleLabel(role);
+    return r ? '<span class="pc-lab' + (r === "Organizer" ? " org" : "") + '">' + esc(r) + '</span>' : "";
+  }
+  function dmMark(text, q) {
+    const t = String(text || "");
+    if (!q) return esc(t);
+    const low = t.toLowerCase(), out = [];
+    let i = 0;
+    while (true) {
+      const j = low.indexOf(q, i);
+      if (j < 0) { out.push(esc(t.slice(i))); break; }
+      out.push(esc(t.slice(i, j)) + "<mark>" + esc(t.slice(j, j + q.length)) + "</mark>");
+      i = j + q.length;
+    }
+    return out.join("");
+  }
   async function dmGet(path) {
     const r = await fetch(path, { cache: "no-store" });
     if (!r.ok) throw new Error("dm " + r.status);
@@ -4884,43 +4950,88 @@ var qrcode = function() {
   function wallPanelTop() { const w = document.getElementById("suWall"); if (w) w.scrollTop = 0; }
   function chatSwitcher() {
     const tabBtn = (id, label, extra) => '<button type="button" role="tab" data-cp="' + id + '" class="' + (DM.pane === id ? "on" : "") + '" aria-selected="' + (DM.pane === id) + '">' + label + (extra || "") + '</button>';
-    return '<div class="w-title"><h1>Chat</h1></div>' +
+    const acts = DM.pane === "messages" ? '<div class="pc-acts"><button type="button" class="pc-ico" id="suDmSearchBtn" aria-label="Search">' + dmSearchSvg + '</button><button type="button" class="pc-ico" id="suDmNewBtn" aria-label="New message">' + dmPencilSvg + '</button></div>' : "";
+    return '<div class="w-title"><h1>Chat</h1>' + acts + '</div>' +
       '<div class="c-sw" id="suChatSwitch" role="tablist">' + tabBtn("wall", "Comp Wall") + tabBtn("announcements", "Announcements") +
       tabBtn("messages", "Messages", (DM.unread > 0 ? ' <span class="c-badge">' + (DM.unread > 99 ? "99+" : DM.unread) + '</span>' : "")) + '</div>';
   }
   function dmConvRow(c) {
     const unread = c.unreadCount > 0;
-    const prev = (c.lastFromMe ? "You: " : "") + String(c.lastMessage || "").replace(/\s+/g, " ");
-    return '<button type="button" class="dm-conv' + (unread ? " unread" : "") + '" data-dmpeer="' + esc(c.peer) + '"><span class="w-av' + (c.peerRole === "Organizer" ? " org" : "") + '">' + esc(wallInitials(c.peer).toUpperCase()) + '</span>' +
-      '<span class="body"><span class="top"><b>' + esc(c.peer) + '</b>' + dmTag(c.peerRole, c.peerStudio, c.peerNumber) + '<span class="t">' + esc(dmRel(c.lastAt)) + '</span></span>' +
-      '<span class="prev" style="display:block">' + esc(prev) + '</span></span><span class="dm-udot' + (unread ? "" : " off") + '"></span></button>';
+    const who = c.lastFromMe ? "You" : (c.peerRole === "Organizer" ? String(c.peer || "") : dmFirst(c.lastFrom || c.peer));
+    const prev = who + ": " + String(c.lastMessage || "").replace(/\s+/g, " ");
+    return '<button type="button" class="pc-row' + (unread ? " unread" : "") + '" data-dmpeer="' + esc(c.peer) + '"><span class="w-av' + (c.peerRole === "Organizer" ? " org" : "") + '">' + esc(wallInitials(c.peer).toUpperCase()) + '</span>' +
+      '<span class="body"><span class="l1"><b>' + esc(c.peer) + '</b><span class="t">' + esc(dmRel(c.lastAt)) + '</span></span>' +
+      '<span class="l2"><span class="prev">' + esc(prev) + '</span>' + (unread ? '<span class="pc-cnt">' + (c.unreadCount > 99 ? "99+" : c.unreadCount) + '</span>' : "") + '</span>' +
+      '<span style="display:block">' + dmRolePill(c.peerRole) + '</span></span></button>';
   }
   function dmPersonRow(p) {
-    const sub = [p.role, p.studio && p.role !== "Organizer" ? p.studio.replace(/^Fred Astaire\s+/i, "") : "", p.number ? "#" + p.number : ""].filter(Boolean).map(esc).join(" \u00b7 ");
+    const sub = [dmRoleLabel(p.role), p.studio && p.role !== "Organizer" ? p.studio.replace(/^Fred Astaire\s+/i, "") : "", p.number ? "#" + p.number : ""].filter(Boolean).map(esc).join(" \u00b7 ");
     return '<button type="button" class="dm-person" data-dmpeer="' + esc(p.name) + '"><span class="w-av' + (p.role === "Organizer" ? " org" : "") + '">' + esc(wallInitials(p.name).toUpperCase()) + '</span><span class="body"><b>' + esc(p.name) + '</b>' + (sub ? '<small>' + sub + '</small>' : "") + '</span></button>';
   }
+  function dmFilters() {
+    const btn = (id, label, extra) => '<button type="button" data-dmfilter="' + id + '" class="' + (DM.filter === id ? "on" : "") + '" aria-pressed="' + (DM.filter === id) + '">' + label + (extra || "") + '</button>';
+    return '<div class="pc-filters" role="group" aria-label="Filter messages">' + btn("all", "All") + btn("unread", "Unread", DM.unread > 0 ? "<small>" + (DM.unread > 99 ? "99+" : DM.unread) + "</small>" : "") + btn("messages", "Messages") + '</div>';
+  }
   function renderDmInbox(root) {
+    dmDetachBar();
+    if (DM.picker) return renderDmNew(root);
+    if (DM.search) return renderDmSearch(root);
     const convs = DM.convs;
-    const q = dmKey(DM.q);
-    let html = chatSwitcher() + '<div class="dm-search"><label class="dm-box">' + dmSearchSvg + '<input type="search" id="suDmSearch" placeholder="Search people or messages\u2026" aria-label="Search people or messages" autocomplete="off" value="' + esc(DM.q) + '"></label></div>';
+    let html = chatSwitcher() + dmFilters();
     if (convs == null) html += '<div class="w-empty">Loading\u2026</div>';
     else {
-      const shown = q ? convs.filter((c) => dmKey(c.peer).includes(q) || dmKey(c.lastMessage).includes(q)) : convs;
-      if (!q && !convs.length) html += '<div class="w-empty">No messages yet \u2014 tap the pencil to message a staff member or competitor.</div>';
+      const shown = DM.filter === "unread" ? convs.filter((c) => c.unreadCount > 0) : convs;
+      if (!convs.length) html += '<div class="w-empty">No messages yet \u2014 tap the pencil to message a staff member or competitor.</div>';
+      else if (!shown.length) html += '<div class="dm-none">No unread messages.</div>';
       else html += shown.map(dmConvRow).join("");
-      if (q) {
-        const have = new Set(convs.map((c) => dmKey(c.peer)));
-        const ppl = (DM.people || []).filter((p) => dmKey(p.name).includes(q) && !have.has(dmKey(p.name)) && dmKey(p.name) !== dmKey(wallMe()));
-        if (ppl.length) html += '<div class="dm-sect">People</div>' + ppl.slice(0, 30).map(dmPersonRow).join("");
-        if (!shown.length && !ppl.length) html += '<div class="dm-none">No matches for \u201c' + esc(DM.q.trim()) + '\u201d</div>';
-      }
     }
-    dmDetachBar();
-    const active = document.activeElement && document.activeElement.id === "suDmSearch";
+    if (root.innerHTML !== html) root.innerHTML = html;
+  }
+  // Full-screen "New message": back arrow, title, people search, "To" list.
+  function renderDmNew(root) {
+    const q = dmKey(DM.pickQ);
+    let html = '<div class="pc-new"><div class="pc-sub"><button type="button" class="back" data-dmlistback aria-label="Back to Messages">' + dmBackSvg + '</button><h2>New message</h2></div>' +
+      '<div class="dm-search"><label class="dm-box">' + dmSearchSvg + '<input type="search" id="suDmPickSearch" placeholder="Search staff or competitors\u2026" aria-label="Search staff or competitors" autocomplete="off" value="' + esc(DM.pickQ) + '"></label></div>' +
+      '<div class="pc-to">To</div>';
+    if (!DM.people) html += '<div class="dm-none">Loading\u2026</div>';
+    else {
+      const ppl = DM.people.filter((p) => dmKey(p.name) !== dmKey(wallMe()) && (!q || dmKey(p.name).includes(q) || dmKey(p.studio).includes(q)));
+      html += ppl.length ? ppl.map(dmPersonRow).join("") : '<div class="dm-none">No people found.</div>';
+    }
+    html += '</div>';
+    dmKeepFocus(root, html, "suDmPickSearch");
+  }
+  // Separate search screen: back arrow + field; message matches, then people matches.
+  function renderDmSearch(root) {
+    const convs = DM.convs || [];
+    const q = dmKey(DM.q);
+    let html = '<div class="pc-sub"><button type="button" class="back" data-dmlistback aria-label="Back to Messages">' + dmBackSvg + '</button><div class="dm-search"><label class="dm-box">' + dmSearchSvg + '<input type="search" id="suDmSearch" placeholder="Search people or messages\u2026" aria-label="Search people or messages" autocomplete="off" value="' + esc(DM.q) + '"></label></div></div>';
+    if (!q) html += '<div class="pc-hint">Search people or messages.</div>';
+    else {
+      const hits = convs.filter((c) => dmKey(c.lastMessage).includes(q));
+      const inHits = new Set(hits.map((c) => dmKey(c.peer)));
+      const ppl = [];
+      const seen = new Set();
+      convs.forEach((c) => { if (dmKey(c.peer).includes(q) && !inHits.has(dmKey(c.peer))) { ppl.push({ name: c.peer, role: c.peerRole, studio: c.peerStudio, number: c.peerNumber }); seen.add(dmKey(c.peer)); } });
+      (DM.people || []).forEach((p) => { const k = dmKey(p.name); if (k.includes(q) && !inHits.has(k) && !seen.has(k) && k !== dmKey(wallMe())) { ppl.push(p); seen.add(k); } });
+      if (hits.length) html += '<div class="dm-sect">Messages</div>' + hits.map((c) => {
+        const who = c.lastFromMe ? "You" : (c.peerRole === "Organizer" ? String(c.peer || "") : dmFirst(c.lastFrom || c.peer));
+        return '<button type="button" class="pc-sr" data-dmpeer="' + esc(c.peer) + '"><span class="w-av' + (c.peerRole === "Organizer" ? " org" : "") + '">' + esc(wallInitials(c.peer).toUpperCase()) + '</span><span class="body"><span class="l1"><b>' + esc(c.peer) + '</b><span class="t">' + esc(dmRel(c.lastAt)) + '</span></span>' +
+          '<span class="txt">' + esc(who) + ': ' + dmMark(String(c.lastMessage || "").replace(/\s+/g, " "), q) + '</span>' + dmRolePill(c.peerRole) + '</span></button>';
+      }).join("");
+      if (ppl.length) html += '<div class="dm-sect">People</div>' + ppl.slice(0, 30).map((p) =>
+        '<button type="button" class="pc-sr" data-dmpeer="' + esc(p.name) + '"><span class="w-av' + (p.role === "Organizer" ? " org" : "") + '">' + esc(wallInitials(p.name).toUpperCase()) + '</span><span class="body"><span class="l1"><b>' + dmMark(p.name, q) + '</b></span>' +
+        '<span class="txt">' + esc([dmRoleLabel(p.role), p.studio && p.role !== "Organizer" ? p.studio.replace(/^Fred Astaire\s+/i, "") : ""].filter(Boolean).join(" \u00b7 ")) + '</span></span></button>').join("");
+      if (!hits.length && !ppl.length) html += '<div class="dm-none">No matches for \u201c' + esc(DM.q.trim()) + '\u201d</div>';
+    }
+    dmKeepFocus(root, html, "suDmSearch");
+  }
+  function dmKeepFocus(root, html, id) {
+    const active = document.activeElement && document.activeElement.id === id;
     const pos = active ? document.activeElement.selectionStart : null;
     if (root.innerHTML !== html) {
       root.innerHTML = html;
-      if (active) { const inp = $("#suDmSearch"); if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} } }
+      if (active) { const inp = $("#" + id); if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} } }
     }
   }
   // Move the DM composer back out of #suWall before another view rewrites #suWall's contents.
@@ -4932,7 +5043,7 @@ var qrcode = function() {
     const info = DM.peerInfo || { name: DM.peer };
     const name = info.name || DM.peer;
     let headHtml = '<div class="dm-ch" id="suDmHead"><button type="button" class="back" data-dmback aria-label="Back to Messages"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>' +
-      '<span class="w-av' + (info.role === "Organizer" ? " org" : "") + '">' + esc(wallInitials(name).toUpperCase()) + '</span><div class="who"><b>' + esc(name) + '</b>' + (dmSub(info) ? '<small>' + dmSub(info) + '</small>' : "") + '</div></div>';
+      '<span class="w-av' + (info.role === "Organizer" ? " org" : "") + '">' + esc(wallInitials(name).toUpperCase()) + '</span><div class="who"><b>' + esc(name) + '</b>' + '<small>DM</small></div></div>';
     const msgs = DM.loadedFor === DM.peer ? DM.msgs : null;
     let html = '';
     if (msgs == null) html += '<div class="dm-empty">Loading\u2026</div>';
@@ -4946,6 +5057,7 @@ var qrcode = function() {
         const out = dmKey(m.from) === dmKey(wallMe());
         return pre + '<div class="dm-msg ' + (out ? "out" : "in") + '" data-dmid="' + esc(m.id) + '"><div class="dm-bub">' + esc(m.text) + '</div><span class="dm-ts">' + esc(dmClock(m.createdAt)) + '</span></div>';
       }).join("");
+      html += '<div class="pc-begin">This is the beginning of your conversation</div>';
     }
     const prevMsgs = $("#suDmMsgs");
     const keepTop = prevMsgs ? prevMsgs.scrollTop : 0;
@@ -4999,40 +5111,24 @@ var qrcode = function() {
     loadDmThread(true);
   }
   function closeDmThread() {
+    DM.search = false; DM.q = "";
     DM.peer = null; DM.peerInfo = null; DM.msgs = null; DM.loadedFor = "";
     paint(); wallPanelTop();
     loadDms();
   }
   function renderDmPicker() {
-    const box = $("#suDmPicker");
-    if (!DM.picker) { box.classList.add("hidden"); return; }
-    if (!box.dataset.built) {
-      box.dataset.built = "1";
-      box.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="New message"><div class="bar"><button type="button" class="cancel" id="suDmPickCancel">Cancel</button><b>New message</b><span class="sp"></span></div>' +
-        '<div class="dm-search"><label class="dm-box">' + dmSearchSvg + '<input type="search" id="suDmPickSearch" placeholder="Search staff or competitors\u2026" aria-label="Search staff or competitors" autocomplete="off"></label></div><div class="list" id="suDmPickList"></div></div>';
-    }
-    box.classList.remove("hidden");
-    const q = dmKey(DM.pickQ);
-    const list = $("#suDmPickList");
-    let html;
-    if (!DM.people) html = '<div class="dm-none">Loading\u2026</div>';
-    else {
-      const ppl = DM.people.filter((p) => dmKey(p.name) !== dmKey(wallMe()) && (!q || dmKey(p.name).includes(q) || dmKey(p.studio).includes(q)));
-      html = ppl.length ? ppl.map(dmPersonRow).join("") : '<div class="dm-none">No people found.</div>';
-    }
-    if (list.innerHTML !== html) list.innerHTML = html;
+    const box = $("#suDmPicker"); if (box) box.classList.add("hidden");
   }
   function openDmPicker() {
-    DM.picker = true; DM.pickQ = "";
-    renderDmPicker(); syncWallChrome();
-    const inp = $("#suDmPickSearch"); if (inp) inp.value = "";
-    loadDmPeople().then(() => { if (DM.picker) renderDmPicker(); });
+    DM.picker = true; DM.pickQ = ""; DM.search = false; DM.pane = "messages"; DM.peer = null;
+    renderWall(); wallPanelTop();
+    loadDmPeople().then(() => { if (DM.picker && SU.wall) renderWall(); });
   }
   function closeDmPicker() {
     if (!DM.picker) return;
     DM.picker = false;
     const box = $("#suDmPicker"); if (box) box.classList.add("hidden");
-    syncWallChrome();
+    if (SU.wall) renderWall(); else syncWallChrome();
   }
 
 
@@ -5350,7 +5446,7 @@ var qrcode = function() {
     const onWallPane = DM.pane !== "messages";
     const fab = $("#suWallFab"); if (fab) fab.classList.toggle("hidden", !(wallOn && DM.pane === "wall" && !inThread && !SU.wallCompose));
     const inbox = wallOn && !onWallPane && !DM.peer;
-    const dmFab = $("#suDmFab"); if (dmFab) dmFab.classList.toggle("hidden", !(inbox && !DM.picker));
+    const dmFab = $("#suDmFab"); if (dmFab) dmFab.classList.add("hidden");
     const dmBar = $("#suDmBar"); if (dmBar && !(wallOn && !onWallPane && DM.peer)) dmBar.classList.add("hidden");
     if (!wallOn && DM.picker) closeDmPicker();
     document.body.classList.toggle("su-wallfeed", !!(wallOn && (onWallPane ? !inThread : true)));
@@ -5483,8 +5579,11 @@ var qrcode = function() {
 
   document.addEventListener("click", (e) => {
     const wb = e.target.closest("#suWallBtn"); if (wb) { openWall(!SU.wall); return; }
-    const cp = e.target.closest("#suChatSwitch button[data-cp]"); if (cp) { DM.pane = cp.dataset.cp; DM.peer = null; SU.wallThread = null; paint(); wallPanelTop(); if (DM.pane === "messages") { loadDms(); loadDmPeople().then(() => { if (SU.wall && DM.pane === "messages") renderWall(); }); } return; }
-    if (e.target.closest("#suDmFab")) { openDmPicker(); return; }
+    const cp = e.target.closest("#suChatSwitch button[data-cp]"); if (cp) { DM.pane = cp.dataset.cp; DM.peer = null; DM.picker = false; DM.search = false; DM.q = ""; SU.wallThread = null; paint(); wallPanelTop(); if (DM.pane === "messages") { loadDms(); loadDmPeople().then(() => { if (SU.wall && DM.pane === "messages") renderWall(); }); } return; }
+    if (e.target.closest("#suDmNewBtn") || e.target.closest("#suDmFab")) { openDmPicker(); return; }
+    if (e.target.closest("#suDmSearchBtn")) { DM.search = true; DM.q = ""; renderWall(); wallPanelTop(); const si = $("#suDmSearch"); if (si) si.focus({ preventScroll: true }); loadDmPeople().then(() => { if (DM.search && SU.wall) renderWall(); }); return; }
+    if (e.target.closest("[data-dmlistback]")) { DM.picker = false; DM.search = false; DM.q = ""; renderWall(); wallPanelTop(); return; }
+    const dmf = e.target.closest("[data-dmfilter]"); if (dmf) { DM.filter = dmf.dataset.dmfilter; renderWall(); return; }
     if (e.target.closest("#suDmPickCancel") || e.target.id === "suDmPicker") { closeDmPicker(); return; }
     const dp = e.target.closest("[data-dmpeer]"); if (dp && SU.wall) { openDmThread(dp.dataset.dmpeer); return; }
     if (e.target.closest("[data-dmback]")) { closeDmThread(); return; }
@@ -5508,7 +5607,7 @@ var qrcode = function() {
     if (e.target.id === "suWallReplyText") { wallGrow(e.target); const b = $("#suWallReplySend"); if (b) b.disabled = !e.target.value.trim(); }
     if (e.target.id === "suDmText") { dmGrow(e.target); const b = $("#suDmSend"); if (b) b.disabled = !e.target.value.trim(); }
     if (e.target.id === "suDmSearch") { DM.q = e.target.value; renderWall(); }
-    if (e.target.id === "suDmPickSearch") { DM.pickQ = e.target.value; renderDmPicker(); }
+    if (e.target.id === "suDmPickSearch") { DM.pickQ = e.target.value; renderWall(); }
   });
 
   // Floating "Back to current" pill. Never moves the scroll by itself; only on tap.
